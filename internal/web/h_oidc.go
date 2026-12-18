@@ -119,6 +119,9 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		name := firstNonEmpty(claims.PreferredUsername, claims.Name, strings.Split(claims.Email, "@")[0], "user")
+		if r := []rune(strings.TrimSpace(name)); len(r) > maxNameLen-5 {
+			name = string(r[:maxNameLen-5]) // room for the "-abcd" added on a clash
+		}
 		for i := 0; i < 20; i++ {
 			try := name
 			if i > 0 {

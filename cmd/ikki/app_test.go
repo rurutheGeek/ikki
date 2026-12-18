@@ -15,11 +15,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/db"
 	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/providers/common"
 	"github.com/rurutheGeek/ikki/internal/store"
 	"github.com/rurutheGeek/ikki/internal/web"
 )
@@ -33,7 +35,15 @@ type fakeSource struct {
 
 func (f fakeSource) Source() media.Source { return f.src }
 func (f fakeSource) Lots() []media.Lot    { return f.lots }
+
+// failingWorks makes Details fail for these identifiers, and a search for
+// "fail" fail (PV-3).
+var failingWorks sync.Map
+
 func (f fakeSource) Search(ctx context.Context, lot media.Lot, q string, page int) (media.SearchResults, error) {
+	if q == "fail" {
+		return media.SearchResults{}, &common.StatusError{Code: 503, Msg: "unavailable"}
+	}
 	var out media.SearchResults
 	for id, d := range f.works {
 		if d.Lot == lot && strings.Contains(strings.ToLower(d.Title), strings.ToLower(q)) {
@@ -44,6 +54,9 @@ func (f fakeSource) Search(ctx context.Context, lot media.Lot, q string, page in
 	return out, nil
 }
 func (f fakeSource) Details(ctx context.Context, lot media.Lot, id string) (media.Details, error) {
+	if _, bad := failingWorks.Load(id); bad {
+		return media.Details{}, &common.StatusError{Code: 500, Msg: "boom"}
+	}
 	d, ok := f.works[id]
 	if !ok {
 		return media.Details{}, media.ErrNotFound

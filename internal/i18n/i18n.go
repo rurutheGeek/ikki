@@ -46,11 +46,17 @@ func Normalize(s, def string) string {
 }
 
 // T translates key. Args fill {0}, {1}, ...
+// OnMissing, when set (by tests), is told about keys no catalog has.
+var OnMissing func(key string)
+
 func T(lang, key string, args ...any) string {
 	s, ok := catalogs[lang][key]
 	if !ok {
 		s, ok = catalogs["en"][key]
 		if !ok {
+			if OnMissing != nil {
+				OnMissing(key)
+			}
 			s = key
 		}
 	}
