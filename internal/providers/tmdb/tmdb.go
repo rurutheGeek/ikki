@@ -234,21 +234,21 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 }
 
 type movieRecord struct {
-	ID                  int             `json:"id"`
-	Adult               bool            `json:"adult"`
-	Runtime             int             `json:"runtime"`
-	Title               string          `json:"title"`
-	OriginalTitle       string          `json:"original_title"`
-	Status              string          `json:"status"`
-	Overview            string          `json:"overview"`
-	PosterPath          string          `json:"poster_path"`
-	BackdropPath        string          `json:"backdrop_path"`
-	ReleaseDate         string          `json:"release_date"`
-	VoteAverage         float64         `json:"vote_average"`
-	Genres              []named         `json:"genres"`
-	OriginalLanguage    string          `json:"original_language"`
-	BelongsToCollection *collectionRef  `json:"belongs_to_collection"`
-	ProductionCompanies []companyRef    `json:"production_companies"`
+	ID                  int            `json:"id"`
+	Adult               bool           `json:"adult"`
+	Runtime             int            `json:"runtime"`
+	Title               string         `json:"title"`
+	OriginalTitle       string         `json:"original_title"`
+	Status              string         `json:"status"`
+	Overview            string         `json:"overview"`
+	PosterPath          string         `json:"poster_path"`
+	BackdropPath        string         `json:"backdrop_path"`
+	ReleaseDate         string         `json:"release_date"`
+	VoteAverage         float64        `json:"vote_average"`
+	Genres              []named        `json:"genres"`
+	OriginalLanguage    string         `json:"original_language"`
+	BelongsToCollection *collectionRef `json:"belongs_to_collection"`
+	ProductionCompanies []companyRef   `json:"production_companies"`
 }
 
 func (p *Provider) movieDetails(ctx context.Context, identifier string) (media.Details, error) {
@@ -675,14 +675,14 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 		return out, err
 	}
 	out = media.PersonDetails{
-		Source:      media.TMDB,
-		Identifier:  identifier,
-		Name:        pr.Name,
-		Website:     pr.Homepage,
-		BirthDate:   normDate(pr.Birthday),
-		DeathDate:   normDate(pr.Deathday),
-		Place:       firstNonEmpty(pr.PlaceOfBirth, pr.Origin, pr.Headquarters),
-		SourceURL:   fmt.Sprintf("https://www.themoviedb.org/%s/%s-%s", kind, idStr, pr.Name),
+		Source:     media.TMDB,
+		Identifier: identifier,
+		Name:       pr.Name,
+		Website:    pr.Homepage,
+		BirthDate:  normDate(pr.Birthday),
+		DeathDate:  normDate(pr.Deathday),
+		Place:      firstNonEmpty(pr.PlaceOfBirth, pr.Origin, pr.Headquarters),
+		SourceURL:  fmt.Sprintf("https://www.themoviedb.org/%s/%s-%s", kind, idStr, pr.Name),
 	}
 	desc := firstNonEmpty(pr.Description, pr.Biography)
 	out.Description = strings.TrimSpace(common.StripHTML(desc))

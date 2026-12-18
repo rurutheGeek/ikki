@@ -12,6 +12,8 @@ import (
 	"github.com/rurutheGeek/ikki/internal/providers/mangaupdates"
 	"github.com/rurutheGeek/ikki/internal/providers/myanimelist"
 	"github.com/rurutheGeek/ikki/internal/providers/openlibrary"
+	"github.com/rurutheGeek/ikki/internal/providers/tmdb"
+	"github.com/rurutheGeek/ikki/internal/providers/tvdb"
 	"github.com/rurutheGeek/ikki/internal/providers/vndb"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
@@ -27,6 +29,12 @@ func New(cfg config.Config, st *store.Store) *media.Registry {
 	}
 	if p.IGDBClientID != "" && p.IGDBClientSecret != "" {
 		ps = append(ps, igdb.New(p.IGDBClientID, p.IGDBClientSecret))
+	}
+	if p.TMDBAccessToken != "" {
+		ps = append(ps, tmdb.New(p.TMDBAccessToken, p.TMDBLocale))
+	}
+	if p.TVDBAPIKey != "" {
+		ps = append(ps, tvdb.New(p.TVDBAPIKey))
 	}
 	if p.GiantBombAPIKey != "" {
 		ps = append(ps, giantbomb.New(p.GiantBombAPIKey))
