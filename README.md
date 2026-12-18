@@ -23,7 +23,7 @@ integrations) start no background work at all.
 - Calendar of upcoming episodes, statistics, genres, people and series pages
 - Import from Ryot's JSON export and other services; export everything in Ryot's format
 - Notifications (Discord, ntfy, Gotify, Telegram, email, …) for new episodes, reviews and reminders
-- Integrations: webhooks from media servers, periodic sync, and pushing to Radarr/Sonarr
+- Integrations: reading progress from Kavita, plays from Navidrome, webhooks from Jellyfin/Emby/Plex/Kodi, pushing to Radarr/Sonarr
 - OpenID Connect login, API tokens with a JSON API, read-only share links
 - English and Japanese interface, light and dark themes, installable as a PWA
 
@@ -55,6 +55,7 @@ go build -o ikki ./cmd/ikki
 ## Documentation
 
 - [Configuration](docs/configuration.md) — environment variables and media sources
+- [Integrations](docs/integrations.md) — Kavita, Navidrome, Jellyfin, Plex, Radarr, Sonarr, …
 - [JSON API](docs/api.md)
 
 Back up with `ikki backup /path/to/file.db` (safe while the server runs), or copy the data directory while it is stopped.

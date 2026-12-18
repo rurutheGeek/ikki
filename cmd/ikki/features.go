@@ -21,6 +21,6 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Notifier.EnsureMonitor() // no-op unless someone set up notifications
 
 	srv.Integrations = &integrations.Service{Store: srv.Store, Log: srv.Log, EnsureDetails: srv.FillDetails}
-	srv.Integrations.Register(allIntegrations()...)
+	srv.Integrations.Register(allIntegrations(srv.Registry)...)
 	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
 }

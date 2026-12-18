@@ -64,7 +64,7 @@ func (s *Server) integrationsPost(w http.ResponseWriter, r *http.Request, u *sto
 }
 
 // push tells push integrations about an event. metadata only.
-func (s *Server) push(ctx context.Context, userID, kind, collection, metadataID string) {
+func (s *Server) push(ctx context.Context, userID, kind string, c *store.Collection, metadataID string) {
 	if s.Integrations == nil {
 		return
 	}
@@ -72,7 +72,7 @@ func (s *Server) push(ctx context.Context, userID, kind, collection, metadataID 
 	if err != nil {
 		return
 	}
-	s.Integrations.Event(ctx, userID, integrations.PushEvent{Kind: kind, Collection: collection,
+	s.Integrations.Event(ctx, userID, integrations.PushEvent{Kind: kind, Collection: c.Name, CollectionSystem: c.System,
 		Metadata: integrations.PushMetadata{Lot: m.Lot, Source: m.Source, Identifier: m.Identifier, Title: m.Title, ExternalIDs: m.ExternalIDs}})
 }
 

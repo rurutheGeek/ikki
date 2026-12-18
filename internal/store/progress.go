@@ -21,19 +21,19 @@ type SeenExtra struct {
 }
 
 type Seen struct {
-	ID                string
-	UserID            string
-	MetadataID        string
-	State             media.SeenState
-	Progress          float64
-	StartedOn         string
-	FinishedOn        string
-	Extra             SeenExtra
-	ManualMinutes     int
-	ProviderWatchedOn string
-	ReviewID          string
-	CreatedOn         string
-	LastUpdatedOn     string
+	ID                string          `json:"id"`
+	UserID            string          `json:"-"`
+	MetadataID        string          `json:"metadata_id"`
+	State             media.SeenState `json:"state"`
+	Progress          float64         `json:"progress"`
+	StartedOn         string          `json:"started_on,omitempty"`
+	FinishedOn        string          `json:"finished_on,omitempty"`
+	Extra             SeenExtra       `json:"extra"`
+	ManualMinutes     int             `json:"manual_time_spent_minutes,omitempty"`
+	ProviderWatchedOn string          `json:"provider_watched_on,omitempty"`
+	ReviewID          string          `json:"review_id,omitempty"`
+	CreatedOn         string          `json:"created_on"`
+	LastUpdatedOn     string          `json:"last_updated_on"`
 }
 
 const seenCols = `id, user_id, metadata_id, state, progress, coalesce(started_on,''), coalesce(finished_on,''), extra,

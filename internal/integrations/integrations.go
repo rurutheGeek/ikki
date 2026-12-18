@@ -36,6 +36,19 @@ type Progress struct {
 	WatchedOn      string // e.g. "Jellyfin"
 	// OwnedOnly adds the work to the Owned collection without recording progress.
 	OwnedOnly bool
+	// Overall means Progress is through the whole work, not through the
+	// episode or chapter given.
+	Overall bool
+	// FinishOnly records completion only when the same unit is already in
+	// progress here (fetching integrations list finished items again on every run).
+	FinishOnly bool
+	// Unmatched marks an item the integration could not identify; it is only
+	// reported in the log.
+	Unmatched bool
+	// MatchTitle finds an already stored manga or book by Title when Identifier is empty.
+	MatchTitle bool
+	// EpisodeTitle picks the podcast episode by title when PodcastEpisode is 0.
+	EpisodeTitle string
 }
 
 // Sink parses webhook requests.
@@ -57,7 +70,9 @@ type Yank interface {
 type PushEvent struct {
 	Kind       string // collection_add | completed
 	Collection string // collection name, for collection_add
-	Metadata   PushMetadata
+	// CollectionSystem is the built-in collection's id (watchlist, owned, ...), or "".
+	CollectionSystem string
+	Metadata         PushMetadata
 }
 
 type PushMetadata struct {

@@ -22,7 +22,7 @@ ikki は [Ryot](https://github.com/IgniteTechnologies/ryot) を Go で書き直�
 - 放送予定のカレンダー、統計、ジャンル・人物・シリーズの画面
 - Ryot の JSON などから取り込み、すべてを Ryot と同じ形式で書き出し
 - 新しい話・レビュー・リマインダーの通知（Discord、ntfy、Gotify、Telegram、メールなど）
-- 連携：メディアサーバーからの Webhook、定期的な同期、Radarr/Sonarr への送信
+- 連携：Kavita の読書の進み具合、Navidrome の再生、Jellyfin/Emby/Plex/Kodi からの Webhook、Radarr/Sonarr への送信
 - OpenID Connect ログイン、API トークンと JSON API、読み取り専用の共有リンク
 - 英語と日本語、ライト・ダークのテーマ、PWA としてインストール可能
 
@@ -55,6 +55,7 @@ go build -o ikki ./cmd/ikki
 ## 説明書
 
 - [設定](docs/configuration.md)：環境変数と取得元
+- [連携](docs/integrations.md)：Kavita、Navidrome、Jellyfin、Plex、Radarr、Sonarr など（英語）
 - [JSON API](docs/api.md)
 
 バックアップは `ikki backup /path/to/file.db`（動いたままで安全に取れます）か、止めてからデータのフォルダを写します。

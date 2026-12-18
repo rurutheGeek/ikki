@@ -209,6 +209,9 @@ func (s *Service) record(ctx context.Context, it *Integration, err error, msg st
 	if err != nil {
 		msg = err.Error()
 	}
+	if r := []rune(msg); len(r) > 2000 {
+		msg = string(r[:2000]) + "…"
+	}
 	s.Store.DB.ExecContext(ctx, `INSERT INTO integration_log(id, integration_id, ok, message) VALUES (?,?,?,?)`, db.NewID("ilg"), it.ID, ok, msg)
 	s.Store.DB.ExecContext(ctx, `UPDATE integration SET last_triggered_on = ? WHERE id = ?`, db.Now(), it.ID)
 	s.Store.DB.ExecContext(ctx, `DELETE FROM integration_log WHERE integration_id = ? AND id NOT IN (SELECT id FROM integration_log WHERE integration_id = ? ORDER BY created_on DESC LIMIT 50)`, it.ID, it.ID)
@@ -253,8 +256,8 @@ func (s *Service) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ignored"))
 		return
 	}
-	n, err := s.Apply(ctx, it, items)
-	s.record(ctx, it, err, fmt.Sprintf("%d updated", n))
+	msg, err := s.Apply(ctx, it, items)
+	s.record(ctx, it, err, msg)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 		return
@@ -263,20 +266,37 @@ func (s *Service) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // Apply records progress items for the integration's user.
-func (s *Service) Apply(ctx context.Context, it *Integration, items []Progress) (int, error) {
+// errNoMatch marks items ikki could not tie to a work. They are reported but
+// do not count as failures, so they never pause the integration.
+var errNoMatch = errors.New("no matching work")
+
+// Apply records progress items for the integration's user and returns a
+// summary for the log.
+func (s *Service) Apply(ctx context.Context, it *Integration, items []Progress) (string, error) {
 	n := 0
-	var errs []string
+	var errs, unmatched []string
 	for _, p := range items {
-		if err := s.applyOne(ctx, it, p); err != nil {
+		err := s.applyOne(ctx, it, p)
+		switch {
+		case errors.Is(err, errNoMatch):
+			unmatched = append(unmatched, firstNonEmpty(p.Title, p.Identifier))
+		case err != nil:
 			errs = append(errs, fmt.Sprintf("%s: %v", firstNonEmpty(p.Title, p.Identifier), err))
-			continue
+		default:
+			n++
 		}
-		n++
 	}
-	if len(errs) > 0 && n == 0 {
-		return 0, errors.New(strings.Join(errs, "; "))
+	msg := fmt.Sprintf("%d updated", n)
+	if len(unmatched) > 0 {
+		msg += "; not found: " + strings.Join(unmatched, ", ")
 	}
-	return n, nil
+	if len(errs) > 0 {
+		msg += "; " + strings.Join(errs, "; ")
+		if n == 0 {
+			return msg, errors.New(msg)
+		}
+	}
+	return msg, nil
 }
 
 func firstNonEmpty(a, b string) string {
@@ -287,15 +307,31 @@ func firstNonEmpty(a, b string) string {
 }
 
 func (s *Service) applyOne(ctx context.Context, it *Integration, p Progress) error {
-	if _, ok := media.ParseLot(string(p.Lot)); !ok || p.Identifier == "" {
-		return fmt.Errorf("no usable id")
+	if p.Unmatched {
+		return errNoMatch
 	}
-	mid, err := s.Store.EnsurePartial(ctx, media.SearchItem{Lot: p.Lot, Source: p.Source, Identifier: p.Identifier, Title: firstNonEmpty(p.Title, p.Identifier)})
-	if err != nil {
-		return err
+	var mid string
+	if p.Identifier == "" && p.MatchTitle && p.Title != "" {
+		err := s.Store.DB.QueryRowContext(ctx, `SELECT id FROM metadata WHERE title = ? AND lot IN ('manga','book','comic_book') ORDER BY created_on LIMIT 1`, p.Title).Scan(&mid)
+		if err != nil {
+			return errNoMatch
+		}
+	} else {
+		if _, ok := media.ParseLot(string(p.Lot)); !ok || p.Identifier == "" {
+			return fmt.Errorf("no usable id")
+		}
+		var err error
+		mid, err = s.Store.EnsurePartial(ctx, media.SearchItem{Lot: p.Lot, Source: p.Source, Identifier: p.Identifier, Title: firstNonEmpty(p.Title, p.Identifier)})
+		if err != nil {
+			return err
+		}
 	}
 	if s.EnsureDetails != nil {
 		s.EnsureDetails(ctx, mid)
+	}
+	m, err := s.Store.Metadata(ctx, mid)
+	if err != nil {
+		return err
 	}
 	if p.OwnedOnly {
 		owned, err := s.Store.SystemCollection(ctx, it.UserID, "owned")
@@ -304,32 +340,110 @@ func (s *Service) applyOne(ctx context.Context, it *Integration, p Progress) err
 		}
 		return s.Store.AddToCollection(ctx, it.UserID, owned, "metadata", mid, nil)
 	}
-	if p.Progress < it.MinProgress {
+	if p.PodcastEpisode == 0 && p.EpisodeTitle != "" {
+		for _, ep := range m.Specifics.PodcastEpisodes {
+			if strings.EqualFold(strings.TrimSpace(ep.Title), strings.TrimSpace(p.EpisodeTitle)) {
+				p.PodcastEpisode = ep.Number
+				break
+			}
+		}
+		if p.PodcastEpisode == 0 {
+			return fmt.Errorf("episode %q not found", p.EpisodeTitle)
+		}
+	}
+	return s.recordProgress(ctx, it, m, p)
+}
+
+// position is where in a work an update is (season/episode, volume/chapter, podcast episode).
+func position(e store.SeenExtra) [5]float64 {
+	return [5]float64{float64(e.Season), float64(e.Episode), float64(e.Volume), e.Chapter, float64(e.PodcastEpisode)}
+}
+
+func isPositional(e store.SeenExtra) bool { return position(e) != [5]float64{} }
+
+func ahead(next, cur store.SeenExtra) bool {
+	if next.PodcastEpisode > 0 {
+		return next.PodcastEpisode != cur.PodcastEpisode // podcasts are heard in any order
+	}
+	a, b := position(next), position(cur)
+	for i := range a {
+		if a[i] != b[i] {
+			return a[i] > b[i]
+		}
+	}
+	return false
+}
+
+// recordProgress applies one update to the user's history. A history entry is one
+// read- or watch-through: updates move its position forward and complete it,
+// rather than adding an entry per episode or chapter.
+//
+//   - p.Overall: p.Progress is progress through the whole work (Kavita).
+//   - positional update (episode, chapter, ...): p.Progress is progress through
+//     that unit; only finished units count.
+//   - otherwise (movie, book, audiobook): p.Progress is progress through the work.
+func (s *Service) recordProgress(ctx context.Context, it *Integration, m *store.Metadata, p Progress) error {
+	extra := store.SeenExtra{Season: p.Season, Episode: p.Episode, Chapter: p.Chapter, Volume: p.Volume, PodcastEpisode: p.PodcastEpisode}
+	positional := isPositional(extra)
+	var overall float64
+	switch {
+	case p.Overall:
+		overall = p.Progress
+	case positional:
+		if p.Progress < it.MaxProgress {
+			return nil
+		}
+		overall = store.ProgressFor(m, extra) // 0 when the total is unknown
+	default:
+		if p.Progress < it.MinProgress {
+			return nil
+		}
+		overall = p.Progress
+	}
+	if overall <= 0 && !positional {
 		return nil
 	}
-	extra := store.SeenExtra{Season: p.Season, Episode: p.Episode, Chapter: p.Chapter, Volume: p.Volume, PodcastEpisode: p.PodcastEpisode}
-	state := media.InProgress
-	if p.Progress >= it.MaxProgress {
-		state = media.Completed
+	done := overall >= it.MaxProgress
+	if done {
+		overall = 100
 	}
-	cur := s.Store.LatestSeen(ctx, it.UserID, mid)
-	sameUnit := cur != nil && cur.Extra.Season == extra.Season && cur.Extra.Episode == extra.Episode && cur.Extra.Chapter == extra.Chapter
 	today := time.Now().Format("2006-01-02")
-	if cur != nil && cur.State == media.InProgress && sameUnit {
-		cur.State, cur.Progress = state, p.Progress
-		if state == media.Completed {
-			cur.FinishedOn = today
+	cur := s.Store.LatestSeen(ctx, it.UserID, m.ID)
+
+	if cur != nil && cur.State == media.InProgress {
+		if positional {
+			if !ahead(extra, cur.Extra) && !(done && !isPositional(cur.Extra)) {
+				return nil // same place or behind: nothing new
+			}
+			cur.Extra.Season, cur.Extra.Episode, cur.Extra.Volume = extra.Season, extra.Episode, extra.Volume
+			cur.Extra.Chapter, cur.Extra.PodcastEpisode = extra.Chapter, extra.PodcastEpisode
+		} else if cur.Progress == overall {
+			return nil
+		}
+		cur.Progress = overall
+		if done {
+			cur.State, cur.FinishedOn = media.Completed, today
 		}
 		return s.Store.UpdateSeen(ctx, *cur)
 	}
-	if cur != nil && cur.State == media.Completed && sameUnit && cur.FinishedOn == today {
-		return nil // already recorded today
+	if cur != nil && cur.State == media.Completed {
+		switch {
+		case p.Overall && done:
+			return nil // still finished
+		case positional && !ahead(extra, cur.Extra) && position(extra) == position(cur.Extra):
+			return nil // the last unit again
+		case !positional && done && cur.FinishedOn == today:
+			return nil // already recorded today
+		}
 	}
-	x := store.Seen{UserID: it.UserID, MetadataID: mid, State: state, Progress: p.Progress, Extra: extra, StartedOn: today, ProviderWatchedOn: p.WatchedOn}
-	if state == media.Completed {
-		x.FinishedOn = today
+	if p.FinishOnly {
+		return nil
 	}
-	_, err = s.Store.AddSeen(ctx, x)
+	x := store.Seen{UserID: it.UserID, MetadataID: m.ID, State: media.InProgress, Progress: overall, Extra: extra, StartedOn: today, ProviderWatchedOn: p.WatchedOn}
+	if done {
+		x.State, x.FinishedOn = media.Completed, today
+	}
+	_, err := s.Store.AddSeen(ctx, x)
 	return err
 }
 
@@ -388,13 +502,13 @@ func (s *Service) yankOnce(ctx context.Context) {
 			continue
 		}
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-		items, err := y.Fetch(ctx, it.Settings)
-		n := 0
+		items, err := y.Fetch(ctx, s.withSince(ctx, it))
+		msg := ""
 		if err == nil {
-			n, err = s.Apply(ctx, it, items)
+			msg, err = s.Apply(ctx, it, items)
 		}
 		cancel()
-		s.record(context.Background(), it, err, fmt.Sprintf("%d updated", n))
+		s.record(context.Background(), it, err, msg)
 	}
 }
 
@@ -408,13 +522,29 @@ func (s *Service) RunNow(ctx context.Context, userID, id string) error {
 	if y == nil {
 		return fmt.Errorf("not a yank integration")
 	}
-	items, err := y.Fetch(ctx, it.Settings)
-	n := 0
+	items, err := y.Fetch(ctx, it.Settings) // a manual run looks at everything again
+	msg := ""
 	if err == nil {
-		n, err = s.Apply(ctx, it, items)
+		msg, err = s.Apply(ctx, it, items)
 	}
-	s.record(ctx, it, err, fmt.Sprintf("%d updated", n))
+	s.record(ctx, it, err, msg)
 	return err
+}
+
+// withSince adds "_since", the time of the last successful run, so fetching
+// integrations can skip what they already reported.
+func (s *Service) withSince(ctx context.Context, it *Integration) map[string]string {
+	m := map[string]string{}
+	for k, v := range it.Settings {
+		m[k] = v
+	}
+	var last string
+	if s.Store.DB.QueryRowContext(ctx, `SELECT created_on FROM integration_log WHERE integration_id = ? AND ok = 1 ORDER BY created_on DESC LIMIT 1`, it.ID).Scan(&last) == nil {
+		if t := db.ParseTime(last); !t.IsZero() {
+			m["_since"] = t.UTC().Format(time.RFC3339)
+		}
+	}
+	return m
 }
 
 // Event is called by the web layer: collection_add or completed.
