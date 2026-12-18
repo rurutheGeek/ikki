@@ -341,3 +341,18 @@ func TestReviewNotifications(t *testing.T) {
 		t.Fatalf("notifications = %q", got)
 	}
 }
+
+// Like Ryot, the progress of others is not shown; their public reviews are.
+func TestOthersProgressHidden(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	alice.signup("alice")
+	bob.signup("bobby")
+	mid := bob.open("anime", "1")
+	bob.post("/item/"+mid+"/seen", "state", "in_progress", "episode", "14")
+	mustNotContain(t, alice.get("/item/"+mid).Body, "bobby")
+	bob.post("/review", "entity_id", mid, "rating", "4", "text", "halfway", "visibility", "public")
+	page := alice.get("/item/" + mid).Body
+	mustContain(t, page, "bobby")
+	mustContain(t, page, "halfway")
+}

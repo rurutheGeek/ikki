@@ -36,7 +36,6 @@
     {{if $d.NRatings}}
     <div class="row"><span class="dim small">{{t .Lang "item.everyone_rating" $d.NRatings}}</span>{{template "rating" (dict "V" $d.Avg "Scale" $scale)}} <span class="small">{{rating $scale $d.Avg}}</span></div>
     {{end}}
-    {{if $d.Others}}<div class="row small">{{range $name, $x := $d.Others}}<span class="badge gray">{{$name}}: {{stateName $p.Lang $x.State}}{{if eq $x.State "in_progress"}} {{pct $x.Progress}}{{end}}</span>{{end}}</div>{{end}}
     {{if $d.InCollections}}<div class="row small">{{range $d.InCollections}}
       <form method="post" action="/collections/{{.ID}}/remove" class="badge" style="gap:.3rem"><input type="hidden" name="entity_id" value="{{$m.ID}}"><input type="hidden" name="next" value="{{$next}}">
         <a href="/collections/{{.ID}}">{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</a>

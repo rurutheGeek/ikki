@@ -200,19 +200,9 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	if len(history) > 0 && (history[0].State == media.InProgress || history[0].State == media.OnAHold) {
 		current = history[0]
 	}
-	others := map[string]*store.Seen{}
-	users, _ := s.Store.Users(ctx)
-	for _, other := range users {
-		if other.ID == u.ID {
-			continue
-		}
-		if x := s.Store.LatestSeen(ctx, other.ID, m.ID); x != nil {
-			others[other.Name] = x
-		}
-	}
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
 		"Suggestions": sugg, "History": history, "Current": current, "Reviews": reviews, "Mine": mine,
-		"InCollections": inCols, "Collections": cols, "Avg": avg, "NRatings": nRatings, "Others": others,
+		"InCollections": inCols, "Collections": cols, "Avg": avg, "NRatings": nRatings,
 		"FetchError": fetchErr, "Today": time.Now().Format("2006-01-02")})
 }
 
