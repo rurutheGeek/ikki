@@ -13,7 +13,7 @@ for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
 | `IKKI_BASE_URL` | `http://localhost:8000` | Public URL. Used for OIDC callbacks, webhook URLs and share links |
 | `IKKI_DEFAULT_LANGUAGE` | `en` | `en` or `ja`, used before a user picks a language |
 | `IKKI_DISABLE_SIGNUP` | `false` | Only the first account can sign up; admins add the rest |
-| `IKKI_DISABLE_LOCAL_AUTH` | `false` | Hide name/password login (use OIDC only) |
+| `IKKI_DISABLE_LOCAL_AUTH` | `false` | Turn off name/password login and sign-up (use OIDC only). The first person to sign in through OIDC becomes the admin |
 | `IKKI_SECURE_COOKIES` | `true` when the base URL is https | Mark cookies Secure |
 | `GOMEMLIMIT` | `64MiB` | Soft memory limit for the Go runtime |
 

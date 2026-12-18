@@ -121,6 +121,25 @@ func TestSignupAndLocalAuthSwitches(t *testing.T) {
 	}
 }
 
+// AU-6: with password login off, nobody may claim the empty server with a
+// password; the first OIDC sign-in becomes the admin instead.
+func TestNoPasswordSignupWhenLocalAuthIsOff(t *testing.T) {
+	a := newApp(t, func(c *config.Config) { c.LocalAuthDisabled = true })
+	c := a.client()
+	if r := c.get("/auth/login"); r.Code != http.StatusOK || strings.Contains(r.Body, `name="password"`) {
+		t.Fatalf("login page on an empty server = %d", r.Code)
+	}
+	if r := c.get("/auth/signup"); r.Code != http.StatusForbidden {
+		t.Fatalf("sign-up page on an empty server = %d", r.Code)
+	}
+	if r := c.post("/auth/signup", "name", "eve", "password", "password-eve", "password2", "password-eve"); r.Code != http.StatusForbidden {
+		t.Fatalf("sign-up on an empty server = %d", r.Code)
+	}
+	if n, _ := a.st.CountUsers(context.Background()); n != 0 {
+		t.Fatalf("users = %d", n)
+	}
+}
+
 // AU-8
 func TestAPITokens(t *testing.T) {
 	a := newApp(t)

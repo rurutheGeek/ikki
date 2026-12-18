@@ -10,9 +10,15 @@ import (
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
+// signupAllowed says whether a password account may be made. With password
+// login off there is none, not even the first one: the first person to sign
+// in through OIDC becomes the admin instead.
 func (s *Server) signupAllowed(r *http.Request) bool {
+	if s.Cfg.LocalAuthDisabled {
+		return false
+	}
 	n, _ := s.Store.CountUsers(r.Context())
-	return n == 0 || (!s.Cfg.DisableSignup && !s.Cfg.LocalAuthDisabled)
+	return n == 0 || !s.Cfg.DisableSignup
 }
 
 func (s *Server) authData(r *http.Request, extra map[string]any) map[string]any {
@@ -35,7 +41,7 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	if n, _ := s.Store.CountUsers(r.Context()); n == 0 {
+	if n, _ := s.Store.CountUsers(r.Context()); n == 0 && s.signupAllowed(r) {
 		http.Redirect(w, r, "/auth/signup", http.StatusSeeOther)
 		return
 	}
