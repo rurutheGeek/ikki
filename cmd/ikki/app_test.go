@@ -24,24 +24,58 @@ import (
 	"github.com/rurutheGeek/ikki/internal/web"
 )
 
-// fakeAnime is an anime source with two works and no network.
-type fakeAnime struct{}
-
-func (fakeAnime) Source() media.Source { return media.AniList }
-func (fakeAnime) Lots() []media.Lot    { return []media.Lot{media.Anime, media.Manga} }
-func (fakeAnime) Search(ctx context.Context, lot media.Lot, q string, page int) (media.SearchResults, error) {
-	return media.SearchResults{Items: []media.SearchItem{{Lot: lot, Source: media.AniList, Identifier: "1", Title: "Frieren"}}, Total: 1}, nil
+// fakeSource is a media source with fixed works and no network.
+type fakeSource struct {
+	src   media.Source
+	lots  []media.Lot
+	works map[string]media.Details
 }
-func (fakeAnime) Details(ctx context.Context, lot media.Lot, id string) (media.Details, error) {
-	switch id {
-	case "1":
-		return media.Details{Lot: lot, Source: media.AniList, Identifier: "1", Title: "Frieren", Genres: []string{"Fantasy"},
-			Specifics: media.Specifics{Episodes: 28, Runtime: 28 * 24}}, nil
-	case "2":
-		return media.Details{Lot: lot, Source: media.AniList, Identifier: "2", Title: "Dungeon Meshi",
-			Specifics: media.Specifics{Episodes: 24}}, nil
+
+func (f fakeSource) Source() media.Source { return f.src }
+func (f fakeSource) Lots() []media.Lot    { return f.lots }
+func (f fakeSource) Search(ctx context.Context, lot media.Lot, q string, page int) (media.SearchResults, error) {
+	var out media.SearchResults
+	for id, d := range f.works {
+		if d.Lot == lot && strings.Contains(strings.ToLower(d.Title), strings.ToLower(q)) {
+			out.Items = append(out.Items, media.SearchItem{Lot: lot, Source: f.src, Identifier: id, Title: d.Title})
+		}
 	}
-	return media.Details{}, media.ErrNotFound
+	out.Total = len(out.Items)
+	return out, nil
+}
+func (f fakeSource) Details(ctx context.Context, lot media.Lot, id string) (media.Details, error) {
+	d, ok := f.works[id]
+	if !ok {
+		return media.Details{}, media.ErrNotFound
+	}
+	d.Lot, d.Source, d.Identifier = lot, f.src, id
+	return d, nil
+}
+
+func eps(n int) []media.Episode {
+	var out []media.Episode
+	for i := 1; i <= n; i++ {
+		out = append(out, media.Episode{Number: i, Runtime: 50})
+	}
+	return out
+}
+
+var fakeSources = []media.Provider{
+	fakeSource{media.AniList, []media.Lot{media.Anime, media.Manga}, map[string]media.Details{
+		"1": {Lot: media.Anime, Title: "Frieren", Genres: []string{"Fantasy"}, Specifics: media.Specifics{Episodes: 28, Runtime: 28 * 24}},
+		"2": {Lot: media.Anime, Title: "Dungeon Meshi", Specifics: media.Specifics{Episodes: 24}},
+		"3": {Lot: media.Anime, Title: "Mushishi"},
+		"m1": {Lot: media.Manga, Title: "Vinland Saga", Specifics: media.Specifics{Chapters: 200, Volumes: 27}},
+		"m2": {Lot: media.Manga, Title: "Ongoing Manga"}, // totals unknown
+	}},
+	fakeSource{media.TMDB, []media.Lot{media.Show, media.Movie}, map[string]media.Details{
+		"s1": {Lot: media.Show, Title: "Severance", Specifics: media.Specifics{Seasons: []media.Season{
+			{Number: 0, Name: "Specials", Episodes: eps(2)}, {Number: 1, Episodes: eps(9)}, {Number: 2, Episodes: eps(10)}}}},
+		"f1": {Lot: media.Movie, Title: "Perfect Days", Specifics: media.Specifics{Runtime: 124}},
+	}},
+	fakeSource{media.ITunes, []media.Lot{media.Podcast}, map[string]media.Details{
+		"p1": {Lot: media.Podcast, Title: "Rebuild", Specifics: media.Specifics{TotalPodcastEpisodes: 400}},
+	}},
 }
 
 type app struct {
@@ -64,7 +98,7 @@ func newApp(t *testing.T, edit ...func(*config.Config)) *app {
 		e(&cfg)
 	}
 	st := &store.Store{DB: d}
-	srv := &web.Server{Cfg: cfg, Store: st, Registry: media.NewRegistry(fakeAnime{}), Version: "test",
+	srv := &web.Server{Cfg: cfg, Store: st, Registry: media.NewRegistry(fakeSources...), Version: "test",
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	wireFeatures(ctx, srv)
 	ts := httptest.NewServer(srv.Handler())
@@ -165,10 +199,11 @@ func (c *client) me() *store.User {
 	return nil
 }
 
-// open stores work id of the fake source and returns its metadata id.
+// open stores a work of the fake sources and returns its metadata id.
 func (c *client) open(lot, id string) string {
 	c.a.t.Helper()
-	r := c.get(fmt.Sprintf("/open?lot=%s&source=anilist&identifier=%s", lot, id))
+	src := map[string]string{"anime": "anilist", "manga": "anilist", "show": "tmdb", "movie": "tmdb", "podcast": "itunes"}[lot]
+	r := c.get(fmt.Sprintf("/open?lot=%s&source=%s&identifier=%s", lot, src, id))
 	if r.Code != http.StatusSeeOther || !strings.HasPrefix(r.Location, "/item/") {
 		c.a.t.Fatalf("open: %d %s", r.Code, r.Location)
 	}
@@ -194,3 +229,5 @@ func mustNotContain(t *testing.T, body, bad string) {
 }
 
 func regexpFind(s, pattern string) string { return regexp.MustCompile(pattern).FindString(s) }
+
+type configT = config.Config

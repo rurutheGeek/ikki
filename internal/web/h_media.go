@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -105,8 +106,18 @@ func (s *Server) openItem(w http.ResponseWriter, r *http.Request, u *store.User)
 		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
 		return
 	}
-	it := media.SearchItem{Lot: lot, Source: media.Source(q.Get("source")), Identifier: q.Get("identifier"),
-		Title: q.Get("title"), Image: q.Get("image"), PublishYear: atoi(q.Get("year"), 0)}
+	src := media.Source(q.Get("source"))
+	if p, ok := s.Registry.Get(src); !ok || !slices.Contains(p.Lots(), lot) {
+		// only sources this server has, so the details can be checked
+		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
+		return
+	}
+	img := q.Get("image")
+	if !strings.HasPrefix(img, "https://") && !strings.HasPrefix(img, "http://") {
+		img = ""
+	}
+	it := media.SearchItem{Lot: lot, Source: src, Identifier: q.Get("identifier"),
+		Title: q.Get("title"), Image: img, PublishYear: atoi(q.Get("year"), 0)}
 	if it.Title == "" {
 		it.Title = it.Identifier
 	}

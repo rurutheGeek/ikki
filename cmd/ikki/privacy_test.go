@@ -94,7 +94,7 @@ func TestPrivateReviewStaysPrivate(t *testing.T) {
 	alice.post("/review/"+secret+"/comment", "text", "note to self")
 	var cid string
 	a.st.DB.QueryRow(`SELECT id FROM review_comment WHERE text = 'note to self'`).Scan(&cid)
-	bob.post("/comment/"+cid+"/like")
+	bob.post("/comment/" + cid + "/like")
 	var likes int
 	a.st.DB.QueryRow(`SELECT count(*) FROM review_comment_like`).Scan(&likes)
 	if likes != 0 {
@@ -190,7 +190,7 @@ func TestCollectionCollaborator(t *testing.T) {
 	bob.post("/collections/"+col+"/add", "entity_id", mid)
 	mustContain(t, alice.get("/collections/"+col).Body, "Dungeon Meshi")
 	// but cannot rename or delete it
-	bob.post("/collections/"+col+"/delete")
+	bob.post("/collections/" + col + "/delete")
 	if r := alice.get("/collections/" + col); r.Code != 200 {
 		t.Fatal("collaborator deleted the collection")
 	}

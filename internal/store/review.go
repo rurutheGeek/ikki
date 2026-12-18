@@ -95,13 +95,14 @@ func (r *Review) CanSee(viewerID string) bool {
 
 // SaveReview creates or updates a review owned by r.UserID.
 func (s *Store) SaveReview(ctx context.Context, r Review) (string, error) {
+	r.Extra.Chapter = finite(r.Extra.Chapter)
 	extra, _ := json.Marshal(r.Extra)
 	if r.Visibility != "private" {
 		r.Visibility = "public"
 	}
 	var rating any
-	if r.Rating != nil {
-		rating = math.Max(0, math.Min(100, *r.Rating))
+	if r.Rating != nil && !math.IsNaN(*r.Rating) {
+		rating = clampPct(*r.Rating)
 	}
 	text := strings.TrimSpace(r.Text)
 	if r.ID == "" {

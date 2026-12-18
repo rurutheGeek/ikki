@@ -66,8 +66,8 @@ func (l *loginLimiter) Succeed(name string) {
 // Length limits for text people type, in characters.
 const (
 	maxNameLen        = 64
-	maxReviewLen      = 20000
-	maxCommentLen     = 4000
+	maxReviewLen      = 10000
+	maxCommentLen     = 2000
 	maxCollectionName = 100
 	maxDescriptionLen = 4000
 )

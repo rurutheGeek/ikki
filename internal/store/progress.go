@@ -83,7 +83,8 @@ func (s *Store) AddSeen(ctx context.Context, x Seen) (string, error) {
 	if x.State == media.Completed {
 		x.Progress = 100
 	}
-	x.Progress = math.Max(0, math.Min(100, x.Progress))
+	x.Progress = clampPct(x.Progress)
+	x.Extra.Chapter = finite(x.Extra.Chapter)
 	extra, _ := json.Marshal(x.Extra)
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO seen(id, user_id, metadata_id, state, progress, started_on, finished_on, extra,
 		manual_time_spent_minutes, provider_watched_on) VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -101,7 +102,8 @@ func (s *Store) UpdateSeen(ctx context.Context, x Seen) error {
 	if x.State == media.Completed {
 		x.Progress = 100
 	}
-	x.Progress = math.Max(0, math.Min(100, x.Progress))
+	x.Progress = clampPct(x.Progress)
+	x.Extra.Chapter = finite(x.Extra.Chapter)
 	extra, _ := json.Marshal(x.Extra)
 	_, err := s.DB.ExecContext(ctx, `UPDATE seen SET state=?, progress=?, started_on=?, finished_on=?, extra=?,
 		manual_time_spent_minutes=?, provider_watched_on=?, last_updated_on=? WHERE id=? AND user_id=?`,
@@ -178,6 +180,9 @@ func ProgressFor(m *Metadata, e SeenExtra) float64 {
 	case media.Show:
 		total, done := 0, 0
 		for _, season := range sp.Seasons {
+			if season.Number == 0 && e.Season != 0 {
+				continue // specials are not part of the main run
+			}
 			for _, ep := range season.Episodes {
 				total++
 				if season.Number < e.Season || (season.Number == e.Season && ep.Number <= e.Episode) {
@@ -219,3 +224,14 @@ func (s *Store) Trackers(ctx context.Context, metadataID string) []string {
 	}
 	return out
 }
+
+// finite turns NaN and infinities (from files or webhooks) into 0, so they
+// never reach the database or JSON.
+func finite(f float64) float64 {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
+	return f
+}
+
+func clampPct(f float64) float64 { return math.Max(0, math.Min(100, finite(f))) }
