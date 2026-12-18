@@ -19,10 +19,14 @@ import (
 )
 
 const (
-	endpoint  = "https://api.igdb.com/v4"
-	authURL   = "https://id.twitch.tv/oauth2/token"
 	imageBase = "https://images.igdb.com/igdb/image/upload/t_original"
 	pageSize  = 20
+)
+
+// variables so tests can point them at a local server
+var (
+	endpoint = "https://api.igdb.com/v4"
+	authURL  = "https://id.twitch.tv/oauth2/token"
 )
 
 type Provider struct {
@@ -141,7 +145,21 @@ func (p *Provider) post(ctx context.Context, path, body string, out any) error {
 		"Client-ID":     p.clientID,
 		"Content-Type":  "text/plain",
 	}
-	return common.Do(ctx, "POST", endpoint+"/"+path, headers, body, out)
+	err = common.Do(ctx, "POST", endpoint+"/"+path, headers, body, out)
+	if common.IsStatus(err, 401) {
+		// token revoked or expired early: fetch a new one and try once more
+		p.mu.Lock()
+		if p.token == token {
+			p.token = ""
+		}
+		p.mu.Unlock()
+		if token, err = p.accessToken(ctx); err != nil {
+			return err
+		}
+		headers["Authorization"] = "Bearer " + token
+		err = common.Do(ctx, "POST", endpoint+"/"+path, headers, body, out)
+	}
+	return err
 }
 
 func (p *Provider) Search(ctx context.Context, lot media.Lot, query string, page int) (media.SearchResults, error) {
@@ -149,11 +167,21 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, query string, page
 	if page < 1 {
 		page = 1
 	}
+	q := quote(strings.TrimSpace(query))
 	body := fmt.Sprintf(`fields id,name,cover.image_id,first_release_date;
 where version_parent = null;
 search "%s";
 limit %d;
-offset %d;`, quote(query), pageSize, (page-1)*pageSize)
+offset %d;`, q, pageSize, (page-1)*pageSize)
+	if !isASCII(q) {
+		// IGDB's full-text search only covers the main (usually English) name;
+		// Japanese and other titles live in alternative names and localizations.
+		body = fmt.Sprintf(`fields id,name,cover.image_id,first_release_date;
+where version_parent = null & (name ~ *"%[1]s"* | alternative_names.name ~ *"%[1]s"* | game_localizations.name ~ *"%[1]s"*);
+sort total_rating_count desc;
+limit %[2]d;
+offset %[3]d;`, q, pageSize, (page-1)*pageSize)
+	}
 	var games []game
 	if err := p.post(ctx, "games", body, &games); err != nil {
 		return out, err
@@ -208,7 +236,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 		return d, media.ErrNotFound
 	}
 	var games []game
-	body := fmt.Sprintf("%s\nwhere id = %d & version_parent = null;", gameFields, id)
+	body := fmt.Sprintf("%s\nwhere id = %d;", gameFields, id)
 	if err := p.post(ctx, "games", body, &games); err != nil {
 		return d, err
 	}
@@ -216,10 +244,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 		return d, media.ErrNotFound
 	}
 	g := games[0]
-	ttb, err := p.timeToBeat(ctx, id)
-	if err != nil {
-		return d, err
-	}
+	ttb, _ := p.timeToBeat(ctx, id) // optional; IGDB has it for few games
 	d = media.Details{
 		Lot:            lot,
 		Source:         media.IGDB,
@@ -255,7 +280,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	}
 	seenPeople := map[string]bool{}
 	for _, ic := range g.InvolvedCompanies {
-		key := strconv.Itoa(ic.ID)
+		key := strconv.Itoa(ic.Company.ID)
 		if ic.Company.Name == "" || seenPeople[key] {
 			continue
 		}
@@ -356,17 +381,16 @@ func (p *Provider) GroupDetails(ctx context.Context, lot media.Lot, identifier s
 
 const companyFields = `fields
     id,
-    company.id,
-    company.name,
-    company.description,
-    company.logo.image_id,
-    company.websites.url,
-    company.developed.id,
-    company.developed.name,
-    company.developed.cover.image_id,
-    company.published.id,
-    company.published.name,
-    company.published.cover.image_id;`
+    name,
+    description,
+    logo.image_id,
+    websites.url,
+    developed.id,
+    developed.name,
+    developed.cover.image_id,
+    published.id,
+    published.name,
+    published.cover.image_id;`
 
 func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
 	var out media.PersonDetails
@@ -380,15 +404,15 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 	if _, err := strconv.Atoi(idStr); err != nil {
 		return out, media.ErrNotFound
 	}
-	var ics []involvedCompany
+	var cs []company
 	body := fmt.Sprintf("%s\nwhere id = %s;", companyFields, idStr)
-	if err := p.post(ctx, "involved_companies", body, &ics); err != nil {
+	if err := p.post(ctx, "companies", body, &cs); err != nil {
 		return out, err
 	}
-	if len(ics) == 0 {
+	if len(cs) == 0 {
 		return out, media.ErrNotFound
 	}
-	c := ics[0].Company
+	c := cs[0]
 	out = media.PersonDetails{
 		Source:      media.IGDB,
 		Identifier:  identifier,
@@ -460,6 +484,15 @@ func platforms(dates []releaseDate) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
 }
 
 // quote escapes a search term for an Apicalypse string literal.
