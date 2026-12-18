@@ -543,21 +543,41 @@ func (s *Service) anyEnabled(kind string) bool {
 	return n > 0
 }
 
+// Wait before the first fetch and between fetches (variables for tests).
+var (
+	firstYank = 30 * time.Second
+	everyYank = 10 * time.Minute
+)
+
 func (s *Service) yankLoop() {
-	defer func() {
-		s.mu.Lock()
-		s.yankRunning = false
-		s.mu.Unlock()
-	}()
-	t := time.NewTimer(30 * time.Second)
+	t := time.NewTimer(firstYank)
 	defer t.Stop()
 	for range t.C {
-		if !s.anyEnabled("yank") {
+		if s.stopIfUnused() {
 			return
 		}
 		s.yankOnce(context.Background())
-		t.Reset(10 * time.Minute)
+		t.Reset(everyYank)
 	}
+}
+
+// stopIfUnused ends the loop when no fetching integration is enabled. It
+// decides under the lock, so one created at this moment still starts a loop.
+func (s *Service) stopIfUnused() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.anyEnabled("yank") {
+		s.yankRunning = false
+		return true
+	}
+	return false
+}
+
+// YankRunning reports whether the fetch loop is alive.
+func (s *Service) YankRunning() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.yankRunning
 }
 
 func (s *Service) yankOnce(ctx context.Context) {

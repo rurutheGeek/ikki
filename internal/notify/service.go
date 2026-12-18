@@ -83,6 +83,9 @@ func (s *Service) DeletePlatform(ctx context.Context, userID, id string) error {
 
 func (s *Service) SetPlatformDisabled(ctx context.Context, userID, id string, disabled bool) error {
 	_, err := s.Store.DB.ExecContext(ctx, `UPDATE notification_platform SET is_disabled = ? WHERE id = ? AND user_id = ?`, disabled, id, userID)
+	if err == nil && !disabled {
+		s.EnsureMonitor() // turned back on
+	}
 	return err
 }
 
@@ -160,23 +163,43 @@ func (s *Service) EnsureMonitor() {
 	go s.loop()
 }
 
+// Wait before the first round and between rounds (variables for tests).
+var (
+	firstRound = time.Minute
+	everyRound = 6 * time.Hour
+)
+
 func (s *Service) loop() {
-	defer func() {
-		s.mu.Lock()
-		s.running = false
-		s.mu.Unlock()
-	}()
-	t := time.NewTimer(time.Minute)
+	t := time.NewTimer(firstRound)
 	defer t.Stop()
 	for range t.C {
-		var n int
-		s.Store.DB.QueryRow(`SELECT count(*) FROM notification_platform WHERE is_disabled = 0`).Scan(&n)
-		if n == 0 {
-			return // stop when nobody wants notifications
+		if s.stopIfUnused() {
+			return
 		}
 		s.runOnce(context.Background())
-		t.Reset(6 * time.Hour)
+		t.Reset(everyRound)
 	}
+}
+
+// stopIfUnused ends the loop when nobody wants notifications. It decides
+// under the lock, so a platform added at this moment still starts a new loop.
+func (s *Service) stopIfUnused() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int
+	s.Store.DB.QueryRow(`SELECT count(*) FROM notification_platform WHERE is_disabled = 0`).Scan(&n)
+	if n == 0 {
+		s.running = false
+		return true
+	}
+	return false
+}
+
+// Running reports whether the background loop is alive.
+func (s *Service) Running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running
 }
 
 // runOnce refreshes monitored works and sends due reminders.

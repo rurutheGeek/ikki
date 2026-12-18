@@ -131,7 +131,9 @@ func Date(y, m, d int) string {
 // tokens (GiantBomb, Twitch, Subsonic) travel there.
 func Redact(u string) string {
 	if i := strings.IndexByte(u, '?'); i >= 0 {
-		return u[:i] + "?…"
+		u = u[:i] + "?…"
 	}
-	return u
+	return botTokenRe.ReplaceAllString(u, "/bot…/") // Telegram puts its token in the path
 }
+
+var botTokenRe = regexp.MustCompile(`/bot[^/?]+/`)

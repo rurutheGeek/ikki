@@ -14,6 +14,14 @@ import (
 	"github.com/rurutheGeek/ikki/internal/providers/common"
 )
 
+// Service addresses (variables so tests can point them at a fake server).
+var (
+	pushbulletURL = "https://api.pushbullet.com/v2/pushes"
+	pushoverURL   = "https://api.pushover.net/1/messages.json"
+	pushsaferURL  = "https://www.pushsafer.com/api"
+	telegramURL   = "https://api.telegram.org"
+)
+
 // Platforms lists supported platforms and their settings fields.
 var Platforms = []Platform{
 	{"discord", []string{"url"}},
@@ -68,16 +76,16 @@ func Send(ctx context.Context, lot string, s map[string]string, title, msg strin
 		u := strings.TrimRight(s["url"], "/") + "/notify/" + url.PathEscape(s["key"])
 		return common.Do(ctx, http.MethodPost, u, nil, map[string]any{"title": title, "body": msg}, nil)
 	case "pushbullet":
-		return common.Do(ctx, http.MethodPost, "https://api.pushbullet.com/v2/pushes", map[string]string{"Access-Token": s["api_token"]},
+		return common.Do(ctx, http.MethodPost, pushbulletURL, map[string]string{"Access-Token": s["api_token"]},
 			map[string]any{"type": "note", "title": title, "body": msg}, nil)
 	case "pushover":
-		return common.Do(ctx, http.MethodPost, "https://api.pushover.net/1/messages.json", nil,
+		return common.Do(ctx, http.MethodPost, pushoverURL, nil,
 			map[string]any{"token": or(s["app_key"], ""), "user": s["key"], "title": title, "message": msg}, nil)
 	case "pushsafer":
 		form := url.Values{"k": {s["key"]}, "t": {title}, "m": {msg}}
-		return common.Do(ctx, http.MethodPost, "https://www.pushsafer.com/api", map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, form.Encode(), nil)
+		return common.Do(ctx, http.MethodPost, pushsaferURL, map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, form.Encode(), nil)
 	case "telegram":
-		u := "https://api.telegram.org/bot" + s["bot_token"] + "/sendMessage"
+		u := telegramURL + "/bot" + s["bot_token"] + "/sendMessage"
 		return common.Do(ctx, http.MethodPost, u, nil, map[string]any{"chat_id": s["chat_id"], "text": full}, nil)
 	case "email":
 		return sendMail(s, title, msg)
