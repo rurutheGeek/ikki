@@ -83,7 +83,7 @@ func TestConvert(t *testing.T) {
 	if len(m.SeenHistory[0].ProvidersConsumedOn) != 1 || m.SeenHistory[0].ProvidersConsumedOn[0] != "storygraph" {
 		t.Fatalf("first providers = %+v", m.SeenHistory[0].ProvidersConsumedOn)
 	}
-	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 45 ||
+	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 90 ||
 		m.Reviews[0].Review == nil || m.Reviews[0].Review.Text == nil || *m.Reviews[0].Review.Text != "Great read" ||
 		m.Reviews[0].Review.Spoiler == nil || *m.Reviews[0].Review.Spoiler {
 		t.Fatalf("first reviews = %+v", m.Reviews)
@@ -113,7 +113,7 @@ func TestConvert(t *testing.T) {
 	if len(m.SeenHistory) != 0 {
 		t.Fatalf("third seen = %+v", m.SeenHistory)
 	}
-	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 37.5 {
+	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 75 {
 		t.Fatalf("third reviews = %+v", m.Reviews)
 	}
 
@@ -132,7 +132,7 @@ func TestConvert(t *testing.T) {
 		m.SeenHistory[1].EndedOn != nil {
 		t.Fatalf("fourth seen dates = %+v", m.SeenHistory)
 	}
-	if m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 0 ||
+	if m.Reviews[0].Rating != nil ||
 		m.Reviews[0].Review == nil || m.Reviews[0].Review.Text == nil || *m.Reviews[0].Review.Text != "Loved it, really" {
 		t.Fatalf("fourth reviews = %+v", m.Reviews)
 	}

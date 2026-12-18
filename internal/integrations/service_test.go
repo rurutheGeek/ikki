@@ -107,3 +107,42 @@ func TestOverallProgress(t *testing.T) {
 		t.Fatalf("a re-read starts a new entry: %d", len(h))
 	}
 }
+
+// Players that send only episode IDs: the show is looked up, and the lookup
+// is remembered (players send several events per episode).
+func TestEpisodeIDsFindTheShow(t *testing.T) {
+	s, it, ctx := newService(t)
+	s.Store.SaveDetails(ctx, media.Details{Lot: media.Show, Source: media.TMDB, Identifier: "1396", Title: "Breaking Bad",
+		Specifics: media.Specifics{Seasons: []media.Season{{Number: 1, Episodes: []media.Episode{{Number: 1}, {Number: 2}}}}}})
+	calls := 0
+	s.FindShow = func(ctx context.Context, ids map[string]string, title string) (string, error) {
+		calls++
+		if ids["tvdb"] == "349232" {
+			return "1396", nil
+		}
+		return "", nil
+	}
+	ep := Progress{Lot: media.Show, Title: "Breaking Bad", EpisodeIDs: map[string]string{"tvdb": "349232"}, Season: 1, Episode: 1, Progress: 100}
+	if _, err := s.Apply(ctx, it, []Progress{ep, ep}); err != nil {
+		t.Fatal(err)
+	}
+	h := history(t, s, it, media.Show, media.TMDB, "1396")
+	if len(h) != 1 || h[0].Extra.Episode != 1 {
+		t.Fatalf("history = %+v", h)
+	}
+	if calls != 1 {
+		t.Fatalf("looked up %d times", calls)
+	}
+	// unknown show: not a failure, nothing recorded
+	msg, err := s.Apply(ctx, it, []Progress{{Lot: media.Show, Title: "Nope", EpisodeIDs: map[string]string{"tvdb": "1"}, Progress: 100}})
+	if err != nil {
+		t.Fatalf("unknown show counted as failure: %v %s", err, msg)
+	}
+	// without TMDb: a show already in ikki with exactly that name
+	s.FindShow = nil
+	ep.Episode = 2
+	s.Apply(ctx, it, []Progress{ep})
+	if h = history(t, s, it, media.Show, media.TMDB, "1396"); len(h) != 1 || h[0].State != media.Completed {
+		t.Fatalf("without TMDb: %+v", h)
+	}
+}

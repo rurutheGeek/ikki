@@ -22,5 +22,6 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 
 	srv.Integrations = &integrations.Service{Store: srv.Store, Log: srv.Log, EnsureDetails: srv.FillDetails}
 	srv.Integrations.Register(allIntegrations(srv.Registry)...)
+	srv.Integrations.FindShow = showFinder(srv.Registry)
 	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
 }

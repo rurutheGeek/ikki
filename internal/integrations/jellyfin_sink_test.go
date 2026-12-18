@@ -106,6 +106,7 @@ func TestJellyfinTVDBFallbackAndMissingIDs(t *testing.T) {
 	}
 }
 
+// The episode's own ID is passed on for the show lookup, never used as the show's ID.
 func TestJellyfinEpisodeDoesNotUseEpisodeIDAsShowID(t *testing.T) {
 	body := []byte(`{
 		"NotificationType": "PlaybackProgress",
@@ -121,8 +122,9 @@ func TestJellyfinEpisodeDoesNotUseEpisodeIDAsShowID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 0 {
-		t.Fatalf("expected no items, got %+v", got)
+	if len(got) != 1 || got[0].Identifier != "" || got[0].EpisodeIDs["tmdb"] != "68923" || got[0].Title != "Babylon 5" ||
+		got[0].Season != 3 || got[0].Episode != 11 {
+		t.Fatalf("got %+v", got)
 	}
 }
 

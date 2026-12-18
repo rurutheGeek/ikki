@@ -49,6 +49,10 @@ type Progress struct {
 	MatchTitle bool
 	// EpisodeTitle picks the podcast episode by title when PodcastEpisode is 0.
 	EpisodeTitle string
+	// EpisodeIDs are the IDs of a show's episode ("tvdb", "imdb", "tmdb") when
+	// the media server does not send the show's own ID. With Identifier
+	// empty, the show is looked up from them and from Title (the show's name).
+	EpisodeIDs map[string]string
 }
 
 // Sink parses webhook requests.

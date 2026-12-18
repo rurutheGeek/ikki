@@ -57,7 +57,9 @@ func TestPlexScrobbleIsCompleteAndEpisodeNumbers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Lot != media.Show || got[0].Source != media.TVDB || got[0].Identifier != "999" || got[0].Progress != 100 || got[0].Season != 1 || got[0].Episode != 2 {
+	// Plex sends the episode's IDs: they go to the show lookup, not into Identifier
+	if len(got) != 1 || got[0].Lot != media.Show || got[0].Identifier != "" || got[0].EpisodeIDs["tvdb"] != "999" ||
+		got[0].Title != "Show" || got[0].Progress != 100 || got[0].Season != 1 || got[0].Episode != 2 {
 		t.Fatalf("unexpected progress: %+v", got)
 	}
 }

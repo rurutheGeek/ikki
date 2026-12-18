@@ -412,6 +412,17 @@ func (JellyfinSink) Parse(settings map[string]string, r *http.Request, body []by
 		provider = settings["metadata_provider"]
 	}
 	source, identifier, ok := jfResolveID(tmdbID, tvdbID, provider)
+	var episodeIDs map[string]string
+	if !ok && isEpisode {
+		// the webhook plugin sends only the episode's own IDs: look the show up from them
+		episodeIDs = map[string]string{}
+		for _, k := range []string{"tvdb", "imdb", "tmdb"} {
+			if v, ok := jfItemProviderID(root, k); ok && v != "" {
+				episodeIDs[k] = v
+			}
+		}
+		ok = len(episodeIDs) > 0 || seriesName != ""
+	}
 	if !ok {
 		return nil, nil
 	}
@@ -437,6 +448,7 @@ func (JellyfinSink) Parse(settings map[string]string, r *http.Request, body []by
 		Title:      title,
 		Progress:   progress,
 		WatchedOn:  "Jellyfin",
+		EpisodeIDs: episodeIDs,
 	}
 	if isEpisode {
 		p.Season = season

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"regexp"
 	"strings"
 
@@ -63,6 +64,10 @@ func Do(ctx context.Context, method, url string, headers map[string]string, body
 	}
 	resp, err := media.HTTP.Do(req)
 	if err != nil {
+		var ue *neturl.Error
+		if errors.As(err, &ue) {
+			ue.URL = Redact(ue.URL)
+		}
 		return err
 	}
 	defer resp.Body.Close()
@@ -71,7 +76,7 @@ func Do(ctx context.Context, method, url string, headers map[string]string, body
 	}
 	if resp.StatusCode >= 300 {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 200)) // short: it may end up in logs users see
-		return &StatusError{Code: resp.StatusCode, Msg: fmt.Sprintf("%s %s: %s: %s", method, url, resp.Status, strings.TrimSpace(string(msg)))}
+		return &StatusError{Code: resp.StatusCode, Msg: fmt.Sprintf("%s %s: %s: %s", method, Redact(url), resp.Status, strings.TrimSpace(string(msg)))}
 	}
 	if out == nil {
 		return nil
@@ -120,4 +125,13 @@ func Date(y, m, d int) string {
 		return ""
 	}
 	return fmt.Sprintf("%04d-%02d-%02d", y, m, d)
+}
+
+// Redact drops the query string of a URL for errors and logs: API keys and
+// tokens (GiantBomb, Twitch, Subsonic) travel there.
+func Redact(u string) string {
+	if i := strings.IndexByte(u, '?'); i >= 0 {
+		return u[:i] + "?…"
+	}
+	return u
 }

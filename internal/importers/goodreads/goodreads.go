@@ -200,7 +200,7 @@ func (i *Importer) Convert(ctx context.Context, _ map[string]string, file io.Rea
 				continue
 			}
 			if v > 0 {
-				r := v * 10
+				r := v * 20 // 1-5 stars to 0-100 (Ryot uses ×10, which halves them)
 				rating = &r
 			}
 		}

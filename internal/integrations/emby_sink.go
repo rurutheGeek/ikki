@@ -285,17 +285,24 @@ func (EmbySink) Parse(settings map[string]string, r *http.Request, body []byte) 
 			tmdbID = embyProviderIDs(series, "tmdb")
 			tvdbID = embyProviderIDs(series, "tvdb")
 		}
-		if tmdbID == "" && tvdbID == "" {
-			if m, ok := embyObj(itemProviderIds); ok {
-				ids := map[string]any{"ProviderIds": m}
-				tmdbID = embyProviderIDs(ids, "tmdb")
-				tvdbID = embyProviderIDs(ids, "tvdb")
-			}
-		}
 	default:
 		return nil, nil
 	}
 	source, identifier, ok := embyResolveID(tmdbID, tvdbID)
+	var episodeIDs map[string]string
+	if !ok && lot == media.Show {
+		// only the episode's own IDs: the show is looked up from them and its name
+		episodeIDs = map[string]string{}
+		if m, ok := embyObj(itemProviderIds); ok {
+			ids := map[string]any{"ProviderIds": m}
+			for _, k := range []string{"tvdb", "imdb", "tmdb"} {
+				if v := embyProviderIDs(ids, k); v != "" {
+					episodeIDs[k] = v
+				}
+			}
+		}
+		ok = true
+	}
 	if !ok {
 		return nil, nil
 	}
@@ -333,6 +340,7 @@ func (EmbySink) Parse(settings map[string]string, r *http.Request, body []byte) 
 		Title:      title,
 		Progress:   position / runtime * 100,
 		WatchedOn:  "Emby",
+		EpisodeIDs: episodeIDs,
 	}
 	if lot == media.Show {
 		p.Season = season

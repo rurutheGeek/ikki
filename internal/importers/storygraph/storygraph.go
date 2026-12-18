@@ -190,8 +190,10 @@ func (i *Importer) Convert(ctx context.Context, _ map[string]string, file io.Rea
 			if err != nil {
 				continue
 			}
-			v *= 10
-			rating = &v
+			if v > 0 {
+				v *= 20 // 0-5 stars to 0-100
+				rating = &v
+			}
 		}
 		var review *transfer.Review
 		if text := get(rec, "review"); text != "" {

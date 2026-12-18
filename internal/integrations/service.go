@@ -26,6 +26,9 @@ type Service struct {
 	Log   *slog.Logger
 	// EnsureDetails loads full details for a stored work (to know episode counts).
 	EnsureDetails func(ctx context.Context, metadataID string)
+	// FindShow finds the TMDb ID of the show an episode belongs to (nil
+	// without a TMDb key).
+	FindShow func(ctx context.Context, episodeIDs map[string]string, showTitle string) (string, error)
 
 	Sinks  map[string]Sink
 	Yanks  map[string]Yank
@@ -33,6 +36,7 @@ type Service struct {
 
 	mu          sync.Mutex
 	yankRunning bool
+	showCache   map[string]string
 }
 
 func (s *Service) Register(items ...any) {
@@ -299,6 +303,49 @@ func (s *Service) Apply(ctx context.Context, it *Integration, items []Progress) 
 	return msg, nil
 }
 
+// findShow resolves the show of an episode: on TMDb when a key is set, else
+// among the shows already stored with exactly that name.
+func (s *Service) findShow(ctx context.Context, p Progress) (string, error) {
+	if s.FindShow != nil {
+		key := p.Title
+		for _, k := range []string{"tvdb", "imdb", "tmdb"} {
+			key += "|" + p.EpisodeIDs[k]
+		}
+		s.mu.Lock()
+		id, ok := s.showCache[key]
+		s.mu.Unlock()
+		if ok {
+			return id, nil
+		}
+		id, err := s.FindShow(ctx, p.EpisodeIDs, p.Title)
+		if err != nil {
+			return "", err
+		}
+		s.mu.Lock()
+		if s.showCache == nil || len(s.showCache) > 500 {
+			s.showCache = map[string]string{}
+		}
+		s.showCache[key] = id // misses too: players send many events per episode
+		s.mu.Unlock()
+		return id, nil
+	}
+	var ids []string
+	rows, err := s.Store.DB.QueryContext(ctx, `SELECT identifier FROM metadata WHERE lot = 'show' AND source = 'tmdb' AND title = ? LIMIT 2`, p.Title)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		rows.Scan(&id)
+		ids = append(ids, id)
+	}
+	if len(ids) != 1 {
+		return "", nil
+	}
+	return ids[0], nil
+}
+
 func firstNonEmpty(a, b string) string {
 	if a != "" {
 		return a
@@ -311,6 +358,16 @@ func (s *Service) applyOne(ctx context.Context, it *Integration, p Progress) err
 		return errNoMatch
 	}
 	var mid string
+	if p.Lot == media.Show && p.Identifier == "" {
+		id, err := s.findShow(ctx, p)
+		if err != nil {
+			return err
+		}
+		if id == "" {
+			return errNoMatch
+		}
+		p.Source, p.Identifier = media.TMDB, id
+	}
 	if p.Identifier == "" && p.MatchTitle && p.Title != "" {
 		err := s.Store.DB.QueryRowContext(ctx, `SELECT id FROM metadata WHERE title = ? AND lot IN ('manga','book','comic_book') ORDER BY created_on LIMIT 1`, p.Title).Scan(&mid)
 		if err != nil {

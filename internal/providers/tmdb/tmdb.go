@@ -15,11 +15,13 @@ import (
 )
 
 const (
-	apiBase    = "https://api.themoviedb.org/3"
 	imageBase  = "https://image.tmdb.org/t/p/original"
 	pageSize   = 20
 	maxPageCnt = 5
 )
+
+// apiBase is a variable so tests can point it at a fake server.
+var apiBase = "https://api.themoviedb.org/3"
 
 type Provider struct {
 	AccessToken string

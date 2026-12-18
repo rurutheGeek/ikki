@@ -85,7 +85,7 @@ func TestConvert(t *testing.T) {
 	if len(m.SeenHistory[0].ProvidersConsumedOn) != 1 || m.SeenHistory[0].ProvidersConsumedOn[0] != "goodreads" {
 		t.Fatalf("first providers = %+v", m.SeenHistory[0].ProvidersConsumedOn)
 	}
-	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 50 {
+	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 100 {
 		t.Fatalf("first reviews = %+v", m.Reviews)
 	}
 	if m.Reviews[0].Review == nil || m.Reviews[0].Review.Text == nil || *m.Reviews[0].Review.Text != "A classic noir." ||
@@ -117,7 +117,7 @@ func TestConvert(t *testing.T) {
 	if len(m.SeenHistory) != 1 || m.SeenHistory[0].EndedOn != nil {
 		t.Fatalf("third seen = %+v", m.SeenHistory)
 	}
-	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 45 {
+	if len(m.Reviews) != 1 || m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 90 {
 		t.Fatalf("third reviews = %+v", m.Reviews)
 	}
 
@@ -128,7 +128,7 @@ func TestConvert(t *testing.T) {
 	if len(m.Collections) != 1 || m.Collections[0].CollectionName != "My Favorites" {
 		t.Fatalf("fourth collections = %+v", m.Collections)
 	}
-	if m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 40 ||
+	if m.Reviews[0].Rating == nil || *m.Reviews[0].Rating != 80 ||
 		m.Reviews[0].Review == nil || m.Reviews[0].Review.Text == nil || *m.Reviews[0].Review.Text != "Loved it, really." {
 		t.Fatalf("fourth reviews = %+v", m.Reviews)
 	}

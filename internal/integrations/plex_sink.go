@@ -185,6 +185,19 @@ func plexGUIDIDs(metadata map[string]any) []string {
 	return out
 }
 
+// plexEpisodeIDs reads "tvdb://1", "imdb://tt1" and "tmdb://1" into a map.
+func plexEpisodeIDs(ids []string) map[string]string {
+	out := map[string]string{}
+	for _, id := range ids {
+		for _, k := range []string{"tvdb", "imdb", "tmdb"} {
+			if pre := k + "://"; strings.HasPrefix(strings.ToLower(id), pre) && out[k] == "" {
+				out[k] = strings.TrimSpace(id[len(pre):])
+			}
+		}
+	}
+	return out
+}
+
 func plexResolveID(ids []string) (media.Source, string, bool) {
 	var tmdbID, tvdbID string
 	for _, id := range ids {
@@ -295,8 +308,14 @@ func (PlexSink) Parse(settings map[string]string, r *http.Request, body []byte) 
 		return nil, nil
 	}
 
-	source, identifier, ok := plexResolveID(plexGUIDIDs(metadata))
-	if !ok {
+	guids := plexGUIDIDs(metadata)
+	var source media.Source
+	var identifier string
+	var episodeIDs map[string]string
+	if lot == media.Show {
+		// an episode's Guid holds the episode's IDs; the show is looked up from them
+		episodeIDs = plexEpisodeIDs(guids)
+	} else if source, identifier, ok = plexResolveID(guids); !ok {
 		return nil, nil
 	}
 	title := ""
@@ -317,6 +336,7 @@ func (PlexSink) Parse(settings map[string]string, r *http.Request, body []byte) 
 		Title:      title,
 		Progress:   progress,
 		WatchedOn:  "Plex",
+		EpisodeIDs: episodeIDs,
 	}
 	if lot == media.Show {
 		if v, ok := plexChild(metadata, "parentIndex"); ok {
