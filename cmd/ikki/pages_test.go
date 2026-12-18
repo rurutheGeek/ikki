@@ -111,7 +111,7 @@ func TestNoIdleGoroutines(t *testing.T) {
 		pprof.Lookup("goroutine").WriteTo(&b, 2)
 		return strings.Count(b.String(), name)
 	}
-	names := []string{"notify.(*Service).loop", "integrations.(*Service).yankLoop", "transfer.(*Jobs).Start"}
+	names := []string{"notify.(*Service).loop", "integrations.(*Service).yankLoop", "transfer.(*Jobs).Start", "translate.(*Service).loop"}
 	before := map[string]int{}
 	for _, n := range names {
 		before[n] = count(n)

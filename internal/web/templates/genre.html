@@ -1,7 +1,7 @@
-{{define "title"}}{{.Data.G.Name}} · ikki{{end}}
+{{define "title"}}{{genreName .Lang .Data.G.Name}} · ikki{{end}}
 {{define "content"}}
 {{$p := .}}
-<h1>{{.Data.G.Name}}</h1>
+<h1>{{genreName .Lang .Data.G.Name}}</h1>
 <p class="dim small">{{t .Lang "media.count" .Data.Total}}</p>
 <div class="posters">{{range .Data.Items}}{{template "poster" (dict "M" . "Lang" $p.Lang)}}{{end}}</div>
 {{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" (printf "/genres/%s?" .Data.G.ID))}}

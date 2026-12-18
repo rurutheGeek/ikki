@@ -22,6 +22,8 @@ they see: other people's private reviews and collections stay hidden.
 | PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `notifications`). Only the fields sent change |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
 | GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
+| GET | `/translation` | Whether descriptions are translated into Japanese: `enabled`, `state`, `translated`, `pending` |
+| PATCH | `/translation` | Turn translation on or off: `{"enabled": true}` (admins). `409` when `IKKI_TRANSLATION` fixes it |
 
 ## Works
 
@@ -30,7 +32,7 @@ they see: other people's private reviews and collections stay hidden.
 | GET | `/search?lot=anime&q=frieren[&source=anilist][&page=1]` | Search a source |
 | POST | `/items` | Store a search result: `{"lot","source","identifier","title"}`. Answers the work with its `id` |
 | POST | `/items/custom` | Make a work by hand. See below |
-| GET | `/items/{id}` | The work with genres, people, series, suggestions, your history, the reviews you can see, the collections it is in and the average rating |
+| GET | `/items/{id}` | The work with genres, people, series, suggestions, your history, the reviews you can see, the collections it is in, the average rating and, while translation is on, `translations` (`{"ja": "..."}`) |
 | PATCH | `/items/{id}` | Change a work made by hand (its maker or an admin). Only the fields sent change |
 | POST | `/items/{id}/refresh` | Fetch the work again from its source |
 | GET | `/media?lot=anime[&state=in_progress][&q=][&sort=][&order=asc][&limit=][&offset=]` | Your works of one kind |

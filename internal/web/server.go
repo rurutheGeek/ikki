@@ -25,6 +25,7 @@ import (
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/store"
 	"github.com/rurutheGeek/ikki/internal/transfer"
+	"github.com/rurutheGeek/ikki/internal/translate"
 )
 
 //go:embed templates/*.html
@@ -44,6 +45,7 @@ type Server struct {
 	Imports      *transfer.Jobs
 	Notifier     *notify.Service
 	Integrations *integrations.Service
+	Translator   *translate.Service
 
 	// Hooks set by optional features. nil = feature not wired.
 	Extra []func(mux *http.ServeMux)

@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/transfer"
+	"github.com/rurutheGeek/ikki/internal/translate"
 	"github.com/rurutheGeek/ikki/internal/web"
 )
 
@@ -24,4 +26,23 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Integrations.Register(allIntegrations(srv.Registry)...)
 	srv.Integrations.FindShow = showFinder(srv.Registry)
 	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
+
+	// Translation does nothing until an administrator turns it on.
+	srv.Translator = &translate.Service{DataDir: srv.Cfg.DataDir, Store: translationStore{srv}, Log: srv.Log}
+	srv.Translator.Start(ctx, time.Hour)
+}
+
+// translationStore lets IKKI_TRANSLATION override the admin switch.
+type translationStore struct{ srv *web.Server }
+
+func (t translationStore) TranslationEnabled(ctx context.Context) (bool, error) {
+	return t.srv.TranslationEnabled(ctx)
+}
+
+func (t translationStore) PendingTranslations(ctx context.Context, lang string, limit int) ([]translate.Pending, int, error) {
+	return t.srv.Store.PendingTranslations(ctx, lang, limit)
+}
+
+func (t translationStore) SaveTranslation(ctx context.Context, id, lang, source, text string) error {
+	return t.srv.Store.SaveTranslation(ctx, id, lang, source, text)
 }

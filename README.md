@@ -72,6 +72,9 @@ Sources that need a key are turned on by setting it.
 API tokens for the [JSON API](docs/api.md).
 
 **Interface** — English and Japanese, light and dark, installable as an app (PWA).
+Genre and tag names are shown in Japanese too, and an admin can turn on
+[translation of descriptions into Japanese](docs/translation.md), done on the server
+by a small model (off by default; nothing is downloaded until it is turned on).
 
 <p align="center">
   <img src="docs/images/item-dark.png" alt="A work in the dark theme" width="49%">
@@ -191,5 +194,7 @@ not in a public issue.
 
 - Design and features follow [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa.
 - Icons are [Tabler Icons](https://tabler.io/icons) (MIT).
+- Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)
+  by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
 - Data and images come from the sources listed above and belong to their owners;
   follow each source's terms when you use their keys.

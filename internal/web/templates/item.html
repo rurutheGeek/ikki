@@ -32,7 +32,7 @@
       {{end}}
       {{if $m.ProviderRating}}<span>{{icon "star"}} {{rating $scale $m.ProviderRating}} <span class="small">({{sourceName $p.Lang $m.Source}})</span></span>{{end}}
     </div>
-    {{if $d.Genres}}<div class="row">{{range $d.Genres}}<a class="badge gray" href="/genres/{{.ID}}">{{.Name}}</a>{{end}}</div>{{end}}
+    {{if $d.Genres}}<div class="row">{{range $d.Genres}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $.Lang .Name}}</a>{{end}}</div>{{end}}
     {{if $d.NRatings}}
     <div class="row"><span class="dim small">{{t .Lang "item.everyone_rating" $d.NRatings}}</span>{{template "rating" (dict "V" $d.Avg "Scale" $scale)}} <span class="small">{{rating $scale $d.Avg}}</span></div>
     {{end}}
@@ -87,7 +87,9 @@
 </div>
 
 <div class="tabpanel active" id="tab-overview">
-  {{with $m.Description}}<p class="desc">{{.}}</p>{{else}}<p class="dim">{{t $.Lang "item.no_description"}}</p>{{end}}
+  {{if $d.Translated}}<p class="desc">{{$d.Translated}}</p>
+  <details class="mb"><summary class="small dim">{{t .Lang "item.original_text"}}</summary><p class="desc">{{$m.Description}}</p></details>
+  {{else}}{{with $m.Description}}<p class="desc">{{.}}</p>{{else}}<p class="dim">{{t $.Lang "item.no_description"}}</p>{{end}}{{end}}
   {{if $d.Groups}}<h3 class="mt">{{t .Lang "item.groups"}}</h3><div class="row">{{range $d.Groups}}<a class="badge" href="/group/{{.ID}}">{{.Title}}{{if .Part}} #{{.Part}}{{end}}</a>{{end}}</div>{{end}}
   {{if $d.People}}<h3 class="mt">{{t .Lang "item.people"}}</h3>
   <div class="people">{{range $d.People}}

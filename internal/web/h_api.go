@@ -82,6 +82,8 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("PATCH /api/v1/me", s.apiMeUpdate)
 	h("GET /api/v1/users", s.apiUsers)
 	h("GET /api/v1/dashboard", s.apiDashboard)
+	h("GET /api/v1/translation", s.apiTranslation)
+	h("PATCH /api/v1/translation", s.apiTranslationUpdate)
 	// works
 	h("GET /api/v1/search", s.apiSearch)
 	h("POST /api/v1/items", s.apiOpen)
@@ -606,7 +608,7 @@ func (s *Server) apiItem(w http.ResponseWriter, r *http.Request, u *store.User) 
 	}
 	writeJSON(w, 200, map[string]any{"item": toAPIItem(m), "history": hist, "reviews": toAPIReviews(revs),
 		"genres": gs, "people": ps, "groups": grs, "suggestions": toAPIItems(sugg), "collections": cs,
-		"average_rating": average, "ratings": n})
+		"average_rating": average, "ratings": n, "translations": s.translations(ctx, m)})
 }
 
 func (s *Server) apiMedia(w http.ResponseWriter, r *http.Request, u *store.User) {

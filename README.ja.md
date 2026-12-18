@@ -71,6 +71,8 @@ MusicBrainz、YouTube Music、Metron、VNDB。手で作品を足すこともで�
 [JSON API](docs/api.md) 用の API トークン。
 
 **画面**：日本語と英語、ライトとダーク。アプリとして入れられる（PWA）。
+ジャンルとタグの名前も日本語で出ます。管理者がオンにすると、[あらすじをサーバーの中で日本語に訳します](docs/translation.md)
+（初めはオフ。オンにするまで何も取りにいきません）。
 
 <p align="center">
   <img src="docs/images/reviews.png" alt="2人のレビューと返信" width="49%">
@@ -192,5 +194,7 @@ Ryot と同じ [GPL-3.0](LICENSE) です。
 
 - デザインと機能は、IgnisDa さんの [Ryot](https://github.com/IgnisDa/ryot) にならっています。
 - アイコンは [Tabler Icons](https://tabler.io/icons)（MIT）です。
+- 翻訳には、株式会社プログメイトの [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)（Apache-2.0）を使います。
+  モデルは ikki に含まれず、管理者が翻訳をオンにしたときだけ取りにいきます。
 - 作品の情報と画像は、上に挙げた取得元のもので、権利はそれぞれの持ち主にあります。
   キーを使うときは、各サービスの利用規約に従ってください。

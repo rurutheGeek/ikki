@@ -15,6 +15,9 @@ type Config struct {
 	DisableSignup     bool   // IKKI_DISABLE_SIGNUP
 	SecureCookies     bool   // IKKI_SECURE_COOKIES
 	LocalAuthDisabled bool   // IKKI_DISABLE_LOCAL_AUTH
+	// Translation fixes the translation switch: "on" or "off". Empty leaves
+	// it to the admin settings page.
+	Translation string // IKKI_TRANSLATION
 
 	OIDC struct {
 		Issuer       string // IKKI_OIDC_ISSUER
@@ -59,6 +62,10 @@ func Load() Config {
 	c.DisableSignup = envBool("IKKI_DISABLE_SIGNUP", false)
 	c.SecureCookies = envBool("IKKI_SECURE_COOKIES", strings.HasPrefix(c.BaseURL, "https://"))
 	c.LocalAuthDisabled = envBool("IKKI_DISABLE_LOCAL_AUTH", false)
+	switch v := strings.ToLower(env("IKKI_TRANSLATION", "")); v {
+	case "on", "off":
+		c.Translation = v
+	}
 	c.OIDC.Issuer = env("IKKI_OIDC_ISSUER", "")
 	c.OIDC.ClientID = env("IKKI_OIDC_CLIENT_ID", "")
 	c.OIDC.ClientSecret = env("IKKI_OIDC_CLIENT_SECRET", "")

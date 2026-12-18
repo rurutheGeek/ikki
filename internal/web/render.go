@@ -36,6 +36,7 @@ func (s *Server) funcs() template.FuncMap {
 	return template.FuncMap{
 		"t":           func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
 		"lotName":     func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
+		"genreName":   i18n.Genre,
 		"sourceName":  func(lang string, s media.Source) string { return i18n.T(lang, "source."+string(s)) },
 		"stateName":   func(lang string, s any) string { return i18n.T(lang, "state."+fmt.Sprint(s)) },
 		"lotIcon":     lotIcon,

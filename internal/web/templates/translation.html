@@ -1,0 +1,14 @@
+{{define "title"}}{{t .Lang "settings.translation"}} · ikki{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<h1>{{t .Lang "settings.translation"}}</h1>
+<form method="post" action="/settings/translation" class="card stack" style="max-width:640px">
+  <label class="check"><input type="checkbox" name="enabled" {{if $d.On}}checked{{end}} {{if $d.Fixed}}disabled{{end}}> {{t .Lang "translation.enabled"}}</label>
+  {{if $d.On}}<table>
+    <tr><th>{{t .Lang "translation.state"}}</th><td>{{t .Lang (printf "translation.state.%s" $d.Status.State)}}{{with $d.Status.Err}} <span class="small dim">{{.}}</span>{{end}}</td></tr>
+    <tr><th>{{t .Lang "translation.done"}}</th><td>{{$d.Done}}</td></tr>
+    {{if $d.Status.Pending}}<tr><th>{{t .Lang "translation.pending"}}</th><td>{{$d.Status.Pending}}</td></tr>{{end}}
+  </table>{{end}}
+  {{if not $d.Fixed}}<div><button class="btn">{{t .Lang "action.save"}}</button></div>{{end}}
+</form>
+{{end}}

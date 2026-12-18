@@ -2,6 +2,6 @@
 {{define "content"}}
 <h1>{{t .Lang "nav.genres"}}</h1>
 <form method="get" class="row mb"><input name="q" value="{{.Data.Q}}" placeholder="{{t .Lang "media.filter_placeholder"}}" class="grow" style="width:auto"><button class="btn outline">{{icon "search"}}</button></form>
-<div class="stats">{{range .Data.Genres}}<a class="card stat" href="/genres/{{.ID}}" style="color:inherit;text-decoration:none"><strong>{{.Name}}</strong><div class="dim small">{{.Count}}</div></a>{{end}}</div>
+<div class="stats">{{range .Data.Genres}}<a class="card stat" href="/genres/{{.ID}}" style="color:inherit;text-decoration:none"><strong>{{genreName $.Lang .Name}}</strong><div class="dim small">{{.Count}}</div></a>{{end}}</div>
 {{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" (printf "/genres?q=%s&" (query .Data.Q)))}}
 {{end}}

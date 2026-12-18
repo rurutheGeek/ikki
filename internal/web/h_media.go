@@ -165,6 +165,9 @@ func (s *Server) ensureDetails(ctx context.Context, m *store.Metadata, force boo
 // afterDetailsSaved records release dates for the calendar.
 func (s *Server) afterDetailsSaved(ctx context.Context, id string, d media.Details) {
 	s.Store.ReplaceCalendar(ctx, id, d)
+	if s.Translator != nil && d.Description != "" {
+		s.Translator.Nudge()
+	}
 }
 
 func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -203,7 +206,8 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
 		"Suggestions": sugg, "History": history, "Current": current, "Reviews": reviews, "Mine": mine,
 		"InCollections": inCols, "Collections": cols, "Avg": avg, "NRatings": nRatings,
-		"FetchError": fetchErr, "Today": time.Now().Format("2006-01-02")})
+		"FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
+		"Translated": s.translatedDescription(ctx, r, m)})
 }
 
 func (s *Server) itemRefresh(w http.ResponseWriter, r *http.Request, u *store.User) {

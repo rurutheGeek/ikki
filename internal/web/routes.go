@@ -70,6 +70,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /hooks/{id}", func(w http.ResponseWriter, r *http.Request) { s.Integrations.HandleWebhook(w, r) })
 	mux.HandleFunc("GET /settings/notifications", s.requireUser(s.notificationsPage))
 	mux.HandleFunc("POST /settings/notifications", s.requireUser(s.notificationsPost))
+	mux.HandleFunc("GET /settings/translation", s.requireAdmin(s.translationPage))
+	mux.HandleFunc("POST /settings/translation", s.requireAdmin(s.translationPost))
 	mux.HandleFunc("GET /settings/users", s.requireAdmin(s.usersPage))
 	mux.HandleFunc("POST /settings/users", s.requireAdmin(s.userCreate))
 	mux.HandleFunc("POST /settings/users/{id}", s.requireAdmin(s.userUpdate))
