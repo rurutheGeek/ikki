@@ -269,6 +269,7 @@ func (s *Server) seenAdd(w http.ResponseWriter, r *http.Request, u *store.User) 
 		s.serverError(w, r, err)
 		return
 	}
+	s.pushCompleted(r.Context(), u.ID, m.ID, x.State, x.Extra)
 	setFlash(w, "flash.saved")
 	back(w, r, "/item/"+m.ID)
 }
@@ -307,6 +308,9 @@ func (s *Server) seenUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 	if err := s.Store.UpdateSeen(r.Context(), x); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if old.State != media.Completed {
+		s.pushCompleted(r.Context(), u.ID, old.MetadataID, x.State, x.Extra)
 	}
 	setFlash(w, "flash.saved")
 	back(w, r, "/item/"+old.MetadataID)

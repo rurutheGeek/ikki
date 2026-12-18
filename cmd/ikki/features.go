@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/transfer"
 	"github.com/rurutheGeek/ikki/internal/web"
@@ -17,4 +18,8 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Notifier = &notify.Service{Store: srv.Store, Log: srv.Log, BaseURL: srv.Cfg.BaseURL, Refresh: srv.RefreshForMonitor}
 	srv.Notify = srv.Notifier.Event
 	srv.Notifier.EnsureMonitor() // no-op unless someone set up notifications
+
+	srv.Integrations = &integrations.Service{Store: srv.Store, Log: srv.Log, EnsureDetails: srv.FillDetails}
+	srv.Integrations.Register(allIntegrations()...)
+	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
 }

@@ -161,6 +161,9 @@ func (s *Server) collectionAdd(w http.ResponseWriter, r *http.Request, u *store.
 		s.serverError(w, r, err)
 		return
 	}
+	if lot == "metadata" {
+		s.push(r.Context(), u.ID, "collection_add", c.Name, id)
+	}
 	setFlash(w, "flash.added_to_collection")
 	back(w, r, "/collections/"+c.ID)
 }

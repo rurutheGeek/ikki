@@ -1,0 +1,43 @@
+{{define "title"}}{{t .Lang "settings.integrations"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "settings.integrations"}}</h1>
+{{range .Data.List}}
+<div class="card mb">
+  <div class="row between">
+    <div><strong>{{t $p.Lang (printf "integration.%s" .Provider)}}</strong> <span class="badge gray">{{t $p.Lang (printf "integration.kind.%s" .Lot)}}</span>
+      {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}} {{with .Name}}<span class="dim">{{.}}</span>{{end}}
+      {{if eq .Lot "sink"}}<div class="small" style="margin-top:.3rem">{{t $p.Lang "integrations.webhook_url"}} <code style="word-break:break-all">{{$p.Data.BaseURL}}/hooks/{{.ID}}</code></div>{{end}}
+      {{with .LastTriggeredOn}}<div class="dim small">{{t $p.Lang "integrations.last_run"}} {{datetime .}}</div>{{end}}
+    </div>
+    <form method="post" class="row"><input type="hidden" name="id" value="{{.ID}}">
+      {{if eq .Lot "yank"}}<button class="btn sm outline" name="action" value="run">{{t $p.Lang "integrations.run_now"}}</button>{{end}}
+      {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
+      <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
+    </form>
+  </div>
+  {{if .Logs}}<details class="mt" style="margin-top:.5rem"><summary class="small dim">{{t $p.Lang "integrations.logs"}}</summary>
+    <table class="small">{{range .Logs}}<tr><td>{{datetime .CreatedOn}}</td><td>{{if .OK}}<span class="badge green">OK</span>{{else}}<span class="badge red">NG</span>{{end}}</td><td>{{.Message}}</td></tr>{{end}}</table></details>{{end}}
+</div>
+{{end}}
+{{if .Data.Providers}}
+<form method="post" class="card stack" style="max-width:640px">
+  <input type="hidden" name="action" value="create">
+  <div><label>{{t .Lang "integrations.provider"}}</label>
+    <select name="provider" id="int-prov" onchange="document.querySelectorAll('.int-fields').forEach(function(e){var on=e.dataset.p===document.getElementById('int-prov').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
+      {{range .Data.Providers}}<option value="{{.Name}}">{{t $p.Lang (printf "integration.%s" .Name)}} ({{t $p.Lang (printf "integration.kind.%s" .Kind)}})</option>{{end}}
+    </select></div>
+  {{range $i, $pr := .Data.Providers}}<div class="int-fields grid2" data-p="{{$pr.Name}}" {{if $i}}hidden{{end}}>
+    {{range $pr.Fields}}<div>{{if eq .Type "checkbox"}}<label class="check"><input type="checkbox" name="{{$pr.Name}}_{{.Name}}" {{if $i}}disabled{{end}}> {{t $p.Lang .Label}}</label>
+      {{else}}<label>{{t $p.Lang .Label}}</label><input name="{{$pr.Name}}_{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}>{{end}}</div>{{end}}
+  </div>{{end}}
+  <div class="grid2">
+    <div><label>{{t .Lang "collection.name"}}</label><input name="name"></div>
+    <div><label>{{t .Lang "integrations.min_progress"}}</label><input type="number" name="min" value="2" min="0" max="100"></div>
+    <div><label>{{t .Lang "integrations.max_progress"}}</label><input type="number" name="max" value="95" min="0" max="100"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="never_pause"> {{t .Lang "integrations.never_pause"}}</label>
+  <div><button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button></div>
+</form>
+{{end}}
+{{end}}
