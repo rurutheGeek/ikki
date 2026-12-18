@@ -140,15 +140,36 @@ func backupCmd(args []string) error {
 		return err
 	}
 	defer st.DB.Close()
-	os.Remove(args[0])
-	_, err = st.DB.ExecContext(ctx, `VACUUM INTO ?`, args[0])
-	return err
+	return backupTo(ctx, st, filepath.Join(cfg.DataDir, "ikki.db"), args[0])
+}
+
+// backupTo copies the live database to file while the server keeps running.
+// It writes a temporary file first, so a failed backup never removes the
+// previous one, and it refuses to write over the database itself.
+func backupTo(ctx context.Context, st *store.Store, dbPath, file string) error {
+	src, err1 := filepath.Abs(dbPath)
+	dst, err2 := filepath.Abs(file)
+	if err1 != nil || err2 != nil {
+		return errors.New("bad path")
+	}
+	if src == dst || strings.HasPrefix(dst, src+"-") { // the database, its -wal or -shm
+		return errors.New("the backup must not be the database file itself")
+	}
+	tmp := dst + ".tmp"
+	os.Remove(tmp)
+	if _, err := st.DB.ExecContext(ctx, `VACUUM INTO ?`, tmp); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, dst)
 }
 
 // healthCmd exits 0 when the local server answers /healthz (for container health checks).
 func healthCmd() error {
-	cfg := config.Load()
-	addr := cfg.Listen
+	return checkHealth(config.Load().Listen)
+}
+
+func checkHealth(addr string) error {
 	if strings.HasPrefix(addr, ":") {
 		addr = "127.0.0.1" + addr
 	}

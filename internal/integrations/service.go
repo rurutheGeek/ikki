@@ -597,15 +597,26 @@ func (s *Service) yankOnce(ctx context.Context) {
 		if y == nil {
 			continue
 		}
-		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-		items, err := y.Fetch(ctx, s.withSince(ctx, it))
-		msg := ""
-		if err == nil {
-			msg, err = s.Apply(ctx, it, items)
-		}
-		cancel()
+		msg, err := s.fetchOne(ctx, y, it)
 		s.record(context.Background(), it, err, msg)
 	}
+}
+
+// fetchOne runs one fetch. A panic (an answer the code did not expect) is
+// recorded as a failure instead of stopping the server.
+func (s *Service) fetchOne(ctx context.Context, y Yank, it *Integration) (msg string, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("unexpected answer: %v", p)
+		}
+	}()
+	items, err := y.Fetch(ctx, s.withSince(ctx, it))
+	if err != nil {
+		return "", err
+	}
+	return s.Apply(ctx, it, items)
 }
 
 // RunNow runs a yank integration immediately (from the settings page).
@@ -664,7 +675,15 @@ func (s *Service) Event(ctx context.Context, userID string, ev PushEvent) {
 		go func(it *Integration) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
-			err := p.Push(ctx, it.Settings, ev)
+			var err error
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						err = fmt.Errorf("unexpected answer: %v", r)
+					}
+				}()
+				err = p.Push(ctx, it.Settings, ev)
+			}()
 			s.record(ctx, it, err, ev.Kind+" "+ev.Metadata.Title)
 		}(it)
 	}

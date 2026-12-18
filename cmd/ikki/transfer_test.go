@@ -1,0 +1,298 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/store"
+	"github.com/rurutheGeek/ikki/internal/transfer"
+)
+
+func (c *client) importFile(source, name string, content []byte) resp {
+	c.a.t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	mw.WriteField("source", source)
+	fw, _ := mw.CreateFormFile("file", name)
+	fw.Write(content)
+	mw.Close()
+	req, _ := http.NewRequest("POST", c.a.ts.URL+"/settings/imports", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Origin", c.a.ts.URL)
+	return c.do(req)
+}
+
+// waitImports waits until no import of the user runs and returns the reports' errors.
+func waitImports(t *testing.T, a *app, userID string) []string {
+	t.Helper()
+	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if !a.srv.Imports.Running(userID) {
+			rs, _ := a.srv.Imports.Reports(context.Background(), userID)
+			var errs []string
+			for _, r := range rs {
+				errs = append(errs, r.Error)
+			}
+			return errs
+		}
+	}
+	t.Fatal("import did not finish")
+	return nil
+}
+
+// counts what a user has, in a form that ignores ids and times.
+func summary(t *testing.T, a *app, userID string) string {
+	t.Helper()
+	var parts []string
+	for _, q := range []string{
+		`SELECT m.title||':'||s.state||':'||s.progress||':'||s.extra FROM seen s JOIN metadata m ON m.id = s.metadata_id WHERE s.user_id = ? ORDER BY 1`,
+		`SELECT m.title||':'||coalesce(r.rating,'')||':'||coalesce(r.text,'')||':'||r.visibility FROM review r JOIN metadata m ON m.id = r.entity_id WHERE r.user_id = ? ORDER BY 1`,
+		`SELECT c.name||':'||m.title FROM collection_entity e JOIN collection c ON c.id = e.collection_id JOIN metadata m ON m.id = e.entity_id WHERE c.user_id = ? ORDER BY 1`,
+	} {
+		rows, err := a.st.DB.Query(q, userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for rows.Next() {
+			var s string
+			rows.Scan(&s)
+			parts = append(parts, s)
+		}
+		rows.Close()
+	}
+	return strings.Join(parts, "\n")
+}
+
+// TR-1, TR-3: export, import into another account, the same again: equal, no doubles.
+func TestExportImportRoundTrip(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	ua := alice.signup("alice")
+	ub := bob.signup("bob")
+	f := alice.open("anime", "1")
+	m := alice.open("manga", "m1")
+	s := alice.open("show", "s1")
+	alice.post("/item/"+f+"/seen", "state", "completed")
+	alice.post("/item/"+m+"/seen", "state", "in_progress", "chapter", "12.5")
+	alice.post("/item/"+s+"/seen", "state", "in_progress", "season", "1", "episode", "3")
+	alice.post("/review", "entity_id", f, "rating", "5", "text", "best", "visibility", "public")
+	alice.post("/review", "entity_id", m, "rating", "3", "text", "mine only", "visibility", "private")
+	alice.post("/collections", "name", "Fantasy")
+	var col string
+	a.st.DB.QueryRow(`SELECT id FROM collection WHERE name = 'Fantasy'`).Scan(&col)
+	alice.post("/collections/"+col+"/add", "entity_id", f)
+
+	r := alice.get("/settings/export")
+	if r.Code != 200 || !strings.Contains(r.Header.Get("Content-Disposition"), "attachment") {
+		t.Fatalf("export = %d %v", r.Code, r.Header)
+	}
+	var check map[string]any
+	if err := json.Unmarshal([]byte(r.Body), &check); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if r := bob.importFile("generic_json", "export.json", []byte(r.Body)); r.Code != http.StatusSeeOther {
+			t.Fatalf("import = %d", r.Code)
+		}
+		if errs := waitImports(t, a, ub.ID); errs[0] != "" {
+			t.Fatalf("import error: %v", errs)
+		}
+	}
+	want, got := summary(t, a, ua.ID), summary(t, a, ub.ID)
+	if want == "" || want != got {
+		t.Fatalf("after import\nalice:\n%s\nbob:\n%s", want, got)
+	}
+}
+
+// TR-4, TR-5: bad files are reported; a second import waits; no import keeps running.
+func TestBadImports(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	for _, body := range []string{`{"metadata": [`, `not json`, `{"metadata":[{"lot":"anime","identifier":"1","source":"anilist","seen_history":[{"progress":"abc"}]}]}`} {
+		c.importFile("generic_json", "x.json", []byte(body))
+		errs := waitImports(t, a, u.ID)
+		if errs[0] == "" {
+			t.Errorf("%q: no error reported", body)
+		}
+	}
+	// a CSV importer on a binary file: reported, server alive
+	c.importFile("goodreads", "x.csv", []byte{0, 1, 2, 0xff, '\n', '"', '"', '"'})
+	waitImports(t, a, u.ID)
+	if c.get("/").Code != 200 {
+		t.Fatal("server broken after bad import")
+	}
+	// busy: a second import while one runs is refused; panics become failures
+	release := make(chan struct{})
+	a.srv.Imports.Register(slowConverter{release}, panicConverter{})
+	c.post("/settings/imports", "source", "slow")
+	if !a.srv.Imports.Running(u.ID) {
+		t.Fatal("slow import not running")
+	}
+	c.post("/settings/imports", "source", "panics")
+	close(release)
+	waitImports(t, a, u.ID)
+	rs, _ := a.srv.Imports.Reports(context.Background(), u.ID)
+	for _, r := range rs {
+		if r.Source == "panics" {
+			t.Fatal("a second import started while one was running")
+		}
+	}
+	c.post("/settings/imports", "source", "panics")
+	if errs := waitImports(t, a, u.ID); !strings.Contains(errs[0], "could not read") {
+		t.Fatalf("panic report = %q", errs[0])
+	}
+	if c.get("/").Code != 200 {
+		t.Fatal("server down after a panicking importer")
+	}
+}
+
+type slowConverter struct{ release chan struct{} }
+
+func (slowConverter) Name() string             { return "slow" }
+func (slowConverter) Fields() []transfer.Field { return nil }
+func (s slowConverter) Convert(ctx context.Context, _ map[string]string, _ io.Reader) (transfer.CompleteExport, error) {
+	<-s.release
+	return transfer.CompleteExport{}, nil
+}
+
+type panicConverter struct{}
+
+func (panicConverter) Name() string             { return "panics" }
+func (panicConverter) Fields() []transfer.Field { return nil }
+func (panicConverter) Convert(context.Context, map[string]string, io.Reader) (transfer.CompleteExport, error) {
+	var x []int
+	_ = x[3]
+	return transfer.CompleteExport{}, nil
+}
+
+// DB-1: migrations apply once.
+func TestMigrationsOnce(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.db")
+	ctx := context.Background()
+	var counts [2]int
+	for i := range counts {
+		d, err := db.Open(ctx, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.QueryRow(`SELECT count(*) FROM schema_migration`).Scan(&counts[i])
+		var fk int
+		d.QueryRow(`PRAGMA foreign_keys`).Scan(&fk)
+		var mode string
+		d.QueryRow(`PRAGMA journal_mode`).Scan(&mode)
+		if fk != 1 || mode != "wal" {
+			t.Fatalf("foreign_keys %d, journal %s", fk, mode)
+		}
+		d.Close()
+	}
+	if counts[0] == 0 || counts[0] != counts[1] {
+		t.Fatalf("migrations %v", counts)
+	}
+}
+
+// DB-2: a backup taken while writing opens and holds the data.
+func TestBackupWhileRunning(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	mid := c.open("anime", "1")
+	c.post("/review", "entity_id", mid, "rating", "5", "text", "backed up")
+	dir := t.TempDir()
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() { // keep writing during the backup
+		defer close(done)
+		for i := 0; ; i++ {
+			select {
+			case <-stop:
+				return
+			default:
+				a.st.TouchUserEntity(context.Background(), u.ID, "metadata", mid)
+			}
+		}
+	}()
+	out := filepath.Join(dir, "b.db")
+	os.WriteFile(out, []byte("old backup"), 0o600)
+	err := backupTo(context.Background(), a.st, "/nonexistent/ikki.db", out)
+	close(stop)
+	<-done
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := db.Open(context.Background(), out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var n int
+	d.QueryRow(`SELECT count(*) FROM review WHERE text = 'backed up'`).Scan(&n)
+	var ok string
+	d.QueryRow(`PRAGMA integrity_check`).Scan(&ok)
+	if n != 1 || ok != "ok" {
+		t.Fatalf("backup: %d reviews, integrity %s", n, ok)
+	}
+	// never over the database itself
+	live := filepath.Join(dir, "ikki.db")
+	if backupTo(context.Background(), a.st, live, live) == nil || backupTo(context.Background(), a.st, live, live+"-wal") == nil {
+		t.Fatal("backup over the database allowed")
+	}
+}
+
+// DB-3: two people writing at once do not get "database is locked".
+func TestConcurrentWrites(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	ua := alice.signup("alice")
+	ub := bob.signup("bob")
+	mid := alice.open("anime", "1")
+	var wg sync.WaitGroup
+	errs := make(chan string, 200)
+	for _, c := range []*client{alice, bob} {
+		wg.Add(1)
+		go func(c *client) {
+			defer wg.Done()
+			for i := 0; i < 40; i++ {
+				if r := c.post("/item/"+mid+"/seen", "state", "in_progress", "episode", "1"); r.Code != http.StatusSeeOther {
+					errs <- r.Body
+				}
+				if r := c.post("/review", "entity_id", mid, "rating", "4"); r.Code != http.StatusSeeOther {
+					errs <- r.Body
+				}
+			}
+		}(c)
+	}
+	wg.Wait()
+	close(errs)
+	for e := range errs {
+		t.Fatalf("write failed: %.200s", e)
+	}
+	for _, u := range []*store.User{ua, ub} {
+		var n int
+		a.st.DB.QueryRow(`SELECT count(*) FROM seen WHERE user_id = ?`, u.ID).Scan(&n)
+		if n != 40 {
+			t.Fatalf("%s has %d history entries", u.Name, n)
+		}
+	}
+}
+
+// DB-4: the health check.
+func TestHealth(t *testing.T) {
+	a := newApp(t)
+	if err := checkHealth(strings.TrimPrefix(a.ts.URL, "http://")); err != nil {
+		t.Fatal(err)
+	}
+	if checkHealth("127.0.0.1:1") == nil {
+		t.Fatal("dead server reported healthy")
+	}
+}

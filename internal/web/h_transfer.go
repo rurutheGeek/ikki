@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"time"
 
@@ -71,7 +72,9 @@ func (s *Server) importStart(w http.ResponseWriter, r *http.Request, u *store.Us
 
 func (s *Server) exportDownload(w http.ResponseWriter, r *http.Request, u *store.User) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="ikki-%s-%s.json"`, u.Name, time.Now().Format("20060102")))
+	// the name goes through mime so quotes or non-ASCII in it cannot break the header
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment",
+		map[string]string{"filename": fmt.Sprintf("ikki-%s-%s.json", u.Name, time.Now().Format("20060102"))}))
 	if err := transfer.Export(r.Context(), s.Store, u.ID, w); err != nil {
 		s.Log.Error("export failed", "err", err)
 	}

@@ -176,7 +176,7 @@ func (s *Service) loop() {
 		if s.stopIfUnused() {
 			return
 		}
-		s.runOnce(context.Background())
+		s.safeRound()
 		t.Reset(everyRound)
 	}
 }
@@ -200,6 +200,17 @@ func (s *Service) Running() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.running
+}
+
+// safeRound runs one round; a panic while refreshing a work is logged
+// instead of stopping the server.
+func (s *Service) safeRound() {
+	defer func() {
+		if p := recover(); p != nil && s.Log != nil {
+			s.Log.Error("notification round failed", "panic", p)
+		}
+	}()
+	s.runOnce(context.Background())
 }
 
 // runOnce refreshes monitored works and sends due reminders.

@@ -104,7 +104,7 @@ func (j *Jobs) Start(userID, source string, opts map[string]string, file io.Read
 		if data != nil {
 			rd = bytesReader(data)
 		}
-		res, err := j.run(ctx, c, userID, opts, rd)
+		res, err := j.safeRun(ctx, c, userID, opts, rd)
 		details := map[string]any{"result": res}
 		ok := err == nil
 		if err != nil {
@@ -115,6 +115,17 @@ func (j *Jobs) Start(userID, source string, opts map[string]string, file io.Read
 		j.Store.DB.ExecContext(context.Background(), `UPDATE import_report SET finished_on = ?, was_success = ?, details = ? WHERE id = ?`, db.Now(), ok, string(b), id)
 	}()
 	return id, nil
+}
+
+// safeRun turns a panic in a converter (a file it did not expect) into a
+// failed import instead of a crashed server.
+func (j *Jobs) safeRun(ctx context.Context, c Converter, userID string, opts map[string]string, rd io.Reader) (res Result, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("the importer could not read this file: %v", p)
+		}
+	}()
+	return j.run(ctx, c, userID, opts, rd)
 }
 
 func (j *Jobs) run(ctx context.Context, c Converter, userID string, opts map[string]string, rd io.Reader) (Result, error) {
