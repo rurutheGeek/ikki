@@ -29,10 +29,10 @@ type Service struct {
 
 // Changes describes what changed in a work after a refresh.
 type Changes struct {
-	Title          string
-	NewEpisodes    int
-	StatusChanged  string
-	ReleasedToday  bool
+	Title         string
+	NewEpisodes   int
+	StatusChanged string
+	ReleasedToday bool
 }
 
 type PlatformRow struct {

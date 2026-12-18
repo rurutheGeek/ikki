@@ -91,13 +91,13 @@ type Rating struct {
 }
 
 type CollectionEntity struct {
-	Rank           float64           `json:"rank"`
-	CollectionID   string            `json:"collection_id"`
-	CollectionName string            `json:"collection_name"`
-	CreatedOn      time.Time         `json:"created_on"`
-	CreatorUserID  string            `json:"creator_user_id"`
-	LastUpdatedOn  time.Time         `json:"last_updated_on"`
-	Information    map[string]any    `json:"information,omitempty"`
+	Rank           float64        `json:"rank"`
+	CollectionID   string         `json:"collection_id"`
+	CollectionName string         `json:"collection_name"`
+	CreatedOn      time.Time      `json:"created_on"`
+	CreatorUserID  string         `json:"creator_user_id"`
+	LastUpdatedOn  time.Time      `json:"last_updated_on"`
+	Information    map[string]any `json:"information,omitempty"`
 }
 
 type CollectionItem struct {

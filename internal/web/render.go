@@ -86,6 +86,13 @@ func (s *Server) funcs() template.FuncMap {
 		"minutes":    formatMinutes,
 		"list":       func(v ...string) []string { return v },
 		"first":      first,
+		"mul20":      func(i int) float64 { return float64(i * 20) },
+		"pctOf": func(n, total int) string {
+			if total <= 0 {
+				return "0%"
+			}
+			return fmt.Sprintf("%.0f%%", float64(n)*100/float64(total))
+		},
 		"reviewRating": func(r any) *float64 {
 			if rv, ok := r.(*store.Review); ok && rv != nil {
 				return rv.Rating

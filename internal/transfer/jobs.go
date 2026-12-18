@@ -17,8 +17,8 @@ import (
 // Converter turns an export from another service into CompleteExport.
 // Options holds the form fields the importer asked for (usernames, URLs, ...).
 type Converter interface {
-	Name() string            // id, e.g. "anilist"
-	Fields() []Field         // what the user must provide
+	Name() string    // id, e.g. "anilist"
+	Fields() []Field // what the user must provide
 	Convert(ctx context.Context, opts map[string]string, file io.Reader) (CompleteExport, error)
 }
 
@@ -36,8 +36,8 @@ type Jobs struct {
 	Converters map[string]Converter
 	// FillDetails fetches full details for imported partial works. Optional.
 	FillDetails func(ctx context.Context, metadataID string)
-	mu         sync.Mutex
-	running    map[string]bool
+	mu          sync.Mutex
+	running     map[string]bool
 }
 
 func (j *Jobs) Register(cs ...Converter) {

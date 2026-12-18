@@ -3,6 +3,7 @@ package web
 import "net/http"
 
 func (s *Server) routes(mux *http.ServeMux) {
+	s.apiRoutes(mux)
 	// auth
 	mux.HandleFunc("GET /auth/login", s.loginPage)
 	mux.HandleFunc("POST /auth/login", s.loginPost)
@@ -10,6 +11,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/signup", s.signupPost)
 	mux.HandleFunc("POST /auth/logout", s.logout)
 	mux.HandleFunc("POST /auth/language", s.setLanguage)
+	mux.HandleFunc("GET /auth/oidc", s.oidcStart)
+	mux.HandleFunc("GET /auth/oidc/callback", s.oidcCallback)
 
 	// dashboard and feeds
 	mux.HandleFunc("GET /{$}", s.requireUser(s.dashboard))
@@ -59,6 +62,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /settings/imports", s.requireUser(s.importsPage))
 	mux.HandleFunc("POST /settings/imports", s.requireUser(s.importStart))
 	mux.HandleFunc("GET /settings/export", s.requireUser(s.exportDownload))
+	mux.HandleFunc("GET /settings/sharing", s.requireUser(s.sharingPage))
+	mux.HandleFunc("POST /settings/sharing", s.requireUser(s.sharingPost))
+	mux.HandleFunc("GET /share/{token}", s.sharePage)
 	mux.HandleFunc("GET /settings/notifications", s.requireUser(s.notificationsPage))
 	mux.HandleFunc("POST /settings/notifications", s.requireUser(s.notificationsPost))
 	mux.HandleFunc("GET /settings/users", s.requireAdmin(s.usersPage))

@@ -5,6 +5,7 @@
   <div class="row">
     <a class="btn outline" href="/settings/imports">{{t .Lang "settings.imports"}}</a>
     <a class="btn outline" href="/settings/notifications">{{t .Lang "notify.platforms"}}</a>
+    <a class="btn outline" href="/settings/sharing">{{t .Lang "settings.sharing"}}</a>
     {{if .User.IsAdmin}}<a class="btn outline" href="/settings/users">{{icon "users"}} {{t .Lang "settings.users"}}</a>{{end}}
     {{range .Data.Extra}}<a class="btn outline" href="{{.Href}}">{{t $p.Lang .Label}}</a>{{end}}
   </div>

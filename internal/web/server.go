@@ -47,8 +47,9 @@ type Server struct {
 	// Notify sends a notification to a user (set when notifications are enabled).
 	Notify func(ctx context.Context, userID, kind, actor, entityID string)
 
-	pages map[string]*template.Template
-	once  sync.Once
+	pages     map[string]*template.Template
+	oidcState *oidcClient
+	once      sync.Once
 }
 
 type ctxKey int
@@ -63,6 +64,7 @@ func UserFrom(ctx context.Context) *store.User {
 // Handler builds the HTTP handler.
 func (s *Server) Handler() http.Handler {
 	s.loadTemplates()
+	s.oidcState = &oidcClient{}
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(staticFS, "static")
 	mux.Handle("GET /static/", cacheForever(http.StripPrefix("/static/", http.FileServerFS(static))))
