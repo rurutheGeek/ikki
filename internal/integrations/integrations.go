@@ -2,6 +2,7 @@
 //   - sink: an external app calls ikki's webhook (POST /hooks/{id}) with progress
 //   - yank: ikki polls an external server on a schedule
 //   - push: ikki tells an external app when something happens
+//
 // Nothing runs unless a user has created an integration of that kind.
 package integrations
 
@@ -22,17 +23,17 @@ type Field struct {
 
 // Progress is one update from an external app.
 type Progress struct {
-	Lot        media.Lot
-	Source     media.Source // provider the identifier belongs to (tmdb, anilist, ...)
-	Identifier string
-	Title      string  // used when the work is not stored yet
-	Progress   float64 // percent 0..100
-	Season     int
-	Episode    int
-	Chapter    float64
-	Volume     int
+	Lot            media.Lot
+	Source         media.Source // provider the identifier belongs to (tmdb, anilist, ...)
+	Identifier     string
+	Title          string  // used when the work is not stored yet
+	Progress       float64 // percent 0..100
+	Season         int
+	Episode        int
+	Chapter        float64
+	Volume         int
 	PodcastEpisode int
-	WatchedOn  string // e.g. "Jellyfin"
+	WatchedOn      string // e.g. "Jellyfin"
 	// OwnedOnly adds the work to the Owned collection without recording progress.
 	OwnedOnly bool
 }

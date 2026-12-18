@@ -35,12 +35,12 @@ var staticFS embed.FS
 const sessionCookie = "ikki_session"
 
 type Server struct {
-	Cfg      config.Config
-	Store    *store.Store
-	Registry *media.Registry
-	Version  string
-	Log      *slog.Logger
-	Imports  *transfer.Jobs
+	Cfg          config.Config
+	Store        *store.Store
+	Registry     *media.Registry
+	Version      string
+	Log          *slog.Logger
+	Imports      *transfer.Jobs
 	Notifier     *notify.Service
 	Integrations *integrations.Service
 
