@@ -244,11 +244,14 @@ type RatingDiff struct {
 
 // RatingDifferences returns works both users rated publicly, biggest disagreement first.
 func (s *Store) RatingDifferences(ctx context.Context, userA, userB string, limit int) ([]RatingDiff, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT a.entity_id, a.rating, b.rating, abs(a.rating - b.rating) d
-		FROM review a JOIN review b ON a.entity_lot = b.entity_lot AND a.entity_id = b.entity_id
-		WHERE a.entity_lot = 'metadata' AND a.user_id = ? AND b.user_id = ? AND a.rating IS NOT NULL AND b.rating IS NOT NULL
-		AND (a.visibility = 'public' OR a.user_id = ?) AND b.visibility = 'public'
-		ORDER BY d DESC LIMIT ?`, userA, userB, userA, limit)
+	// latest rated review per user and work
+	rows, err := s.DB.QueryContext(ctx, `WITH
+		ra AS (SELECT entity_id, rating, row_number() OVER (PARTITION BY entity_id ORDER BY posted_on DESC) n FROM review
+			WHERE entity_lot = 'metadata' AND user_id = ? AND rating IS NOT NULL),
+		rb AS (SELECT entity_id, rating, row_number() OVER (PARTITION BY entity_id ORDER BY posted_on DESC) n FROM review
+			WHERE entity_lot = 'metadata' AND user_id = ? AND rating IS NOT NULL AND visibility = 'public')
+		SELECT ra.entity_id, ra.rating, rb.rating, abs(ra.rating - rb.rating) d FROM ra JOIN rb ON ra.entity_id = rb.entity_id
+		WHERE ra.n = 1 AND rb.n = 1 ORDER BY d DESC LIMIT ?`, userA, userB, limit)
 	if err != nil {
 		return nil, err
 	}

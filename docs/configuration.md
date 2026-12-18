@@ -1,0 +1,67 @@
+# Configuration
+
+ikki is configured with environment variables. Every variable also accepts a
+`_FILE` suffix that points to a file holding the value (for Docker secrets),
+for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
+
+## Server
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `IKKI_LISTEN` | `:8000` | Address to listen on |
+| `IKKI_DATA_DIR` | `./data` (`/data` in the image) | Where `ikki.db` is stored |
+| `IKKI_BASE_URL` | `http://localhost:8000` | Public URL. Used for OIDC callbacks, webhook URLs and share links |
+| `IKKI_DEFAULT_LANGUAGE` | `en` | `en` or `ja`, used before a user picks a language |
+| `IKKI_DISABLE_SIGNUP` | `false` | Only the first account can sign up; admins add the rest |
+| `IKKI_DISABLE_LOCAL_AUTH` | `false` | Hide name/password login (use OIDC only) |
+| `IKKI_SECURE_COOKIES` | `true` when the base URL is https | Mark cookies Secure |
+| `GOMEMLIMIT` | `64MiB` | Soft memory limit for the Go runtime |
+
+## OpenID Connect
+
+| Variable | Meaning |
+|---|---|
+| `IKKI_OIDC_ISSUER` | Issuer URL, e.g. `https://auth.example.com/application/o/ikki/` |
+| `IKKI_OIDC_CLIENT_ID` | Client ID |
+| `IKKI_OIDC_CLIENT_SECRET` | Client secret |
+| `IKKI_OIDC_BUTTON_LABEL` | Text of the login button |
+| `IKKI_OIDC_AUTO_CREATE_USERS` | Create an account on first OIDC login (default `true`) |
+
+Redirect URI to register at the identity provider: `<IKKI_BASE_URL>/auth/oidc/callback`.
+
+## Media sources
+
+A source is turned on when its key is set. Sources without keys are always on.
+
+| Kind | Source | Variables |
+|---|---|---|
+| Anime, manga | AniList | none. `IKKI_ANILIST_PREFERRED_TITLE` = `romaji` (default), `english` or `native` |
+| Anime, manga | MyAnimeList | `IKKI_MAL_CLIENT_ID` |
+| Manga | MangaUpdates | none |
+| Video games | IGDB | `IKKI_IGDB_CLIENT_ID`, `IKKI_IGDB_CLIENT_SECRET` (a Twitch developer application) |
+| Video games | Giant Bomb | `IKKI_GIANT_BOMB_API_KEY` |
+| Movies, shows | TMDB | `IKKI_TMDB_ACCESS_TOKEN` (API read access token), `IKKI_TMDB_LOCALE` (default `en-US`) |
+| Movies, shows | TVDB | `IKKI_TVDB_API_KEY` |
+| Books | Open Library | none |
+| Books | Google Books | `IKKI_GOOGLE_BOOKS_API_KEY` |
+| Books | Hardcover | `IKKI_HARDCOVER_API_KEY` |
+| Audiobooks | Audible | none. `IKKI_AUDIBLE_LOCALE` (default `us`) |
+| Podcasts | iTunes | none. `IKKI_ITUNES_LOCALE` (default `en_us`) |
+| Podcasts | Listen Notes | `IKKI_LISTENNOTES_API_KEY` |
+| Music | MusicBrainz | none |
+| Music | Spotify | `IKKI_SPOTIFY_CLIENT_ID`, `IKKI_SPOTIFY_CLIENT_SECRET` |
+| Music | YouTube Music | none |
+| Comics | Metron | `IKKI_METRON_USERNAME`, `IKKI_METRON_PASSWORD` |
+| Visual novels | VNDB | none |
+
+Works that no source has can be added by hand from any media page.
+
+## Commands
+
+```
+ikki serve                                   # default
+ikki user create -name NAME -password PASS [-admin]
+ikki backup /path/to/backup.db               # consistent copy while the server runs
+ikki health                                  # exit 0 if the local server answers
+ikki version
+```

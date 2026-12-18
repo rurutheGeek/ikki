@@ -6,7 +6,7 @@
 <div class="stats mb">
   <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{minutes .Lang $s.TotalMinutes}}</div></div>
   <div class="card stat"><div class="dim small">{{t .Lang "stats.reviews"}}</div><div class="n">{{$s.Reviews}}</div></div>
-  {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Completed}}</div>
+  {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div><div class="dim small">{{stateName $p.Lang "completed"}} {{.Completed}}</div>
     <div class="dim small">{{if .Minutes}}{{minutes $p.Lang .Minutes}} {{end}}{{if .Episodes}}· {{t $p.Lang "item.episodes" .Episodes}} {{end}}{{if .Chapters}}· {{t $p.Lang "item.chapters" .Chapters}} {{end}}{{if .Pages}}· {{t $p.Lang "item.pages" .Pages}}{{end}}</div></div>{{end}}
 </div>
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">

@@ -37,28 +37,36 @@ func (s *Store) UserStats(ctx context.Context, userID, from, to string) (*Stats,
 	if to == "" {
 		to = "9999"
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT m.lot, m.specifics, x.state, coalesce(x.manual_time_spent_minutes,0)
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.lot, m.specifics, x.state, x.progress, coalesce(x.manual_time_spent_minutes,0)
 		FROM seen x JOIN metadata m ON m.id = x.metadata_id
 		WHERE x.user_id = ? AND coalesce(x.finished_on, x.started_on, x.created_on) >= ? AND coalesce(x.finished_on, x.started_on, x.created_on) <= ?`, userID, from, to)
 	if err != nil {
 		return nil, err
 	}
 	byLot := map[media.Lot]*LotStats{}
+	seenWork := map[string]bool{}
 	for rows.Next() {
 		var lot media.Lot
-		var spec, state string
+		var id, spec, state string
+		var progress float64
 		var manual int
-		rows.Scan(&lot, &spec, &state, &manual)
+		rows.Scan(&id, &lot, &spec, &state, &progress, &manual)
 		ls := byLot[lot]
 		if ls == nil {
 			ls = &LotStats{Lot: lot}
 			byLot[lot] = ls
 		}
-		ls.Count++
+		if !seenWork[id] {
+			seenWork[id] = true
+			ls.Count++
+		}
 		var sp media.Specifics
 		json.Unmarshal([]byte(spec), &sp)
-		if state == string(media.Completed) {
+		done := state == string(media.Completed)
+		if done {
 			ls.Completed++
+		}
+		if done || progress > 0 {
 			mins := manual
 			if mins == 0 {
 				switch lot {
@@ -78,7 +86,12 @@ func (s *Store) UserStats(ctx context.Context, userID, from, to string) (*Stats,
 					mins = sp.Runtime
 				}
 			}
+			if !done && manual == 0 {
+				mins = int(float64(mins) * progress / 100)
+			}
 			ls.Minutes += mins
+		}
+		if done {
 			ls.Episodes += sp.Episodes
 			ls.Chapters += sp.Chapters
 			ls.Pages += sp.Pages
