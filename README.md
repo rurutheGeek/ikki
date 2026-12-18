@@ -1,65 +1,195 @@
-# ikki
+<p align="center">
+  <img src="internal/web/static/icon.svg" width="88" alt="">
+</p>
 
-A lightweight, self-hosted tracker for anime, manga, games, movies, shows, books and more —
-for a small group of friends who want to see each other's ratings and reviews.
+<h1 align="center">ikki</h1>
 
-ikki is a Go rewrite of [Ryot](https://github.com/IgniteTechnologies/ryot) that keeps its
-design and features (without fitness tracking) but runs as one small binary with SQLite.
-It idles at a few tens of MB of memory, and features you do not use (imports, notifications,
-integrations) start no background work at all.
+<p align="center">
+  A lightweight, self-hosted tracker for anime, manga, games, movies, books and more —<br>
+  for a small group of friends who want to read each other's ratings and reviews.
+</p>
 
-[日本語](README.ja.md)
+<p align="center">
+  <a href="https://github.com/rurutheGeek/ikki/actions/workflows/ci.yml"><img src="https://github.com/rurutheGeek/ikki/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/rurutheGeek/ikki" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/rurutheGeek/ikki/pkgs/container/ikki"><img src="https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white" alt="Container image"></a>
+  <img src="https://img.shields.io/github/go-mod/go-version/rurutheGeek/ikki" alt="Go version">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="docs/integrations.md">Integrations</a> ·
+  <a href="docs/api.md">API</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/reviews.png" alt="Reviews of a work by two people, with a reply" width="860">
+</p>
+
+## Why ikki
+
+ikki is a Go rewrite of [Ryot](https://github.com/IgnisDa/ryot). It keeps Ryot's design and
+features (except fitness tracking) and its export format, but is built for a home server
+with a few users:
+
+|  | ikki |
+| --- | --- |
+| Runs as | One static binary, or an 8 MB (compressed) container image |
+| Database | SQLite in one file — no PostgreSQL |
+| Memory | About 25 MB idle, about 35 MB after two people have used every page |
+| Unused features | Imports, notifications and integrations start no background work until you set them up |
+| Moving from Ryot | Import Ryot's JSON export as is; export back in the same format |
 
 ## Features
 
+**Tracking**
 - Anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels
-- Search AniList, MyAnimeList, MangaUpdates, IGDB, Giant Bomb, TMDB, TVDB, Open Library,
-  Google Books, Hardcover, Audible, iTunes, Listen Notes, VNDB and more; or add works by hand
-- Progress per episode, chapter, volume or season; history with start and finish dates
-- Ratings out of 5, 10, 100 or a 3-point smiley — each user picks their own scale
-- Public reviews everyone on the server can read, with replies and likes; private reviews
-- Activity feed and a page that compares your ratings with a friend's
-- Collections (watchlist, in progress, completed, owned, reminders, your own), shareable with collaborators
-- Calendar of upcoming episodes, statistics, genres, people and series pages
-- Import from Ryot's JSON export and other services; export everything in Ryot's format
-- Notifications (Discord, ntfy, Gotify, Telegram, email, …) for new episodes, reviews and reminders
-- Integrations: reading progress from Kavita, plays from Navidrome, webhooks from Jellyfin/Emby/Plex/Kodi, pushing to Radarr/Sonarr
-- OpenID Connect login, API tokens with a JSON API, read-only share links
-- English and Japanese interface, light and dark themes, installable as a PWA
+- Progress by episode, chapter, volume or season; every watch-through or re-read is its own entry with dates
+- Collections (watchlist, in progress, completed, owned, reminders and your own), shared with collaborators
+- Calendar of upcoming episodes, statistics, and pages for genres, people and series
 
-## Run with Docker
+**Together**
+- Reviews everyone on the server can read, with replies and likes — or keep one private
+- Ratings out of 5, 10, 100 or a 3-point smiley; each person picks their own scale
+- An activity feed and a page that compares your ratings with a friend's
+- Read-only share links for people without an account
+
+**Sources** — search AniList, MyAnimeList, MangaUpdates, IGDB, Giant Bomb, TMDB, TVDB,
+Open Library, Google Books, Hardcover, Audible, iTunes, Listen Notes, Spotify,
+MusicBrainz, YouTube Music, Metron and VNDB, or add a work by hand.
+Sources that need a key are turned on by setting it.
+
+**Connections**
+- Import from Ryot, AniList, MyAnimeList, Trakt, IMDb, Goodreads, The StoryGraph, IGDB and Grouvee
+- Reading progress from [Kavita](https://www.kavitareader.com/) and plays from [Navidrome](https://www.navidrome.org/)
+- Webhooks from Jellyfin, Emby, Plex and Kodi; adding to Radarr and Sonarr
+- Notifications through Discord, ntfy, Gotify, Apprise, Pushbullet, Pushover, Pushsafer, Telegram and email
+
+**Accounts** — name and password, or OpenID Connect (Authentik, Keycloak, …);
+API tokens for the [JSON API](docs/api.md).
+
+**Interface** — English and Japanese, light and dark, installable as an app (PWA).
+
+<p align="center">
+  <img src="docs/images/item-dark.png" alt="A work in the dark theme" width="49%">
+  <img src="docs/images/compare.png" alt="Comparing ratings with a friend" width="49%">
+</p>
+
+## Quick start
+
+With Docker Compose:
 
 ```yaml
 services:
   ikki:
     image: ghcr.io/ruruthegeek/ikki:main
+    restart: unless-stopped
     ports: ["8000:8000"]
     volumes: ["./data:/data"]
     environment:
       IKKI_BASE_URL: http://localhost:8000
-      # IKKI_TMDB_ACCESS_TOKEN: ...   # enables movies and shows
+      # IKKI_TMDB_ACCESS_TOKEN: ...   # movies and shows
+      # IKKI_IGDB_CLIENT_ID: ...      # video games
+      # IKKI_IGDB_CLIENT_SECRET: ...
 ```
 
-Open http://localhost:8000 and sign up. The first account becomes the admin.
-Set `IKKI_DISABLE_SIGNUP=true` afterwards and add your friends from **Settings → Users**.
+```sh
+docker compose up -d
+```
 
-## Build from source
+Open http://localhost:8000 and sign up. **The first account becomes the admin.**
+Then set `IKKI_DISABLE_SIGNUP=true` and add your friends under **Settings → Users**,
+or let them sign in through your identity provider.
 
-Go 1.27 or later, no cgo:
+The image runs as a non-root user and stores everything in `/data/ikki.db`.
+Images are built for `linux/amd64` and `linux/arm64`.
+
+### Without Docker
+
+Go 1.27 or later; no C compiler is needed.
 
 ```sh
+git clone https://github.com/rurutheGeek/ikki
+cd ikki
 go build -o ikki ./cmd/ikki
 ./ikki serve
 ```
 
-## Documentation
+## Configuration
 
-- [Configuration](docs/configuration.md) — environment variables and media sources
-- [Integrations](docs/integrations.md) — Kavita, Navidrome, Jellyfin, Plex, Radarr, Sonarr, …
-- [JSON API](docs/api.md)
+Everything is set through environment variables; each one also accepts a `_FILE`
+suffix for Docker secrets. The ones you are most likely to need:
 
-Back up with `ikki backup /path/to/file.db` (safe while the server runs), or copy the data directory while it is stopped.
+| Variable | Meaning |
+| --- | --- |
+| `IKKI_BASE_URL` | The address people open ikki at. Used for SSO, webhooks and share links |
+| `IKKI_DISABLE_SIGNUP` | Only the first account can sign up; the admin adds the rest |
+| `IKKI_OIDC_ISSUER`, `IKKI_OIDC_CLIENT_ID`, `IKKI_OIDC_CLIENT_SECRET` | Log in with OpenID Connect |
+| `IKKI_TMDB_ACCESS_TOKEN` | Movies and shows |
+| `IKKI_IGDB_CLIENT_ID`, `IKKI_IGDB_CLIENT_SECRET` | Video games |
+| `IKKI_MAL_CLIENT_ID` | MyAnimeList as a second anime and manga source |
+
+The full list, and how to get each key, is in [docs/configuration.md](docs/configuration.md).
+
+## Moving from Ryot
+
+Make a full export in Ryot (its imports and exports settings). In ikki, open
+**Settings → Import and export**, choose **Ryot / ikki (JSON)** and upload the file. History, ratings,
+reviews and collections come over; fitness data is skipped. Importing the same file
+twice does not create duplicates.
+
+## Backups and upgrades
+
+Back up while the server runs:
+
+```sh
+docker compose exec ikki /ikki backup /data/backup.db
+```
+
+The backup is a normal SQLite file; to restore, stop ikki and put it in place of `ikki.db`.
+Copying the data directory while ikki is stopped works too.
+
+To upgrade, pull the new image and restart. Database changes are applied on start.
+
+## Development
+
+```sh
+go vet ./...
+go test ./...          # unit and integration tests, no network needed
+go test -race ./...    # needs a C compiler
+go test -tags live ./internal/providers/...   # talks to the real services
+```
+
+The integration tests in `cmd/ikki` drive the real handlers and SQLite with fake media
+sources and a fake OpenID provider. Where things live:
+
+```
+cmd/ikki              entry point, wiring, integration tests
+internal/web          handlers, templates and static files
+internal/store        database access
+internal/providers    media sources (AniList, TMDB, IGDB, …)
+internal/importers    imports from other services
+internal/integrations Kavita, Navidrome, Jellyfin, Plex, Radarr, …
+internal/notify       notification platforms
+internal/transfer     Ryot-compatible import and export
+```
+
+Issues and pull requests are welcome. For a larger change, please open an issue first.
+
+## Security
+
+Please report vulnerabilities privately through
+[GitHub's security advisories](https://github.com/rurutheGeek/ikki/security/advisories/new),
+not in a public issue.
 
 ## License
 
-GPL-3.0, the same as Ryot. Icons are from [Tabler Icons](https://tabler.io/icons) (MIT).
+[GPL-3.0](LICENSE), the same as Ryot.
+
+- Design and features follow [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa.
+- Icons are [Tabler Icons](https://tabler.io/icons) (MIT).
+- Data and images come from the sources listed above and belong to their owners;
+  follow each source's terms when you use their keys.
