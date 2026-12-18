@@ -12,11 +12,12 @@ import (
 	"github.com/rurutheGeek/ikki/internal/providers/common"
 )
 
-const endpoint = "https://api.myanimelist.net/v2"
+var endpoint = "https://api.myanimelist.net/v2" // variable for tests
 
 const searchFields = "start_date"
 
-const detailsFields = "start_date,end_date,synopsis,genres,status,num_episodes,num_volumes,num_chapters,recommendations,related_manga,related_anime,mean,nsfw"
+const detailsFields = "alternative_titles,start_date,end_date,synopsis,genres,status,num_episodes,num_volumes,num_chapters," +
+	"average_episode_duration,studios,authors{first_name,last_name},pictures,recommendations,related_manga,related_anime,mean,nsfw"
 
 type Provider struct {
 	ClientID string
@@ -55,6 +56,20 @@ type malNode struct {
 	RelatedAnime    []itemData `json:"related_anime"`
 	RelatedManga    []itemData `json:"related_manga"`
 	Recommendations []itemData `json:"recommendations"`
+	AltTitles       struct {
+		En string `json:"en"`
+		Ja string `json:"ja"`
+	} `json:"alternative_titles"`
+	AvgEpisodeSecs int         `json:"average_episode_duration"`
+	Studios        []named     `json:"studios"`
+	Pictures       []itemImage `json:"pictures"`
+	Authors        []struct {
+		Node struct {
+			FirstName string `json:"first_name"`
+			LastName  string `json:"last_name"`
+		} `json:"node"`
+		Role string `json:"role"`
+	} `json:"authors"`
 }
 
 type named struct {
@@ -82,6 +97,10 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, query string, page
 		page = 1
 	}
 	const pageSize = 20
+	if len([]rune(strings.TrimSpace(query))) < 3 {
+		// MAL rejects queries shorter than three characters
+		return out, nil
+	}
 	q := url.Values{}
 	q.Set("q", query)
 	q.Set("fields", searchFields)
@@ -92,8 +111,8 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, query string, page
 	if err := common.GetJSON(ctx, u, p.headers(), &resp); err != nil {
 		return out, err
 	}
-	out.Total = 100
 	out.HasNext = resp.Paging.Next != ""
+	out.Total = (page-1)*pageSize + len(resp.Data) // MAL does not report a total
 	for _, d := range resp.Data {
 		n := d.Node
 		out.Items = append(out.Items, media.SearchItem{
@@ -134,8 +153,25 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 		IsNSFW:           m.NSFW != "" && m.NSFW != "white",
 		SourceURL:        "https://myanimelist.net/" + mediaType(lot) + "/" + identifier + "/" + url.PathEscape(title),
 	}
+	if m.AltTitles.Ja != "" && m.AltTitles.Ja != title {
+		d.OriginalTitle = m.AltTitles.Ja
+	}
 	if m.MainPicture.Large != "" {
 		d.Images = append(d.Images, m.MainPicture.Large)
+	}
+	for _, pic := range m.Pictures {
+		if pic.Large != "" && pic.Large != m.MainPicture.Large {
+			d.Images = append(d.Images, pic.Large)
+		}
+	}
+	for _, st := range m.Studios {
+		d.FreeCreators = append(d.FreeCreators, media.FreeCreator{Name: st.Name, Role: "Studio"})
+	}
+	for _, a := range m.Authors {
+		name := strings.TrimSpace(a.Node.FirstName + " " + a.Node.LastName)
+		if name != "" {
+			d.FreeCreators = append(d.FreeCreators, media.FreeCreator{Name: name, Role: a.Role})
+		}
 	}
 	for _, g := range m.Genres {
 		if g.Name != "" {
@@ -145,6 +181,9 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	sp := &d.Specifics
 	if lot == media.Anime {
 		sp.Episodes = m.NumEpisodes
+		if m.AvgEpisodeSecs > 0 && m.NumEpisodes > 0 {
+			sp.Runtime = m.NumEpisodes * m.AvgEpisodeSecs / 60
+		}
 	} else {
 		if m.NumVolumes > 0 {
 			sp.Volumes = m.NumVolumes
