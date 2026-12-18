@@ -35,23 +35,21 @@ func (s *Server) collectionSave(w http.ResponseWriter, r *http.Request, u *store
 		}
 		c.Template = append(c.Template, store.InformationField{Name: n, Type: t})
 	}
-	if tooLong(c.Name, maxCollectionName) || tooLong(c.Description, maxDescriptionLen) {
+	id, err := s.saveCollection(r.Context(), u, c)
+	switch {
+	case errors.Is(err, errTooLong):
 		setFlash(w, "error.too_long")
 		back(w, r, "/collections")
 		return
-	}
-	if strings.TrimSpace(c.Name) == "" {
+	case errors.Is(err, errEmpty):
 		setFlash(w, "collection.name_required")
 		back(w, r, "/collections")
 		return
-	}
-	id, err := s.Store.SaveCollection(r.Context(), u.ID, c)
-	if errors.Is(err, store.ErrNameTaken) {
+	case errors.Is(err, store.ErrNameTaken):
 		setFlash(w, "collection.name_taken")
 		back(w, r, "/collections")
 		return
-	}
-	if err != nil {
+	case err != nil:
 		s.serverError(w, r, err)
 		return
 	}
@@ -152,22 +150,16 @@ func (s *Server) collectionAdd(w http.ResponseWriter, r *http.Request, u *store.
 		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
 		return
 	}
-	lot, id := r.FormValue("entity_lot"), r.FormValue("entity_id")
-	if lot == "" {
-		lot = "metadata"
-	}
 	info := map[string]string{}
 	for _, f := range c.Template {
-		if v := strings.TrimSpace(r.FormValue("info_" + f.Name)); v != "" {
-			info[f.Name] = v
-		}
+		info[f.Name] = r.FormValue("info_" + f.Name)
 	}
-	if err := s.Store.AddToCollection(r.Context(), u.ID, c.ID, lot, id, info); err != nil {
+	if err := s.addToCollection(r.Context(), u, c, r.FormValue("entity_lot"), r.FormValue("entity_id"), info); errors.Is(err, errBadLot) || errors.Is(err, errEmpty) {
+		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
+		return
+	} else if err != nil {
 		s.serverError(w, r, err)
 		return
-	}
-	if lot == "metadata" {
-		s.push(r.Context(), u.ID, "collection_add", c, id)
 	}
 	setFlash(w, "flash.added_to_collection")
 	back(w, r, "/collections/"+c.ID)

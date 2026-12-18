@@ -251,26 +251,10 @@ func (s *Server) seenAdd(w http.ResponseWriter, r *http.Request, u *store.User) 
 		s.serverError(w, r, err)
 		return
 	}
-	x := seenFromForm(r)
-	x.UserID, x.MetadataID = u.ID, m.ID
-	if !validState(x.State) {
-		x.State = media.InProgress
-	}
-	if x.Progress == 0 {
-		x.Progress = store.ProgressFor(m, x.Extra)
-	}
-	today := time.Now().Format("2006-01-02")
-	if x.State == media.InProgress && x.StartedOn == "" && r.FormValue("dates") != "none" {
-		x.StartedOn = today
-	}
-	if x.State == media.Completed && x.FinishedOn == "" && r.FormValue("dates") != "none" {
-		x.FinishedOn = today
-	}
-	if _, err := s.Store.AddSeen(r.Context(), x); err != nil {
+	if _, err := s.addSeen(r.Context(), u, m, seenFromForm(r), media.InProgress, r.FormValue("dates") != "none"); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.pushCompleted(r.Context(), u.ID, m.ID, x.State, x.Extra)
 	setFlash(w, "flash.saved")
 	back(w, r, "/item/"+m.ID)
 }
@@ -281,37 +265,9 @@ func (s *Server) seenUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
 		return
 	}
-	m, err := s.Store.Metadata(r.Context(), old.MetadataID)
-	if err != nil {
+	if err := s.updateSeen(r.Context(), u, old, seenFromForm(r), r.FormValue("progress") != ""); err != nil {
 		s.serverError(w, r, err)
 		return
-	}
-	x := seenFromForm(r)
-	x.ID, x.UserID, x.MetadataID = old.ID, u.ID, old.MetadataID
-	if !validState(x.State) {
-		x.State = old.State
-	}
-	if r.FormValue("progress") == "" {
-		if p := store.ProgressFor(m, x.Extra); p > 0 {
-			x.Progress = p
-		} else {
-			x.Progress = old.Progress
-		}
-	}
-	if x.State == media.Completed && x.FinishedOn == "" && old.FinishedOn == "" {
-		x.FinishedOn = time.Now().Format("2006-01-02")
-	} else if x.FinishedOn == "" {
-		x.FinishedOn = old.FinishedOn
-	}
-	if x.StartedOn == "" {
-		x.StartedOn = old.StartedOn
-	}
-	if err := s.Store.UpdateSeen(r.Context(), x); err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if old.State != media.Completed {
-		s.pushCompleted(r.Context(), u.ID, old.MetadataID, x.State, x.Extra)
 	}
 	setFlash(w, "flash.saved")
 	back(w, r, "/item/"+old.MetadataID)
@@ -344,26 +300,11 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 	if !ok {
 		return
 	}
-	title := strings.TrimSpace(r.FormValue("title"))
-	if title == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		s.render(w, r, "custom", map[string]any{"Lot": lot, "Error": "custom.title_required"})
-		return
-	}
-	d := media.Details{Lot: lot, Title: title, Description: strings.TrimSpace(r.FormValue("description")),
-		PublishYear: atoi(r.FormValue("publish_year"), 0), PublishDate: r.FormValue("publish_date")}
-	if img := strings.TrimSpace(r.FormValue("image")); img != "" && (strings.HasPrefix(img, "https://") || strings.HasPrefix(img, "http://")) {
-		d.Images = []string{img}
-	}
-	for _, g := range strings.Split(r.FormValue("genres"), ",") {
-		if g = strings.TrimSpace(g); g != "" {
-			d.Genres = append(d.Genres, g)
-		}
-	}
+	d := media.Details{Lot: lot, Title: r.FormValue("title"), Description: strings.TrimSpace(r.FormValue("description")),
+		PublishYear: atoi(r.FormValue("publish_year"), 0), PublishDate: r.FormValue("publish_date"),
+		Images: []string{r.FormValue("image")}, Genres: strings.Split(r.FormValue("genres"), ",")}
 	for _, c := range strings.Split(r.FormValue("creators"), ",") {
-		if c = strings.TrimSpace(c); c != "" {
-			d.FreeCreators = append(d.FreeCreators, media.FreeCreator{Name: c, Role: "Creator"})
-		}
+		d.FreeCreators = append(d.FreeCreators, media.FreeCreator{Name: c})
 	}
 	sp := &d.Specifics
 	sp.Episodes = atoi(r.FormValue("episodes"), 0)
@@ -377,6 +318,16 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 				sp.Platforms = append(sp.Platforms, x)
 			}
 		}
+	}
+	d, err := customDetails(d)
+	if err != nil {
+		key := "custom.title_required"
+		if errors.Is(err, errTooLong) {
+			key = "error.too_long"
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		s.render(w, r, "custom", map[string]any{"Lot": lot, "Error": key})
+		return
 	}
 	id, err := s.Store.CreateCustom(r.Context(), u.ID, d)
 	if err != nil {

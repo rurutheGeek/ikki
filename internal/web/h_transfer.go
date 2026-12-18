@@ -25,39 +25,50 @@ func (s *Server) importsPage(w http.ResponseWriter, r *http.Request, u *store.Us
 	s.render(w, r, "imports", map[string]any{"Converters": cs, "Reports": reports, "Running": s.Imports.Running(u.ID)})
 }
 
-func (s *Server) importStart(w http.ResponseWriter, r *http.Request, u *store.User) {
+// importRequest reads an import form: the converter name, its option fields
+// and the uploaded file. errKey names what is missing.
+func (s *Server) importRequest(w http.ResponseWriter, r *http.Request) (source string, opts map[string]string, file io.Reader, cleanup func(), errKey string) {
+	cleanup = func() {}
 	r.Body = http.MaxBytesReader(w, r.Body, maxImportSize)
 	if err := r.ParseMultipartForm(8 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
-		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
-		return
+		return "", nil, nil, cleanup, "error.bad_request"
 	}
-	source := r.FormValue("source")
+	source = r.FormValue("source")
 	c, ok := s.Imports.Converters[source]
 	if !ok {
-		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
-		return
+		return "", nil, nil, cleanup, "error.bad_request"
 	}
-	opts := map[string]string{}
-	var file io.Reader
+	opts = map[string]string{}
 	for _, f := range c.Fields() {
 		if f.Type == "file" {
 			fh, _, err := r.FormFile(f.Name)
 			if err == nil {
-				defer fh.Close()
-				file = fh
+				file, cleanup = fh, func() { fh.Close() }
 			} else if f.Required {
-				setFlash(w, "import.file_required")
-				back(w, r, "/settings/imports")
-				return
+				return "", nil, nil, cleanup, "import.file_required"
 			}
 			continue
 		}
 		opts[f.Name] = r.FormValue(f.Name)
 		if f.Required && opts[f.Name] == "" {
-			setFlash(w, "import.missing_field")
-			back(w, r, "/settings/imports")
-			return
+			return "", nil, nil, cleanup, "import.missing_field"
 		}
+	}
+	return source, opts, file, cleanup, ""
+}
+
+func (s *Server) importStart(w http.ResponseWriter, r *http.Request, u *store.User) {
+	source, opts, file, cleanup, errKey := s.importRequest(w, r)
+	defer cleanup()
+	switch errKey {
+	case "":
+	case "error.bad_request":
+		s.errorPage(w, r, http.StatusBadRequest, errKey)
+		return
+	default:
+		setFlash(w, errKey)
+		back(w, r, "/settings/imports")
+		return
 	}
 	if _, err := s.Imports.Start(u.ID, source, opts, file); errors.Is(err, transfer.ErrBusy) {
 		setFlash(w, "import.busy")

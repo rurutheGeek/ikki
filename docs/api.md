@@ -1,22 +1,139 @@
 # JSON API
 
 Base path: `/api/v1`. Create a token in **Settings → Sharing and API** and send it as
-`Authorization: Bearer <token>`. Ratings are always 0–100 in the API, whatever scale
-the user shows in the interface.
+`Authorization: Bearer <token>`. A token acts as the person who made it and sees what
+they see: other people's private reviews and collections stay hidden.
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/me` | Current user, enabled kinds and sources |
-| GET | `/search?lot=anime&q=frieren[&source=anilist][&page=1]` | Search a source |
-| POST | `/items` | Store a search result. Body: `{"lot","source","identifier","title"}`. Returns the item with its `id` |
-| GET | `/items/{id}` | Item details, your history and everyone's visible reviews |
-| POST | `/items/{id}/seen` | Add a history entry. Body: `{"state":"completed","progress":100,"started_on","finished_on","extra":{"season","episode","chapter","volume"}}` |
-| GET | `/media?lot=anime[&state=in_progress][&q=][&sort=][&order=asc][&limit=][&offset=]` | Your works of one kind |
-| POST | `/reviews` | Create or update a review. Body: `{"id"?, "entity_lot":"metadata","entity_id","rating":80,"text","is_spoiler","visibility":"public"}` |
-| GET | `/activity[?limit=&offset=]` | Newest reviews visible to you |
-| GET | `/collections` | Your collections and the ones you collaborate on |
-| POST | `/collections/{id}/items` | Body: `{"entity_lot":"metadata","entity_id","information":{}}` |
-| GET | `/export` | Full export in Ryot's JSON format |
+- Bodies and answers are JSON. Send `Content-Type: application/json`.
+- Ratings are always 0–100, whatever scale the person shows in the interface.
+- Dates are `YYYY-MM-DD`.
+- Errors answer with a status code and `{"error": "..."}`. A thing you may not see
+  answers `404`, the same as one that does not exist.
+- Lists that can be long take `limit` and `offset`.
 
 `lot` is one of `anime`, `manga`, `video_game`, `movie`, `show`, `book`, `audio_book`,
 `podcast`, `music`, `comic_book`, `visual_novel`.
+
+## You and the people on this server
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/me` | You, the kinds and sources this server has |
+| PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `notifications`). Only the fields sent change |
+| GET | `/users` | Everyone on this server (`id`, `name`) |
+| GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
+
+## Works
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/search?lot=anime&q=frieren[&source=anilist][&page=1]` | Search a source |
+| POST | `/items` | Store a search result: `{"lot","source","identifier","title"}`. Answers the work with its `id` |
+| POST | `/items/custom` | Make a work by hand. See below |
+| GET | `/items/{id}` | The work with genres, people, series, suggestions, your history, the reviews you can see, the collections it is in and the average rating |
+| PATCH | `/items/{id}` | Change a work made by hand (its maker or an admin). Only the fields sent change |
+| POST | `/items/{id}/refresh` | Fetch the work again from its source |
+| GET | `/media?lot=anime[&state=in_progress][&q=][&sort=][&order=asc][&limit=][&offset=]` | Your works of one kind |
+
+A work made by hand:
+
+```json
+{
+  "lot": "manga",
+  "title": "外道外伝",
+  "original_title": "",
+  "description": "",
+  "publish_year": 2021,
+  "publish_date": "2021-04-01",
+  "images": ["https://example.org/cover.jpg"],
+  "genres": ["Crime"],
+  "creators": [{"name": "渡邊ダイスケ", "role": "Story"}, {"name": "楠本哲"}],
+  "specifics": {"volumes": 3}
+}
+```
+
+Only `lot` and `title` are required. A creator without a role is `Creator`.
+
+## History
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/items/{id}/seen` | Add an entry. See below |
+| PATCH | `/seen/{id}` | Change one of your entries. Fields left out keep their value |
+| DELETE | `/seen/{id}` | Delete one of your entries |
+
+```json
+{
+  "state": "in_progress",
+  "progress": 30,
+  "started_on": "2026-01-01",
+  "finished_on": "",
+  "extra": {"season": 1, "episode": 3, "chapter": 12.5, "volume": 2, "podcast_episode": 0, "platform": "", "completion": ""},
+  "manual_time_spent_minutes": 0,
+  "provider_watched_on": "",
+  "fill_dates": true
+}
+```
+
+`state` is `in_progress`, `on_a_hold`, `dropped` or `completed` (the default for a new
+entry). When `progress` is left out it follows the episode, chapter or volume. With
+`fill_dates`, a new entry without dates gets today as its start (in progress) or
+finish (completed). Completing a work also tells the integrations that push progress.
+
+## Reviews and replies
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/reviews` | Create, or with `id` update, your review: `{"id"?, "entity_lot":"metadata", "entity_id", "rating":80, "text", "is_spoiler", "visibility":"public", "extra":{"season","episode","chapter","podcast_episode"}}`. A rating or a text is required; `visibility` defaults to your preference. `entity_lot` is `metadata`, `metadata_group`, `person` or `collection` |
+| GET | `/reviews/{id}` | One review with its replies and likes |
+| DELETE | `/reviews/{id}` | Delete your review |
+| POST | `/reviews/{id}/comments` | Reply: `{"text"}` |
+| DELETE | `/comments/{id}` | Delete your reply |
+| POST | `/comments/{id}/like` | Like a reply, or take the like back. Answers `{"liked", "likes"}` |
+| GET | `/activity[?limit=&offset=]` | Newest reviews you can see |
+| GET | `/compare?user={id}[&limit=]` | Works you and another person both rated publicly, largest difference first |
+
+A new public review tells the people tracking the work; a reply tells the review's author.
+
+## Collections
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/collections` | Your collections and the ones you collaborate on |
+| POST | `/collections` | Make one: `{"name", "description", "collaborators":[user ids], "fields":[{"name","type"}]}`. `type` is `string`, `number`, `date` or `boolean` |
+| GET | `/collections/{id}[?limit=&offset=]` | What is in it |
+| PATCH | `/collections/{id}` | Change your collection. Only the fields sent change |
+| DELETE | `/collections/{id}` | Delete your collection (not the built-in ones) |
+| POST | `/collections/{id}/items` | Add: `{"entity_lot":"metadata", "entity_id", "information":{}}`. Only the collection's fields are kept from `information` |
+| DELETE | `/collections/{id}/items?entity_id={id}[&entity_lot=metadata]` | Take out |
+
+Collaborators can see inside and add or take out; only the owner can change or delete
+the collection.
+
+## Browsing
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/calendar[?from=&to=]` | Releases of works you track. Default: today and the next 30 days |
+| GET | `/statistics[?from=&to=]` | Your totals per kind, by year, ratings and top genres |
+| GET | `/genres[?q=&limit=&offset=]` | Genres |
+| GET | `/genres/{id}[?limit=&offset=]` | Works in a genre |
+| GET | `/groups/{id}` | A series, its works and reviews |
+| GET | `/people/{id}` | A person, their works and reviews |
+
+## Moving data in and out
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/imports` | The import sources with their fields, whether one is running, and past reports |
+| POST | `/imports` | Start an import: a `multipart/form-data` form with `source`, the source's fields and `file`. Answers `202` with its `id`; `409` while another runs |
+| GET | `/export` | Everything of yours in Ryot's JSON format |
+
+## Example
+
+```sh
+TOKEN=ikki_...
+curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"lot":"manga","title":"外道外伝","creators":[{"name":"渡邊ダイスケ"}]}' \
+  https://ikki.example.org/api/v1/items/custom
+```

@@ -1,8 +1,8 @@
 package web
 
 import (
+	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/store"
 )
@@ -45,46 +45,28 @@ func (s *Server) compare(w http.ResponseWriter, r *http.Request, u *store.User) 
 }
 
 func (s *Server) reviewSave(w http.ResponseWriter, r *http.Request, u *store.User) {
-	lot := r.FormValue("entity_lot")
-	if lot == "" {
-		lot = "metadata"
-	}
-	switch lot {
-	case "metadata", "metadata_group", "person", "collection":
-	default:
-		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
-		return
-	}
 	rv := store.Review{
-		ID: r.FormValue("id"), UserID: u.ID, EntityLot: lot, EntityID: r.FormValue("entity_id"),
+		ID: r.FormValue("id"), EntityLot: r.FormValue("entity_lot"), EntityID: r.FormValue("entity_id"),
 		Rating: RatingFromInput(u.Preferences.ReviewScale, r.FormValue("rating")),
 		Text:   r.FormValue("text"), IsSpoiler: r.FormValue("is_spoiler") == "on", Visibility: r.FormValue("visibility"),
 		Extra: store.ReviewExtra{Season: atoi(r.FormValue("season"), 0), Episode: atoi(r.FormValue("episode"), 0),
 			Chapter: atof(r.FormValue("chapter")), PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0)},
 	}
-	if tooLong(rv.Text, maxReviewLen) {
+	_, err := s.saveReview(r.Context(), u, rv)
+	switch {
+	case errors.Is(err, errBadLot):
+		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
+		return
+	case errors.Is(err, errTooLong):
 		setFlash(w, "error.too_long")
-		back(w, r, "/")
-		return
-	}
-	if rv.EntityID == "" || (rv.Rating == nil && strings.TrimSpace(rv.Text) == "") {
+	case errors.Is(err, errEmpty):
 		setFlash(w, "flash.review_empty")
-		back(w, r, "/")
-		return
-	}
-	isNew := rv.ID == ""
-	if _, err := s.Store.SaveReview(r.Context(), rv); err != nil {
+	case err != nil:
 		s.serverError(w, r, err)
 		return
+	default:
+		setFlash(w, "flash.saved")
 	}
-	if isNew && rv.Visibility != "private" && rv.EntityLot == "metadata" && s.Notify != nil {
-		for _, uid := range s.Store.Trackers(r.Context(), rv.EntityID) {
-			if uid != u.ID {
-				s.Notify(r.Context(), uid, "new_review", u.Name, rv.EntityID)
-			}
-		}
-	}
-	setFlash(w, "flash.saved")
 	back(w, r, "/")
 }
 
@@ -103,22 +85,14 @@ func (s *Server) commentAdd(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
 		return
 	}
-	text := strings.TrimSpace(r.FormValue("text"))
-	if text == "" {
-		back(w, r, "/")
-		return
-	}
-	if tooLong(text, maxCommentLen) {
+	_, err = s.addComment(r.Context(), u, rv, r.FormValue("text"))
+	switch {
+	case errors.Is(err, errTooLong):
 		setFlash(w, "error.too_long")
-		back(w, r, "/")
-		return
-	}
-	if _, err := s.Store.AddComment(r.Context(), u.ID, rv.ID, text); err != nil {
+	case errors.Is(err, errEmpty):
+	case err != nil:
 		s.serverError(w, r, err)
 		return
-	}
-	if s.Notify != nil && rv.UserID != u.ID {
-		s.Notify(r.Context(), rv.UserID, "review_reply", u.Name, rv.EntityID)
 	}
 	back(w, r, "/")
 }
