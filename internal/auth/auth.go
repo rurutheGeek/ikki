@@ -31,10 +31,26 @@ const (
 	argonKeyLen  = 32
 )
 
+// hashing costs 19MiB each: allow two at a time so a burst of logins cannot
+// exhaust memory.
+var hashSlots = make(chan struct{}, 2)
+
+func argon(pw, salt []byte, t, m uint32, p uint8, n uint32) []byte {
+	hashSlots <- struct{}{}
+	defer func() { <-hashSlots }()
+	return argon2.IDKey(pw, salt, t, m, p, n)
+}
+
+// dummyHash is checked when a user does not exist, so both cases take as long.
+var dummyHash = HashPassword("ikki-no-such-user")
+
+// CheckDummy spends the same time as a real password check.
+func CheckDummy(pw string) { CheckPassword(dummyHash, pw) }
+
 func HashPassword(pw string) string {
 	salt := make([]byte, 16)
 	rand.Read(salt)
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	key := argon([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", argonMemory, argonTime, argonThreads,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key))
 }
@@ -57,7 +73,10 @@ func CheckPassword(hash, pw string) bool {
 	if err != nil {
 		return false
 	}
-	got := argon2.IDKey([]byte(pw), salt, t, m, p, uint32(len(want)))
+	if m > 256*1024 || t > 10 || p == 0 || len(want) > 64 {
+		return false // not a hash ikki wrote
+	}
+	got := argon([]byte(pw), salt, t, m, p, uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1
 }
 
@@ -98,6 +117,13 @@ func SessionUser(ctx context.Context, d *sql.DB, token string) string {
 		return ""
 	}
 	return uid
+}
+
+// DeleteOtherSessions logs a user out everywhere except the session with
+// keepToken ("" logs out everywhere).
+func DeleteOtherSessions(ctx context.Context, d *sql.DB, userID, keepToken string) error {
+	_, err := d.ExecContext(ctx, `DELETE FROM session WHERE user_id = ? AND token_hash <> ?`, userID, HashToken(keepToken))
+	return err
 }
 
 func DeleteSession(ctx context.Context, d *sql.DB, token string) {

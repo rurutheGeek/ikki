@@ -16,6 +16,10 @@ import (
 
 // Converter turns an export from another service into CompleteExport.
 // Options holds the form fields the importer asked for (usernames, URLs, ...).
+// MaxFileSize is the largest import file. A Ryot export of a big library is a
+// few tens of MB; the whole file is held in memory while it is converted.
+const MaxFileSize = 64 << 20
+
 type Converter interface {
 	Name() string    // id, e.g. "anilist"
 	Fields() []Field // what the user must provide
@@ -80,7 +84,7 @@ func (j *Jobs) Start(userID, source string, opts map[string]string, file io.Read
 	var data []byte
 	if file != nil {
 		var err error
-		data, err = io.ReadAll(io.LimitReader(file, 256<<20))
+		data, err = io.ReadAll(io.LimitReader(file, MaxFileSize))
 		if err != nil {
 			j.done(userID)
 			return "", err

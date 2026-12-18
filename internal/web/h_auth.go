@@ -47,12 +47,20 @@ func (s *Server) loginPost(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusForbidden, "error.forbidden")
 		return
 	}
-	u, err := s.Store.Login(r.Context(), r.FormValue("name"), r.FormValue("password"))
-	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		s.render(w, r, "login", s.authData(r, map[string]any{"Error": "auth.invalid", "Name": r.FormValue("name")}))
+	name := r.FormValue("name")
+	if s.logins.Locked(name) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		s.render(w, r, "login", s.authData(r, map[string]any{"Error": "auth.too_many", "Name": name}))
 		return
 	}
+	u, err := s.Store.Login(r.Context(), name, r.FormValue("password"))
+	if err != nil {
+		s.logins.Fail(name)
+		w.WriteHeader(http.StatusUnauthorized)
+		s.render(w, r, "login", s.authData(r, map[string]any{"Error": "auth.invalid", "Name": name}))
+		return
+	}
+	s.logins.Succeed(name)
 	s.startSession(w, r, u)
 }
 
@@ -88,7 +96,7 @@ func (s *Server) signupPost(w http.ResponseWriter, r *http.Request) {
 		n, _ := s.Store.CountUsers(r.Context())
 		s.render(w, r, "signup", s.authData(r, map[string]any{"Error": key, "Name": name, "First": n == 0}))
 	}
-	if name == "" || len(name) > 64 {
+	if name == "" || len([]rune(name)) > maxNameLen {
 		fail("auth.name_required")
 		return
 	}

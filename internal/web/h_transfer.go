@@ -25,7 +25,8 @@ func (s *Server) importsPage(w http.ResponseWriter, r *http.Request, u *store.Us
 }
 
 func (s *Server) importStart(w http.ResponseWriter, r *http.Request, u *store.User) {
-	if err := r.ParseMultipartForm(32 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxImportSize)
+	if err := r.ParseMultipartForm(8 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
 		return
 	}

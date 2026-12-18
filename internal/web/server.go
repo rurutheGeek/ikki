@@ -49,6 +49,7 @@ type Server struct {
 	// Notify sends a notification to a user (set when notifications are enabled).
 	Notify func(ctx context.Context, userID, kind, actor, entityID string)
 
+	logins    loginLimiter
 	pages     map[string]*template.Template
 	oidcState *oidcClient
 	once      sync.Once
@@ -78,7 +79,17 @@ func (s *Server) Handler() http.Handler {
 	for _, f := range s.Extra {
 		f(mux)
 	}
-	return s.withUser(s.checkOrigin(mux))
+	return securityHeaders(s.withUser(s.checkOrigin(mux)))
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func cacheForever(h http.Handler) http.Handler {
@@ -93,13 +104,14 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		var uid string
-		if c, err := r.Cookie(sessionCookie); err == nil {
-			uid = auth.SessionUser(ctx, s.Store.DB, c.Value)
-		}
-		if uid == "" {
-			if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		if h := r.Header.Get("Authorization"); h != "" {
+			// API clients: the token only, never the cookie, because these
+			// requests skip the CSRF check
+			if strings.HasPrefix(h, "Bearer ") {
 				uid = auth.APITokenUser(ctx, s.Store.DB, strings.TrimPrefix(h, "Bearer "))
 			}
+		} else if c, err := r.Cookie(sessionCookie); err == nil {
+			uid = auth.SessionUser(ctx, s.Store.DB, c.Value)
 		}
 		if uid != "" {
 			if u, err := s.Store.User(ctx, uid); err == nil && !u.IsDisabled {
@@ -117,7 +129,7 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || strings.HasPrefix(r.URL.Path, "/hooks/") {
+		if r.Header.Get("Authorization") != "" || strings.HasPrefix(r.URL.Path, "/hooks/") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -198,7 +210,8 @@ func takeFlash(w http.ResponseWriter, r *http.Request) string {
 
 func back(w http.ResponseWriter, r *http.Request, fallback string) {
 	to := r.FormValue("next")
-	if to == "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") {
+	// only paths on this site: "//host" and "/\host" lead elsewhere in browsers
+	if to == "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.ContainsAny(to, "\\\r\n") {
 		to = fallback
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)

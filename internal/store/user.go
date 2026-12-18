@@ -92,8 +92,15 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 // CreateUser makes a user. The first user becomes admin.
 func (s *Store) CreateUser(ctx context.Context, name, password, oidcIssuerID, lang string) (*User, error) {
 	name = strings.TrimSpace(name)
-	n, err := s.CountUsers(ctx)
+	// count and insert in one write transaction, so two first sign-ups at
+	// the same moment cannot both become admin
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var n int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM user`).Scan(&n); err != nil {
 		return nil, err
 	}
 	lot := "normal"
@@ -109,8 +116,11 @@ func (s *Store) CreateUser(ctx context.Context, name, password, oidcIssuerID, la
 	if oidcIssuerID != "" {
 		oidc = oidcIssuerID
 	}
-	_, err = s.DB.ExecContext(ctx, `INSERT INTO user(id, name, password, lot, preferences, oidc_issuer_id) VALUES (?,?,?,?,?,?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO user(id, name, password, lot, preferences, oidc_issuer_id) VALUES (?,?,?,?,?,?)`,
 		id, name, pw, lot, string(prefs), oidc)
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			return nil, ErrNameTaken
@@ -171,7 +181,11 @@ func (s *Store) Login(ctx context.Context, name, password string) (*User, error)
 	var hash sql.NullString
 	var disabled bool
 	err := s.DB.QueryRowContext(ctx, `SELECT id, password, is_disabled FROM user WHERE name = ?`, strings.TrimSpace(name)).Scan(&id, &hash, &disabled)
-	if err != nil || !hash.Valid || disabled || !auth.CheckPassword(hash.String, password) {
+	if err != nil || !hash.Valid {
+		auth.CheckDummy(password) // same time whether or not the name exists
+		return nil, auth.ErrInvalid
+	}
+	if !auth.CheckPassword(hash.String, password) || disabled {
 		return nil, auth.ErrInvalid
 	}
 	return s.User(ctx, id)

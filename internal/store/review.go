@@ -173,7 +173,10 @@ func (s *Store) ToggleCommentLike(ctx context.Context, userID, id string) error 
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		_, err = s.DB.ExecContext(ctx, `INSERT INTO review_comment_like(comment_id, user_id) VALUES (?,?)`, id, userID)
+		// only comments on reviews the user can see
+		_, err = s.DB.ExecContext(ctx, `INSERT INTO review_comment_like(comment_id, user_id)
+			SELECT c.id, ? FROM review_comment c JOIN review r ON r.id = c.review_id
+			WHERE c.id = ? AND (r.user_id = ? OR r.visibility = 'public')`, userID, id, userID)
 	}
 	return err
 }

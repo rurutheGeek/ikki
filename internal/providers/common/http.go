@@ -70,7 +70,7 @@ func Do(ctx context.Context, method, url string, headers map[string]string, body
 		return media.ErrNotFound
 	}
 	if resp.StatusCode >= 300 {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 200)) // short: it may end up in logs users see
 		return &StatusError{Code: resp.StatusCode, Msg: fmt.Sprintf("%s %s: %s: %s", method, url, resp.Status, strings.TrimSpace(string(msg)))}
 	}
 	if out == nil {

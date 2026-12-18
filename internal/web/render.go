@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -227,7 +228,10 @@ func RatingFromInput(scale store.ReviewScale, s string) *float64 {
 	if s == "" {
 		return nil
 	}
-	f := atof(s)
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil
+	}
 	var v float64
 	switch scale {
 	case store.OutOfTen:
@@ -235,7 +239,11 @@ func RatingFromInput(scale store.ReviewScale, s string) *float64 {
 	case store.OutOfHundred:
 		v = f
 	case store.ThreePointSmiley:
-		v = map[float64]float64{1: 20, 2: 50, 3: 100}[math.Round(f)]
+		smiley, ok := map[float64]float64{1: 20, 2: 50, 3: 100}[math.Round(f)]
+		if !ok {
+			return nil
+		}
+		v = smiley
 	default:
 		v = f * 20
 	}

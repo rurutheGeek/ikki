@@ -22,7 +22,7 @@ Ryot のデザインと機能を流用し、PostgreSQL と Node をなくして 
 |---|---|---|
 | 言語 | Go | 1バイナリ・省メモリ |
 | DB | SQLite（modernc.org/sqlite、cgo なし） | サーバー不要。WAL で動かしたままバックアップできる |
-| 画面 | html/template をサーバーで描画 + htmx | Node もビルドも不要 |
+| 画面 | html/template をサーバーで描画 + 小さな app.js | Node もビルドも不要 |
 | 見た目 | Ryot（Mantine）に似せた自前 CSS | Ryot の画面構成を流用 |
 | パスワード | argon2id | |
 | ログイン | ローカル + OIDC | |

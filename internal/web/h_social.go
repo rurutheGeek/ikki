@@ -62,6 +62,11 @@ func (s *Server) reviewSave(w http.ResponseWriter, r *http.Request, u *store.Use
 		Extra: store.ReviewExtra{Season: atoi(r.FormValue("season"), 0), Episode: atoi(r.FormValue("episode"), 0),
 			Chapter: atof(r.FormValue("chapter")), PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0)},
 	}
+	if tooLong(rv.Text, maxReviewLen) {
+		setFlash(w, "error.too_long")
+		back(w, r, "/")
+		return
+	}
 	if rv.EntityID == "" || (rv.Rating == nil && strings.TrimSpace(rv.Text) == "") {
 		setFlash(w, "flash.review_empty")
 		back(w, r, "/")
@@ -72,7 +77,7 @@ func (s *Server) reviewSave(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.serverError(w, r, err)
 		return
 	}
-	if isNew && rv.Visibility == "public" && rv.EntityLot == "metadata" && s.Notify != nil {
+	if isNew && rv.Visibility != "private" && rv.EntityLot == "metadata" && s.Notify != nil {
 		for _, uid := range s.Store.Trackers(r.Context(), rv.EntityID) {
 			if uid != u.ID {
 				s.Notify(r.Context(), uid, "new_review", u.Name, rv.EntityID)
@@ -100,6 +105,11 @@ func (s *Server) commentAdd(w http.ResponseWriter, r *http.Request, u *store.Use
 	}
 	text := strings.TrimSpace(r.FormValue("text"))
 	if text == "" {
+		back(w, r, "/")
+		return
+	}
+	if tooLong(text, maxCommentLen) {
+		setFlash(w, "error.too_long")
 		back(w, r, "/")
 		return
 	}

@@ -35,6 +35,11 @@ func (s *Server) collectionSave(w http.ResponseWriter, r *http.Request, u *store
 		}
 		c.Template = append(c.Template, store.InformationField{Name: n, Type: t})
 	}
+	if tooLong(c.Name, maxCollectionName) || tooLong(c.Description, maxDescriptionLen) {
+		setFlash(w, "error.too_long")
+		back(w, r, "/collections")
+		return
+	}
 	if strings.TrimSpace(c.Name) == "" {
 		setFlash(w, "collection.name_required")
 		back(w, r, "/collections")

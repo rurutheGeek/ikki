@@ -238,6 +238,20 @@ func (s *Server) apiReview(w http.ResponseWriter, r *http.Request, u *store.User
 	if in.EntityLot == "" {
 		in.EntityLot = "metadata"
 	}
+	switch in.EntityLot {
+	case "metadata", "metadata_group", "person", "collection":
+	default:
+		apiErr(w, 400, "entity_lot must be metadata, metadata_group, person or collection")
+		return
+	}
+	if tooLong(in.Text, maxReviewLen) {
+		apiErr(w, 400, "text is too long")
+		return
+	}
+	if in.Rating == nil && strings.TrimSpace(in.Text) == "" {
+		apiErr(w, 400, "rating or text is required")
+		return
+	}
 	id, err := s.Store.SaveReview(r.Context(), store.Review{ID: in.ID, UserID: u.ID, EntityLot: in.EntityLot, EntityID: in.EntityID,
 		Rating: in.Rating, Text: in.Text, IsSpoiler: in.IsSpoiler, Visibility: in.Visibility})
 	if errors.Is(err, media.ErrNotFound) {

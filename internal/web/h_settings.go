@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/rurutheGeek/ikki/internal/auth"
 	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/store"
@@ -61,7 +62,7 @@ func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *stor
 
 func (s *Server) profilePost(w http.ResponseWriter, r *http.Request, u *store.User) {
 	name := strings.TrimSpace(r.FormValue("name"))
-	if name == "" {
+	if name == "" || len([]rune(name)) > maxNameLen {
 		setFlash(w, "auth.name_required")
 	} else if err := s.Store.SetUserName(r.Context(), u.ID, name); errors.Is(err, store.ErrNameTaken) {
 		setFlash(w, "auth.name_taken")
@@ -76,7 +77,13 @@ func (s *Server) profilePost(w http.ResponseWriter, r *http.Request, u *store.Us
 
 func (s *Server) passwordPost(w http.ResponseWriter, r *http.Request, u *store.User) {
 	if u.HasPassword {
+		if s.logins.Locked(u.Name) {
+			setFlash(w, "auth.too_many")
+			back(w, r, "/settings")
+			return
+		}
 		if _, err := s.Store.Login(r.Context(), u.Name, r.FormValue("current")); err != nil {
+			s.logins.Fail(u.Name)
 			setFlash(w, "auth.invalid")
 			back(w, r, "/settings")
 			return
@@ -93,6 +100,11 @@ func (s *Server) passwordPost(w http.ResponseWriter, r *http.Request, u *store.U
 			s.serverError(w, r, err)
 			return
 		}
+		keep := ""
+		if c, err := r.Cookie(sessionCookie); err == nil {
+			keep = c.Value
+		}
+		auth.DeleteOtherSessions(r.Context(), s.Store.DB, u.ID, keep) // log out other devices
 		setFlash(w, "flash.saved")
 	}
 	back(w, r, "/settings")
@@ -110,7 +122,7 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request, u *store.User
 func (s *Server) userCreate(w http.ResponseWriter, r *http.Request, u *store.User) {
 	name := strings.TrimSpace(r.FormValue("name"))
 	pw := r.FormValue("password")
-	if name == "" || len(pw) < 8 {
+	if name == "" || len([]rune(name)) > maxNameLen || len(pw) < 8 {
 		setFlash(w, "auth.password_short")
 		back(w, r, "/settings/users")
 		return
@@ -146,7 +158,9 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 		err = s.Store.SetUserDisabled(ctx, id, false)
 	case "reset_password":
 		if pw := r.FormValue("password"); len(pw) >= 8 {
-			err = s.Store.SetPassword(ctx, id, pw)
+			if err = s.Store.SetPassword(ctx, id, pw); err == nil {
+				err = auth.DeleteOtherSessions(ctx, s.Store.DB, id, "")
+			}
 		} else {
 			setFlash(w, "auth.password_short")
 			back(w, r, "/settings/users")
