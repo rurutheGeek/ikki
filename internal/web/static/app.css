@@ -203,3 +203,5 @@ dialog .head { display: flex; justify-content: space-between; align-items: cente
 .auth { max-width: 400px; margin: 8vh auto; padding: 0 1rem; }
 .auth .brand { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: 2rem; font-weight: 700; margin-bottom: 1.5rem; }
 .auth .brand img { width: 44px; }
+[hidden]{display:none!important}
+.int-fields-box{min-height:4.75rem}

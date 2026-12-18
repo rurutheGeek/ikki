@@ -12,8 +12,3 @@ import (
 func allImporters() []transfer.Converter {
 	return []transfer.Converter{anilist.New(), myanimelist.New(), igdb.New(), grouvee.New()}
 }
-
-// allIntegrations lists the integration implementations.
-func allIntegrations() []any {
-	return []any{}
-}

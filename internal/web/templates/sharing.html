@@ -4,7 +4,6 @@
 <h1>{{t .Lang "settings.sharing"}}</h1>
 {{with .Data.NewToken}}<div class="flash"><div class="small">{{t $.Lang "sharing.copy_now"}}</div><code style="word-break:break-all">{{.}}</code></div>{{end}}
 <h2>{{t .Lang "sharing.links"}}</h2>
-<p class="dim small">{{t .Lang "sharing.links_help"}}</p>
 {{range .Data.Links}}<div class="card row between mb"><div><strong>{{.Name}}</strong> {{if .IsRevoked}}<span class="badge red">{{t $p.Lang "sharing.revoked"}}</span>{{end}}
   <div class="dim small">{{datetime .CreatedOn}} · {{t $p.Lang "sharing.used" .TimesUsed}}{{with .ExpiresOn}} · {{t $p.Lang "sharing.expires"}} {{date .}}{{end}}</div></div>
   {{if not .IsRevoked}}<form method="post"><input type="hidden" name="id" value="{{.ID}}"><button class="btn sm danger outline" name="action" value="revoke_link">{{t $p.Lang "sharing.revoke"}}</button></form>{{end}}</div>{{end}}
@@ -14,7 +13,6 @@
   <button class="btn">{{icon "plus"}} {{t .Lang "sharing.create_link"}}</button></form>
 
 <h2 class="mt">{{t .Lang "sharing.tokens"}}</h2>
-<p class="dim small">{{t .Lang "sharing.tokens_help"}}</p>
 {{range .Data.Tokens}}<div class="card row between mb"><div><strong>{{.Name}}</strong><div class="dim small">{{datetime .CreatedOn}}{{with .LastUsedOn}} · {{t $p.Lang "sharing.last_used"}} {{datetime .}}{{end}}</div></div>
   <form method="post"><input type="hidden" name="id" value="{{.Hash}}"><button class="btn sm danger outline" name="action" value="delete_token" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button></form></div>{{end}}
 <form method="post" class="card row" style="max-width:640px"><input type="hidden" name="action" value="create_token">

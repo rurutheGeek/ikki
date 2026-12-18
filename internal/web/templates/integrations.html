@@ -25,12 +25,12 @@
   <input type="hidden" name="action" value="create">
   <div><label>{{t .Lang "integrations.provider"}}</label>
     <select name="provider" id="int-prov" onchange="document.querySelectorAll('.int-fields').forEach(function(e){var on=e.dataset.p===document.getElementById('int-prov').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
-      {{range .Data.Providers}}<option value="{{.Name}}">{{t $p.Lang (printf "integration.%s" .Name)}} ({{t $p.Lang (printf "integration.kind.%s" .Kind)}})</option>{{end}}
+      {{range .Data.Providers}}<option value="{{.Name}}">{{t $p.Lang (printf "integration.%s" .Name)}} · {{t $p.Lang (printf "integration.kind.%s" .Kind)}}</option>{{end}}
     </select></div>
-  {{range $i, $pr := .Data.Providers}}<div class="int-fields grid2" data-p="{{$pr.Name}}" {{if $i}}hidden{{end}}>
+  <div class="int-fields-box">{{range $i, $pr := .Data.Providers}}<div class="int-fields grid2" data-p="{{$pr.Name}}" {{if $i}}hidden{{end}}>
     {{range $pr.Fields}}<div>{{if eq .Type "checkbox"}}<label class="check"><input type="checkbox" name="{{$pr.Name}}_{{.Name}}" {{if $i}}disabled{{end}}> {{t $p.Lang .Label}}</label>
       {{else}}<label>{{t $p.Lang .Label}}</label><input name="{{$pr.Name}}_{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}>{{end}}</div>{{end}}
-  </div>{{end}}
+  </div>{{end}}</div>
   <div class="grid2">
     <div><label>{{t .Lang "collection.name"}}</label><input name="name"></div>
     <div><label>{{t .Lang "integrations.min_progress"}}</label><input type="number" name="min" value="2" min="0" max="100"></div>

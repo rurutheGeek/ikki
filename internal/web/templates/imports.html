@@ -2,7 +2,7 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "settings.imports"}}</h1>
-<div class="card mb row between"><div><strong>{{t .Lang "export.title"}}</strong><div class="dim small">{{t .Lang "export.help"}}</div></div>
+<div class="card mb row between"><div><strong>{{t .Lang "export.title"}}</strong></div>
   <a class="btn" href="/settings/export">{{t .Lang "export.download"}}</a></div>
 <h2>{{t .Lang "import.title"}}</h2>
 {{if .Data.Running}}<div class="flash">{{t .Lang "import.running"}}</div>{{end}}
