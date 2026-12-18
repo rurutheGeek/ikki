@@ -1,15 +1,17 @@
 package integrations
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
-	"strings"
 
+	"github.com/rurutheGeek/ikki/internal/store"
 	"github.com/rurutheGeek/ikki/internal/transfer"
 )
 
-// GenericJSONSink receives Ryot CompleteExport JSON and turns each seen history
-// entry into a Progress update.
+// GenericJSONSink receives Ryot's CompleteExport JSON and imports all of it,
+// as Ryot does: history, ratings and reviews, lists, series and people.
 type GenericJSONSink struct{}
 
 func NewGenericJSONSink() *GenericJSONSink { return &GenericJSONSink{} }
@@ -18,45 +20,23 @@ func (GenericJSONSink) Provider() string { return "generic_json_sink" }
 
 func (GenericJSONSink) Fields() []Field { return nil }
 
-func (GenericJSONSink) Parse(settings map[string]string, r *http.Request, body []byte) ([]Progress, error) {
+// Parse is not used: the whole document is imported by Import.
+func (GenericJSONSink) Parse(map[string]string, *http.Request, []byte) ([]Progress, error) {
+	return nil, nil
+}
+
+func (GenericJSONSink) Import(ctx context.Context, st *store.Store, userID string, body []byte) (string, error) {
 	var exp transfer.CompleteExport
 	if err := json.Unmarshal(body, &exp); err != nil {
-		return nil, err
+		return "", err
 	}
-	var out []Progress
-	for _, item := range exp.Metadata {
-		for _, seen := range item.SeenHistory {
-			p := Progress{
-				Lot:        item.Lot,
-				Source:     item.Source,
-				Identifier: item.Identifier,
-				Title:      item.SourceID,
-			}
-			if seen.Progress != nil {
-				p.Progress = *seen.Progress
-			}
-			if seen.ShowSeasonNumber != nil {
-				p.Season = *seen.ShowSeasonNumber
-			}
-			if seen.ShowEpisodeNumber != nil {
-				p.Episode = *seen.ShowEpisodeNumber
-			} else if seen.AnimeEpisodeNumber != nil {
-				p.Episode = *seen.AnimeEpisodeNumber
-			}
-			if seen.MangaChapterNumber != nil {
-				p.Chapter = *seen.MangaChapterNumber
-			}
-			if seen.MangaVolumeNumber != nil {
-				p.Volume = *seen.MangaVolumeNumber
-			}
-			if seen.PodcastEpisodeNumber != nil {
-				p.PodcastEpisode = *seen.PodcastEpisodeNumber
-			}
-			if len(seen.ProvidersConsumedOn) > 0 {
-				p.WatchedOn = strings.Join(seen.ProvidersConsumedOn, ", ")
-			}
-			out = append(out, p)
-		}
+	res, err := transfer.Apply(ctx, st, userID, exp)
+	if err != nil {
+		return "", err
 	}
-	return out, nil
+	msg := fmt.Sprintf("%d works, %d history, %d reviews", res.Metadata, res.Seen, res.Reviews)
+	if len(res.Failed) > 0 {
+		msg += fmt.Sprintf(", %d failed", len(res.Failed))
+	}
+	return msg, nil
 }

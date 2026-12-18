@@ -72,6 +72,10 @@ const (
 	maxDescriptionLen = 4000
 )
 
+// maxSearchPage bounds search paging: some sources (YouTube Music) reach a
+// page by walking every page before it.
+const maxSearchPage = 20
+
 // maxImportSize bounds an import upload (the file plus the form around it).
 const maxImportSize = 65 << 20
 

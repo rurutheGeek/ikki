@@ -229,6 +229,15 @@ func (s *Service) record(ctx context.Context, it *Integration, err error, msg st
 }
 
 // HandleWebhook serves POST /hooks/{id}.
+// maxWebhookBody bounds a webhook request; a whole export sent to the generic
+// JSON hook is the biggest.
+const maxWebhookBody = 8 << 20
+
+// importingSink takes a whole document instead of progress updates.
+type importingSink interface {
+	Import(ctx context.Context, st *store.Store, userID string, body []byte) (string, error)
+}
+
 func (s *Service) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	it, err := s.get(ctx, r.PathValue("id"))
@@ -245,9 +254,19 @@ func (s *Service) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 8<<20))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhookBody))
 	if err != nil {
-		http.Error(w, "bad body", http.StatusBadRequest)
+		http.Error(w, "body too large or unreadable", http.StatusRequestEntityTooLarge)
+		return
+	}
+	if im, ok := sink.(importingSink); ok {
+		msg, err := im.Import(ctx, s.Store, it.UserID, body)
+		s.record(ctx, it, err, msg)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Write([]byte("ok"))
 		return
 	}
 	items, err := sink.Parse(it.Settings, r, body)

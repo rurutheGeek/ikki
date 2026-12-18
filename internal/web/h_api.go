@@ -108,7 +108,7 @@ func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request, u *store.User
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	res, err := p.Search(ctx, lot, q.Get("q"), max(atoi(q.Get("page"), 1), 1))
+	res, err := p.Search(ctx, lot, q.Get("q"), min(max(atoi(q.Get("page"), 1), 1), maxSearchPage))
 	if err != nil {
 		apiErr(w, 502, err.Error())
 		return

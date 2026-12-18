@@ -287,7 +287,7 @@ func (i *Importer) Convert(ctx context.Context, opts map[string]string, _ io.Rea
 
 	pages, err := historyPageCount(ctx, base+"/history?limit=1000", h)
 	if err != nil {
-		pages = 1
+		return out, fmt.Errorf("trakt history: %w", err) // not a silent partial import
 	}
 	var histories []listItem
 	for page := 1; page <= pages; page++ {

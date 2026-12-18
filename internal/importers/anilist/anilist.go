@@ -152,11 +152,9 @@ func (i *Importer) Convert(ctx context.Context, _ map[string]string, file io.Rea
 		}
 		var endedOn *time.Time
 		if item.UpdatedAt != nil && *item.UpdatedAt != "" {
-			t, err := parseDate(*item.UpdatedAt)
-			if err != nil {
-				return out, err
+			if t, err := parseDate(*item.UpdatedAt); err == nil {
+				endedOn = &t // a bad date loses only the date, not the import
 			}
-			endedOn = &t
 		}
 		for num := 1; num <= progress; num++ {
 			seen := transfer.Seen{
@@ -212,10 +210,7 @@ func (i *Importer) Convert(ctx context.Context, _ map[string]string, file io.Rea
 		}
 		entireText := rv.Summary + "\n\n" + rv.Text
 		score := float64(rv.Score)
-		date, err := parseDate(rv.UpdatedAt)
-		if err != nil {
-			return out, err
-		}
+		date, _ := parseDate(rv.UpdatedAt) // a bad date loses only the date
 		out.Metadata = append(out.Metadata, transfer.MetadataItem{
 			Lot:        lot,
 			SourceID:   strconv.FormatUint(rv.ID, 10),

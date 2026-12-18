@@ -55,7 +55,7 @@ func (s *Server) mediaSearch(w http.ResponseWriter, r *http.Request, u *store.Us
 		src = sources[0]
 	}
 	query := strings.TrimSpace(q.Get("q"))
-	pg := max(atoi(q.Get("page"), 1), 1)
+	pg := min(max(atoi(q.Get("page"), 1), 1), maxSearchPage)
 	data := map[string]any{"Lot": lot, "Sources": sources, "Source": src, "Q": query, "Page": pg}
 	if query != "" && src != "" {
 		p, _ := s.Registry.Get(src)

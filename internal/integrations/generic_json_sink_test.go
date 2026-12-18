@@ -1,73 +1,48 @@
 package integrations
 
 import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/rurutheGeek/ikki/internal/media"
 )
 
-func TestGenericJSONSinkSeenEntries(t *testing.T) {
-	body := []byte(`{
-		"metadata": [
-			{
-				"lot": "show",
-				"source_id": "My Show",
-				"identifier": "1234",
-				"source": "tmdb",
-				"seen_history": [
-					{
-						"state": "in_progress",
-						"progress": 40,
-						"show_season_number": 1,
-						"show_episode_number": 3,
-						"providers_consumed_on": ["Jellyfin"]
-					},
-					{
-						"state": "completed",
-						"progress": 100,
-						"show_season_number": 1,
-						"show_episode_number": 4
-					}
-				]
-			},
-			{
-				"lot": "manga",
-				"source_id": "Some Manga",
-				"identifier": "42",
-				"source": "anilist",
-				"seen_history": [
-					{
-						"state": "in_progress",
-						"progress": 10,
-						"manga_volume_number": 2,
-						"manga_chapter_number": 12.5
-					}
-				]
-			}
-		]
-	}`)
-	got, err := (GenericJSONSink{}).Parse(nil, nil, body)
-	if err != nil {
+// The generic JSON hook imports everything in the document, like Ryot.
+func TestGenericJSONImportsAll(t *testing.T) {
+	s, it, ctx := newService(t)
+	s.Register(NewGenericJSONSink())
+	it.Provider, it.Lot = "generic_json_sink", "sink"
+	if _, err := s.Store.DB.ExecContext(ctx, `INSERT INTO integration(id, user_id, lot, provider, settings) VALUES (?,?,?,?, '{}')`,
+		it.ID, it.UserID, it.Lot, it.Provider); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 3 {
-		t.Fatalf("got %d items: %+v", len(got), got)
+	body := `{"metadata":[{"lot":"anime","source_id":"Frieren","identifier":"154587","source":"anilist",
+	  "seen_history":[{"state":"completed","ended_on":"2024-03-22T00:00:00Z"}],
+	  "reviews":[{"rating":"90","review":{"text":"great","visibility":"public"}}],
+	  "collections":[{"collection_name":"Favorites","rank":"1","collection_id":"x","creator_user_id":"x","created_on":"2024-01-01T00:00:00Z","last_updated_on":"2024-01-01T00:00:00Z"}]}]}`
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /hooks/{id}", s.HandleWebhook)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/hooks/"+it.ID, bytes.NewBufferString(body)))
+	if rec.Code != 200 {
+		t.Fatalf("hook = %d %s", rec.Code, rec.Body)
 	}
-	first := got[0]
-	if first.Lot != media.Show || first.Source != media.TMDB || first.Identifier != "1234" || first.Title != "My Show" || first.Progress != 40 || first.Season != 1 || first.Episode != 3 || first.WatchedOn != "Jellyfin" {
-		t.Fatalf("unexpected first item: %+v", first)
+	h := history(t, s, it, media.Anime, media.AniList, "154587")
+	if len(h) != 1 || h[0].State != media.Completed || h[0].Progress != 100 {
+		t.Fatalf("history = %+v", h)
 	}
-	if got[1].Progress != 100 || got[1].Episode != 4 {
-		t.Fatalf("unexpected second item: %+v", got[1])
+	var reviews, inFav int
+	s.Store.DB.QueryRow(`SELECT count(*) FROM review WHERE user_id = ? AND rating = 90 AND text = 'great'`, it.UserID).Scan(&reviews)
+	s.Store.DB.QueryRow(`SELECT count(*) FROM collection_entity e JOIN collection c ON c.id = e.collection_id WHERE c.user_id = ? AND c.name = 'Favorites'`, it.UserID).Scan(&inFav)
+	if reviews != 1 || inFav != 1 {
+		t.Fatalf("reviews %d, in Favorites %d", reviews, inFav)
 	}
-	third := got[2]
-	if third.Lot != media.Manga || third.Source != media.AniList || third.Identifier != "42" || third.Progress != 10 || third.Volume != 2 || third.Chapter != 12.5 {
-		t.Fatalf("unexpected third item: %+v", third)
-	}
-}
-
-func TestGenericJSONSinkInvalidJSON(t *testing.T) {
-	if _, err := (GenericJSONSink{}).Parse(nil, nil, []byte(`{`)); err == nil {
-		t.Fatal("expected error")
+	// broken JSON is reported, not a crash
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/hooks/"+it.ID, bytes.NewBufferString(`{"metadata":`)))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("broken body = %d", rec.Code)
 	}
 }
