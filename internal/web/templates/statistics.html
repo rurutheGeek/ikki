@@ -1,0 +1,21 @@
+{{define "title"}}{{t .Lang "nav.statistics"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$s := .Data.S}}
+<div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.statistics"}}</h1>
+  <form method="get" class="row"><input type="date" name="from" value="{{.Data.From}}" style="width:auto"> – <input type="date" name="to" value="{{.Data.To}}" style="width:auto"><button class="btn outline">{{t .Lang "action.apply"}}</button></form></div>
+<div class="stats mb">
+  <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{minutes .Lang $s.TotalMinutes}}</div></div>
+  <div class="card stat"><div class="dim small">{{t .Lang "stats.reviews"}}</div><div class="n">{{$s.Reviews}}</div></div>
+  {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Completed}}</div>
+    <div class="dim small">{{if .Minutes}}{{minutes $p.Lang .Minutes}} {{end}}{{if .Episodes}}· {{t $p.Lang "item.episodes" .Episodes}} {{end}}{{if .Chapters}}· {{t $p.Lang "item.chapters" .Chapters}} {{end}}{{if .Pages}}· {{t $p.Lang "item.pages" .Pages}}{{end}}</div></div>{{end}}
+</div>
+<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">
+  <div class="card"><h3>{{t .Lang "stats.ratings"}}</h3><div class="bars">
+    {{range $i, $n := $s.RatingBuckets}}<div class="barrow"><span>{{template "stars" (mul20 (add $i 1))}}</span><div class="track"><div class="fill" style="width:{{pctOf $n $.Data.MaxBucket}}"></div></div><span class="small">{{$n}}</span></div>{{end}}
+  </div></div>
+  <div class="card"><h3>{{t .Lang "stats.by_year"}}</h3><div class="bars">
+    {{range $s.ByYear}}<div class="barrow"><span>{{.Year}}</span><div class="track"><div class="fill" style="width:{{pctOf .Count $.Data.MaxYear}}"></div></div><span class="small">{{.Count}}</span></div>{{end}}
+  </div></div>
+  <div class="card"><h3>{{t .Lang "stats.genres"}}</h3><div class="row">{{range $s.TopGenres}}<a class="badge gray" href="/genres/{{.ID}}">{{.Name}} · {{.Count}}</a>{{end}}</div></div>
+</div>
+{{end}}

@@ -20,7 +20,9 @@ import (
 	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/store"
+	"github.com/rurutheGeek/ikki/internal/transfer"
 )
 
 //go:embed templates/*.html
@@ -37,6 +39,8 @@ type Server struct {
 	Registry *media.Registry
 	Version  string
 	Log      *slog.Logger
+	Imports  *transfer.Jobs
+	Notifier *notify.Service
 
 	// Hooks set by optional features. nil = feature not wired.
 	Extra []func(mux *http.ServeMux)

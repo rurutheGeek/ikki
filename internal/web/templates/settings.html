@@ -3,6 +3,8 @@
 {{$p := .}}{{$u := .User}}{{$pr := .User.Preferences}}
 <div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.settings"}}</h1>
   <div class="row">
+    <a class="btn outline" href="/settings/imports">{{t .Lang "settings.imports"}}</a>
+    <a class="btn outline" href="/settings/notifications">{{t .Lang "notify.platforms"}}</a>
     {{if .User.IsAdmin}}<a class="btn outline" href="/settings/users">{{icon "users"}} {{t .Lang "settings.users"}}</a>{{end}}
     {{range .Data.Extra}}<a class="btn outline" href="{{.Href}}">{{t $p.Lang .Label}}</a>{{end}}
   </div>

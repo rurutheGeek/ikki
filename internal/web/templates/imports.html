@@ -1,0 +1,32 @@
+{{define "title"}}{{t .Lang "settings.imports"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "settings.imports"}}</h1>
+<div class="card mb row between"><div><strong>{{t .Lang "export.title"}}</strong><div class="dim small">{{t .Lang "export.help"}}</div></div>
+  <a class="btn" href="/settings/export">{{t .Lang "export.download"}}</a></div>
+<h2>{{t .Lang "import.title"}}</h2>
+{{if .Data.Running}}<div class="flash">{{t .Lang "import.running"}}</div>{{end}}
+<form method="post" action="/settings/imports" enctype="multipart/form-data" class="card stack mb" style="max-width:640px">
+  <div><label>{{t .Lang "import.source"}}</label>
+    <select name="source" id="import-source" onchange="document.querySelectorAll('.imp-fields').forEach(function(e){var on=e.dataset.src===document.getElementById('import-source').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
+      {{range .Data.Converters}}<option value="{{.Name}}">{{t $p.Lang (printf "import.source.%s" .Name)}}</option>{{end}}
+    </select></div>
+  {{range $i, $c := .Data.Converters}}
+  <div class="imp-fields stack" data-src="{{$c.Name}}" {{if $i}}hidden{{end}}>
+    {{range $c.Fields}}<div><label>{{t $p.Lang .Label}}</label><input name="{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}></div>{{end}}
+  </div>
+  {{end}}
+  <div><button class="btn" {{if .Data.Running}}disabled{{end}}>{{t .Lang "import.start"}}</button></div>
+</form>
+{{if .Data.Reports}}
+<table>
+  <thead><tr><th>{{t .Lang "import.source"}}</th><th>{{t .Lang "import.started_on"}}</th><th>{{t .Lang "import.result"}}</th></tr></thead>
+  <tbody>{{range .Data.Reports}}<tr>
+    <td>{{t $p.Lang (printf "import.source.%s" .Source)}}</td>
+    <td class="small">{{datetime .StartedOn}}</td>
+    <td class="small">{{if not .FinishedOn}}<span class="badge">{{t $p.Lang "import.in_progress"}}</span>{{else if .Error}}<span class="badge red">{{t $p.Lang "import.failed"}}</span> {{.Error}}{{else}}<span class="badge green">{{t $p.Lang "import.done"}}</span>
+      {{t $p.Lang "import.counts" .Result.Metadata .Result.Seen .Result.Reviews}}{{if .Result.Failed}}<details><summary>{{len .Result.Failed}} ×</summary>{{range .Result.Failed}}<div>{{.}}</div>{{end}}</details>{{end}}{{end}}</td>
+  </tr>{{end}}</tbody>
+</table>
+{{end}}
+{{end}}

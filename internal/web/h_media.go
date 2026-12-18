@@ -9,6 +9,7 @@ import (
 
 	"github.com/rurutheGeek/ikki/internal/db"
 	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
@@ -382,3 +383,44 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 }
 
 var errBadRequest = errors.New("bad request")
+
+// FillDetails loads full details for a stored work (used after imports).
+func (s *Server) FillDetails(ctx context.Context, metadataID string) {
+	m, err := s.Store.Metadata(ctx, metadataID)
+	if err != nil {
+		return
+	}
+	s.ensureDetails(ctx, m, false)
+}
+
+// RefreshForMonitor re-fetches a work and reports changes for notifications.
+func (s *Server) RefreshForMonitor(ctx context.Context, metadataID string) (notify.Changes, error) {
+	old, err := s.Store.Metadata(ctx, metadataID)
+	if err != nil {
+		return notify.Changes{}, err
+	}
+	m, err := s.ensureDetails(ctx, old, true)
+	if err != nil {
+		return notify.Changes{}, err
+	}
+	ch := notify.Changes{Title: m.Title}
+	if !old.IsPartial {
+		if n := episodeCount(m) - episodeCount(old); n > 0 {
+			ch.NewEpisodes = n
+		}
+		if old.ProductionStatus != "" && m.ProductionStatus != old.ProductionStatus {
+			ch.StatusChanged = m.ProductionStatus
+		}
+	}
+	ch.ReleasedToday = m.PublishDate == time.Now().Format("2006-01-02")
+	return ch, nil
+}
+
+func episodeCount(m *store.Metadata) int {
+	sp := m.Specifics
+	n := sp.Episodes + int(sp.Chapters) + len(sp.PodcastEpisodes)
+	for _, se := range sp.Seasons {
+		n += len(se.Episodes)
+	}
+	return n
+}

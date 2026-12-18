@@ -161,6 +161,8 @@ func jsonStr(v any) string {
 	return string(b)
 }
 
+const maxGenres = 20
+
 // SaveDetails writes full provider details, with genres, people, groups and suggestions.
 func (s *Store) SaveDetails(ctx context.Context, d media.Details) (string, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -209,7 +211,12 @@ func saveDetailsTx(ctx context.Context, tx *sql.Tx, d media.Details, createdBy s
 	if _, err := tx.ExecContext(ctx, `DELETE FROM metadata_to_genre WHERE metadata_id = ?`, id); err != nil {
 		return "", err
 	}
-	for _, g := range d.Genres {
+	// Some sources return hundreds of tags. Keep the first ones (they come ranked).
+	genres := d.Genres
+	if len(genres) > maxGenres {
+		genres = genres[:maxGenres]
+	}
+	for _, g := range genres {
 		g = strings.TrimSpace(g)
 		if g == "" {
 			continue

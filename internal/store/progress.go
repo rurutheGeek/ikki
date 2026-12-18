@@ -203,3 +203,19 @@ func ProgressFor(m *Metadata, e SeenExtra) float64 {
 func pct(a, b float64) float64 {
 	return math.Max(0, math.Min(100, math.Round(a/b*1000)/10))
 }
+
+// Trackers returns users who interacted with a work.
+func (s *Store) Trackers(ctx context.Context, metadataID string) []string {
+	rows, err := s.DB.QueryContext(ctx, `SELECT user_id FROM user_to_entity WHERE entity_lot = 'metadata' AND entity_id = ?`, metadataID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var u string
+		rows.Scan(&u)
+		out = append(out, u)
+	}
+	return out
+}

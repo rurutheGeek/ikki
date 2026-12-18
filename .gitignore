@@ -2,3 +2,4 @@
 /ikki
 *.db
 *.db-*
+.work/

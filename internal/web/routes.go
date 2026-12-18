@@ -15,6 +15,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.requireUser(s.dashboard))
 	mux.HandleFunc("GET /activity", s.requireUser(s.activity))
 	mux.HandleFunc("GET /compare", s.requireUser(s.compare))
+	mux.HandleFunc("GET /calendar", s.requireUser(s.calendarPage))
+	mux.HandleFunc("GET /statistics", s.requireUser(s.statisticsPage))
 
 	// media
 	mux.HandleFunc("GET /media/{lot}", s.requireUser(s.mediaList))
@@ -54,6 +56,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /settings/preferences", s.requireUser(s.preferencesPost))
 	mux.HandleFunc("POST /settings/profile", s.requireUser(s.profilePost))
 	mux.HandleFunc("POST /settings/password", s.requireUser(s.passwordPost))
+	mux.HandleFunc("GET /settings/imports", s.requireUser(s.importsPage))
+	mux.HandleFunc("POST /settings/imports", s.requireUser(s.importStart))
+	mux.HandleFunc("GET /settings/export", s.requireUser(s.exportDownload))
+	mux.HandleFunc("GET /settings/notifications", s.requireUser(s.notificationsPage))
+	mux.HandleFunc("POST /settings/notifications", s.requireUser(s.notificationsPost))
 	mux.HandleFunc("GET /settings/users", s.requireAdmin(s.usersPage))
 	mux.HandleFunc("POST /settings/users", s.requireAdmin(s.userCreate))
 	mux.HandleFunc("POST /settings/users/{id}", s.requireAdmin(s.userUpdate))

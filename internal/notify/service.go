@@ -1,0 +1,289 @@
+package notify
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/i18n"
+	"github.com/rurutheGeek/ikki/internal/store"
+)
+
+// Service sends notifications and runs the monitor. The monitor goroutine
+// starts only while at least one notification platform exists.
+type Service struct {
+	Store   *store.Store
+	Log     *slog.Logger
+	BaseURL string
+	// Refresh re-fetches details of a work and reports what changed.
+	Refresh func(ctx context.Context, metadataID string) (Changes, error)
+
+	mu      sync.Mutex
+	running bool
+}
+
+// Changes describes what changed in a work after a refresh.
+type Changes struct {
+	Title          string
+	NewEpisodes    int
+	StatusChanged  string
+	ReleasedToday  bool
+}
+
+type PlatformRow struct {
+	ID          string
+	UserID      string
+	Lot         string
+	Description string
+	Settings    map[string]string
+	IsDisabled  bool
+	CreatedOn   string
+}
+
+func (s *Service) Platforms(ctx context.Context, userID string) ([]PlatformRow, error) {
+	rows, err := s.Store.DB.QueryContext(ctx, `SELECT id, user_id, lot, coalesce(description,''), settings, is_disabled, created_on
+		FROM notification_platform WHERE user_id = ? ORDER BY created_on`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PlatformRow
+	for rows.Next() {
+		var p PlatformRow
+		var settings string
+		rows.Scan(&p.ID, &p.UserID, &p.Lot, &p.Description, &settings, &p.IsDisabled, &p.CreatedOn)
+		json.Unmarshal([]byte(settings), &p.Settings)
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) AddPlatform(ctx context.Context, userID, lot, desc string, settings map[string]string) error {
+	if FieldsFor(lot) == nil {
+		return fmt.Errorf("unknown platform")
+	}
+	b, _ := json.Marshal(settings)
+	_, err := s.Store.DB.ExecContext(ctx, `INSERT INTO notification_platform(id, user_id, lot, description, settings) VALUES (?,?,?,?,?)`,
+		db.NewID("ntf"), userID, lot, desc, string(b))
+	if err == nil {
+		s.EnsureMonitor()
+	}
+	return err
+}
+
+func (s *Service) DeletePlatform(ctx context.Context, userID, id string) error {
+	_, err := s.Store.DB.ExecContext(ctx, `DELETE FROM notification_platform WHERE id = ? AND user_id = ?`, id, userID)
+	return err
+}
+
+func (s *Service) SetPlatformDisabled(ctx context.Context, userID, id string, disabled bool) error {
+	_, err := s.Store.DB.ExecContext(ctx, `UPDATE notification_platform SET is_disabled = ? WHERE id = ? AND user_id = ?`, disabled, id, userID)
+	return err
+}
+
+func (s *Service) TestPlatform(ctx context.Context, userID, id string) error {
+	ps, err := s.Platforms(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for _, p := range ps {
+		if p.ID == id {
+			return Send(ctx, p.Lot, p.Settings, "ikki", "Test notification")
+		}
+	}
+	return sql.ErrNoRows
+}
+
+// ToUser sends a message to all enabled platforms of a user.
+func (s *Service) ToUser(ctx context.Context, userID, title, msg string) {
+	ps, err := s.Platforms(ctx, userID)
+	if err != nil {
+		return
+	}
+	s.Store.DB.ExecContext(ctx, `INSERT INTO notification(id, user_id, lot, message, is_sent) VALUES (?,?,?,?,?)`,
+		db.NewID("msg"), userID, "info", title+"\n"+msg, len(ps) > 0)
+	for _, p := range ps {
+		if p.IsDisabled {
+			continue
+		}
+		if err := Send(ctx, p.Lot, p.Settings, title, msg); err != nil {
+			s.Log.Warn("notification failed", "platform", p.Lot, "err", err)
+		}
+	}
+}
+
+// Event handles events from the web layer: review_reply, new_review.
+func (s *Service) Event(ctx context.Context, userID, kind, actor, entityID string) {
+	u, err := s.Store.User(ctx, userID)
+	if err != nil {
+		return
+	}
+	n := u.Preferences.Notifications
+	lang := u.Preferences.Language
+	title := ""
+	if m, err := s.Store.Metadata(ctx, entityID); err == nil {
+		title = m.Title
+	}
+	link := s.BaseURL + "/item/" + entityID
+	switch kind {
+	case "review_reply":
+		if !n.ReviewReply {
+			return
+		}
+		go s.ToUser(context.Background(), userID, "ikki", i18n.T(lang, "notify.msg.review_reply", actor, title)+"\n"+link)
+	case "new_review":
+		if !n.NewReview {
+			return
+		}
+		go s.ToUser(context.Background(), userID, "ikki", i18n.T(lang, "notify.msg.new_review", actor, title)+"\n"+link)
+	}
+}
+
+// EnsureMonitor starts the monitor loop if any platform exists and it is not running.
+func (s *Service) EnsureMonitor() {
+	var n int
+	s.Store.DB.QueryRow(`SELECT count(*) FROM notification_platform WHERE is_disabled = 0`).Scan(&n)
+	if n == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running {
+		return
+	}
+	s.running = true
+	go s.loop()
+}
+
+func (s *Service) loop() {
+	defer func() {
+		s.mu.Lock()
+		s.running = false
+		s.mu.Unlock()
+	}()
+	t := time.NewTimer(time.Minute)
+	defer t.Stop()
+	for range t.C {
+		var n int
+		s.Store.DB.QueryRow(`SELECT count(*) FROM notification_platform WHERE is_disabled = 0`).Scan(&n)
+		if n == 0 {
+			return // stop when nobody wants notifications
+		}
+		s.runOnce(context.Background())
+		t.Reset(6 * time.Hour)
+	}
+}
+
+// runOnce refreshes monitored works and sends due reminders.
+func (s *Service) runOnce(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, time.Hour)
+	defer cancel()
+	// works that someone monitors or is in the middle of
+	rows, err := s.Store.DB.QueryContext(ctx, `SELECT DISTINCT ce.entity_id FROM collection_entity ce JOIN collection c ON c.id = ce.collection_id
+		WHERE ce.entity_lot = 'metadata' AND c.system_name IN ('monitoring','in_progress','watchlist')`)
+	if err != nil {
+		return
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		rows.Scan(&id)
+		ids = append(ids, id)
+	}
+	rows.Close()
+	for _, id := range ids {
+		if ctx.Err() != nil || s.Refresh == nil {
+			break
+		}
+		ch, err := s.Refresh(ctx, id)
+		if err != nil {
+			continue
+		}
+		if ch.NewEpisodes == 0 && ch.StatusChanged == "" && !ch.ReleasedToday {
+			continue
+		}
+		s.notifyTrackers(ctx, id, ch)
+		time.Sleep(time.Second)
+	}
+	s.reminders(ctx)
+}
+
+func (s *Service) notifyTrackers(ctx context.Context, metadataID string, ch Changes) {
+	rows, err := s.Store.DB.QueryContext(ctx, `SELECT DISTINCT c.user_id FROM collection_entity ce JOIN collection c ON c.id = ce.collection_id
+		WHERE ce.entity_lot = 'metadata' AND ce.entity_id = ? AND c.system_name IN ('monitoring','in_progress','watchlist')`, metadataID)
+	if err != nil {
+		return
+	}
+	var users []string
+	for rows.Next() {
+		var u string
+		rows.Scan(&u)
+		users = append(users, u)
+	}
+	rows.Close()
+	link := s.BaseURL + "/item/" + metadataID
+	for _, uid := range users {
+		u, err := s.Store.User(ctx, uid)
+		if err != nil {
+			continue
+		}
+		n, lang := u.Preferences.Notifications, u.Preferences.Language
+		if ch.NewEpisodes > 0 && n.NewEpisode {
+			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.new_episode", ch.Title, ch.NewEpisodes)+"\n"+link)
+		}
+		if ch.StatusChanged != "" && n.StatusChanged {
+			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.status_changed", ch.Title, ch.StatusChanged)+"\n"+link)
+		}
+		if ch.ReleasedToday && n.ReleaseDate {
+			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.released", ch.Title)+"\n"+link)
+		}
+	}
+}
+
+// reminders sends reminders whose date is today (Reminders collection, "Reminder" field).
+func (s *Service) reminders(ctx context.Context) {
+	today := time.Now().Format("2006-01-02")
+	rows, err := s.Store.DB.QueryContext(ctx, `SELECT c.user_id, ce.entity_lot, ce.entity_id, ce.information FROM collection_entity ce
+		JOIN collection c ON c.id = ce.collection_id WHERE c.system_name = 'reminders'`)
+	if err != nil {
+		return
+	}
+	type rem struct{ user, lot, id, text string }
+	var due []rem
+	for rows.Next() {
+		var r rem
+		var info string
+		rows.Scan(&r.user, &r.lot, &r.id, &info)
+		var m map[string]string
+		json.Unmarshal([]byte(info), &m)
+		if m["Reminder"] == today {
+			r.text = m["Text"]
+			due = append(due, r)
+		}
+	}
+	rows.Close()
+	for _, r := range due {
+		key := "reminder:" + r.user + ":" + r.id + ":" + today
+		var n int
+		s.Store.DB.QueryRowContext(ctx, `SELECT count(*) FROM cache WHERE key = ?`, key).Scan(&n)
+		if n > 0 {
+			continue
+		}
+		s.Store.DB.ExecContext(ctx, `INSERT INTO cache(key, value, expires_on) VALUES (?, '1', ?)`, key, db.FormatTime(time.Now().Add(48*time.Hour)))
+		u, err := s.Store.User(ctx, r.user)
+		if err != nil || !u.Preferences.Notifications.ReminderDue {
+			continue
+		}
+		title := r.id
+		if m, err := s.Store.Metadata(ctx, r.id); err == nil {
+			title = m.Title
+		}
+		s.ToUser(ctx, r.user, "ikki", i18n.T(u.Preferences.Language, "notify.msg.reminder", title, r.text))
+	}
+	s.Store.DB.ExecContext(ctx, `DELETE FROM cache WHERE expires_on < ?`, db.Now())
+}

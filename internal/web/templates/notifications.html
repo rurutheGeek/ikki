@@ -1,0 +1,28 @@
+{{define "title"}}{{t .Lang "settings.notifications"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "notify.platforms"}}</h1>
+{{range .Data.Platforms}}
+<div class="card row between mb">
+  <div><strong>{{t $p.Lang (printf "notify.platform.%s" .Lot)}}</strong> {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}}<div class="dim small">{{.Description}}</div></div>
+  <form method="post" class="row"><input type="hidden" name="id" value="{{.ID}}">
+    <button class="btn sm outline" name="action" value="test">{{t $p.Lang "notify.test"}}</button>
+    {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
+    <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
+  </form>
+</div>
+{{end}}
+<form method="post" class="card stack" style="max-width:640px">
+  <input type="hidden" name="action" value="add">
+  <div><label>{{t .Lang "notify.platform"}}</label>
+    <select name="lot" id="ntf-lot" onchange="document.querySelectorAll('.ntf-fields').forEach(function(e){e.hidden=e.dataset.lot!==document.getElementById('ntf-lot').value})">
+      {{range .Data.Kinds}}<option value="{{.Lot}}">{{t $p.Lang (printf "notify.platform.%s" .Lot)}}</option>{{end}}
+    </select></div>
+  {{range $i, $k := .Data.Kinds}}<div class="ntf-fields grid2" data-lot="{{$k.Lot}}" {{if $i}}hidden{{end}}>
+    {{range $k.Fields}}<div><label>{{t $p.Lang (printf "notify.field.%s" .)}}</label><input name="{{$k.Lot}}_{{.}}" {{if or (eq . "smtp_password") (eq . "token") (eq . "bot_token") (eq . "api_token")}}type="password"{{end}}></div>{{end}}
+  </div>{{end}}
+  <div><label>{{t .Lang "collection.description"}}</label><input name="description"></div>
+  <div><button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button></div>
+</form>
+<p class="small dim mt"><a href="/settings#notifications">{{t .Lang "notify.choose_events"}}</a></p>
+{{end}}

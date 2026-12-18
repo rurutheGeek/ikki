@@ -56,8 +56,12 @@ func (c *Collection) CanEdit(userID string) bool {
 
 func (s *Store) CreateDefaultCollections(ctx context.Context, userID string) error {
 	for _, c := range SystemCollections {
-		_, err := s.DB.ExecContext(ctx, `INSERT OR IGNORE INTO collection(id, user_id, name, system_name) VALUES (?,?,?,?)`,
-			db.NewID("col"), userID, c.Name, c.System)
+		tmpl := "[]"
+		if c.System == "reminders" {
+			tmpl = `[{"name":"Reminder","type":"date","required":true},{"name":"Text","type":"string"}]`
+		}
+		_, err := s.DB.ExecContext(ctx, `INSERT OR IGNORE INTO collection(id, user_id, name, system_name, information_template) VALUES (?,?,?,?,?)`,
+			db.NewID("col"), userID, c.Name, c.System, tmpl)
 		if err != nil {
 			return err
 		}

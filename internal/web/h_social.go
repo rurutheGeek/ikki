@@ -67,9 +67,17 @@ func (s *Server) reviewSave(w http.ResponseWriter, r *http.Request, u *store.Use
 		back(w, r, "/")
 		return
 	}
+	isNew := rv.ID == ""
 	if _, err := s.Store.SaveReview(r.Context(), rv); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if isNew && rv.Visibility == "public" && rv.EntityLot == "metadata" && s.Notify != nil {
+		for _, uid := range s.Store.Trackers(r.Context(), rv.EntityID) {
+			if uid != u.ID {
+				s.Notify(r.Context(), uid, "new_review", u.Name, rv.EntityID)
+			}
+		}
 	}
 	setFlash(w, "flash.saved")
 	back(w, r, "/")
