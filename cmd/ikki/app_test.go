@@ -62,9 +62,9 @@ func eps(n int) []media.Episode {
 
 var fakeSources = []media.Provider{
 	fakeSource{media.AniList, []media.Lot{media.Anime, media.Manga}, map[string]media.Details{
-		"1": {Lot: media.Anime, Title: "Frieren", Genres: []string{"Fantasy"}, Specifics: media.Specifics{Episodes: 28, Runtime: 28 * 24}},
-		"2": {Lot: media.Anime, Title: "Dungeon Meshi", Specifics: media.Specifics{Episodes: 24}},
-		"3": {Lot: media.Anime, Title: "Mushishi"},
+		"1":  {Lot: media.Anime, Title: "Frieren", Genres: []string{"Fantasy"}, Specifics: media.Specifics{Episodes: 28, Runtime: 28 * 24}},
+		"2":  {Lot: media.Anime, Title: "Dungeon Meshi", Specifics: media.Specifics{Episodes: 24}},
+		"3":  {Lot: media.Anime, Title: "Mushishi"},
 		"m1": {Lot: media.Manga, Title: "Vinland Saga", Specifics: media.Specifics{Chapters: 200, Volumes: 27}},
 		"m2": {Lot: media.Manga, Title: "Ongoing Manga"}, // totals unknown
 	}},

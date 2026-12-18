@@ -235,7 +235,7 @@ func TestCustomWork(t *testing.T) {
 		t.Fatalf("custom work progress = %+v", s)
 	}
 	mustContain(t, c.get("/item/"+mid).Body, "Doujinshi")
-	if r := c.post("/item/"+mid+"/refresh"); r.Code != http.StatusSeeOther {
+	if r := c.post("/item/" + mid + "/refresh"); r.Code != http.StatusSeeOther {
 		t.Fatalf("refreshing a custom work = %d", r.Code)
 	}
 	mustContain(t, c.get("/item/"+mid).Body, "Doujinshi")
