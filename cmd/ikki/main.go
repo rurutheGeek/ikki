@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -41,8 +42,10 @@ func main() {
 		err = backupCmd(args)
 	case "version":
 		fmt.Println(version)
+	case "health":
+		err = healthCmd()
 	default:
-		fmt.Fprintf(os.Stderr, "usage: ikki [serve | user create -name N -password P [-admin] | backup FILE | version]\n")
+		fmt.Fprintf(os.Stderr, "usage: ikki [serve | user create -name N -password P [-admin] | backup FILE | health | version]\n")
 		os.Exit(2)
 	}
 	if err != nil {
@@ -140,4 +143,23 @@ func backupCmd(args []string) error {
 	os.Remove(args[0])
 	_, err = st.DB.ExecContext(ctx, `VACUUM INTO ?`, args[0])
 	return err
+}
+
+// healthCmd exits 0 when the local server answers /healthz (for container health checks).
+func healthCmd() error {
+	cfg := config.Load()
+	addr := cfg.Listen
+	if strings.HasPrefix(addr, ":") {
+		addr = "127.0.0.1" + addr
+	}
+	c := &http.Client{Timeout: 3 * time.Second}
+	resp, err := c.Get("http://" + addr + "/healthz")
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return nil
 }
