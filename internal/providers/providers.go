@@ -5,10 +5,13 @@ import (
 	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/providers/anilist"
+	"github.com/rurutheGeek/ikki/internal/providers/audible"
 	"github.com/rurutheGeek/ikki/internal/providers/giantbomb"
 	"github.com/rurutheGeek/ikki/internal/providers/googlebooks"
 	"github.com/rurutheGeek/ikki/internal/providers/hardcover"
 	"github.com/rurutheGeek/ikki/internal/providers/igdb"
+	"github.com/rurutheGeek/ikki/internal/providers/itunes"
+	"github.com/rurutheGeek/ikki/internal/providers/listennotes"
 	"github.com/rurutheGeek/ikki/internal/providers/mangaupdates"
 	"github.com/rurutheGeek/ikki/internal/providers/myanimelist"
 	"github.com/rurutheGeek/ikki/internal/providers/openlibrary"
@@ -29,6 +32,10 @@ func New(cfg config.Config, st *store.Store) *media.Registry {
 	}
 	if p.IGDBClientID != "" && p.IGDBClientSecret != "" {
 		ps = append(ps, igdb.New(p.IGDBClientID, p.IGDBClientSecret))
+	}
+	ps = append(ps, audible.New(p.AudibleLocale), itunes.New(p.ITunesLocale))
+	if p.ListenNotesAPIKey != "" {
+		ps = append(ps, listennotes.New(p.ListenNotesAPIKey))
 	}
 	if p.TMDBAccessToken != "" {
 		ps = append(ps, tmdb.New(p.TMDBAccessToken, p.TMDBLocale))
