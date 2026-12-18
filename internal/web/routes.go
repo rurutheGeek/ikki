@@ -1,0 +1,60 @@
+package web
+
+import "net/http"
+
+func (s *Server) routes(mux *http.ServeMux) {
+	// auth
+	mux.HandleFunc("GET /auth/login", s.loginPage)
+	mux.HandleFunc("POST /auth/login", s.loginPost)
+	mux.HandleFunc("GET /auth/signup", s.signupPage)
+	mux.HandleFunc("POST /auth/signup", s.signupPost)
+	mux.HandleFunc("POST /auth/logout", s.logout)
+	mux.HandleFunc("POST /auth/language", s.setLanguage)
+
+	// dashboard and feeds
+	mux.HandleFunc("GET /{$}", s.requireUser(s.dashboard))
+	mux.HandleFunc("GET /activity", s.requireUser(s.activity))
+	mux.HandleFunc("GET /compare", s.requireUser(s.compare))
+
+	// media
+	mux.HandleFunc("GET /media/{lot}", s.requireUser(s.mediaList))
+	mux.HandleFunc("GET /media/{lot}/search", s.requireUser(s.mediaSearch))
+	mux.HandleFunc("GET /media/{lot}/create", s.requireUser(s.customPage))
+	mux.HandleFunc("POST /media/{lot}/create", s.requireUser(s.customPost))
+	mux.HandleFunc("GET /open", s.requireUser(s.openItem))
+	mux.HandleFunc("GET /item/{id}", s.requireUser(s.itemPage))
+	mux.HandleFunc("POST /item/{id}/refresh", s.requireUser(s.itemRefresh))
+	mux.HandleFunc("POST /item/{id}/seen", s.requireUser(s.seenAdd))
+	mux.HandleFunc("POST /seen/{id}", s.requireUser(s.seenUpdate))
+	mux.HandleFunc("POST /seen/{id}/delete", s.requireUser(s.seenDelete))
+
+	// reviews
+	mux.HandleFunc("POST /review", s.requireUser(s.reviewSave))
+	mux.HandleFunc("POST /review/{id}/delete", s.requireUser(s.reviewDelete))
+	mux.HandleFunc("POST /review/{id}/comment", s.requireUser(s.commentAdd))
+	mux.HandleFunc("POST /comment/{id}/delete", s.requireUser(s.commentDelete))
+	mux.HandleFunc("POST /comment/{id}/like", s.requireUser(s.commentLike))
+
+	// collections
+	mux.HandleFunc("GET /collections", s.requireUser(s.collectionsPage))
+	mux.HandleFunc("POST /collections", s.requireUser(s.collectionSave))
+	mux.HandleFunc("GET /collections/{id}", s.requireUser(s.collectionPage))
+	mux.HandleFunc("POST /collections/{id}/delete", s.requireUser(s.collectionDelete))
+	mux.HandleFunc("POST /collections/{id}/add", s.requireUser(s.collectionAdd))
+	mux.HandleFunc("POST /collections/{id}/remove", s.requireUser(s.collectionRemove))
+
+	// genres, groups, people
+	mux.HandleFunc("GET /genres", s.requireUser(s.genresPage))
+	mux.HandleFunc("GET /genres/{id}", s.requireUser(s.genrePage))
+	mux.HandleFunc("GET /group/{id}", s.requireUser(s.groupPage))
+	mux.HandleFunc("GET /person/{id}", s.requireUser(s.personPage))
+
+	// settings
+	mux.HandleFunc("GET /settings", s.requireUser(s.settingsPage))
+	mux.HandleFunc("POST /settings/preferences", s.requireUser(s.preferencesPost))
+	mux.HandleFunc("POST /settings/profile", s.requireUser(s.profilePost))
+	mux.HandleFunc("POST /settings/password", s.requireUser(s.passwordPost))
+	mux.HandleFunc("GET /settings/users", s.requireAdmin(s.usersPage))
+	mux.HandleFunc("POST /settings/users", s.requireAdmin(s.userCreate))
+	mux.HandleFunc("POST /settings/users/{id}", s.requireAdmin(s.userUpdate))
+}

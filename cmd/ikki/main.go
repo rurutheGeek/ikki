@@ -1,0 +1,143 @@
+// Command ikki runs the ikki media tracker.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime/debug"
+	"syscall"
+	"time"
+
+	"github.com/rurutheGeek/ikki/internal/config"
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/providers"
+	"github.com/rurutheGeek/ikki/internal/store"
+	"github.com/rurutheGeek/ikki/internal/web"
+)
+
+var version = "dev"
+
+func main() {
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	cmd := "serve"
+	args := os.Args[1:]
+	if len(args) > 0 && args[0][0] != '-' {
+		cmd, args = args[0], args[1:]
+	}
+	var err error
+	switch cmd {
+	case "serve":
+		err = serve(log)
+	case "user":
+		err = userCmd(args)
+	case "backup":
+		err = backupCmd(args)
+	case "version":
+		fmt.Println(version)
+	default:
+		fmt.Fprintf(os.Stderr, "usage: ikki [serve | user create -name N -password P [-admin] | backup FILE | version]\n")
+		os.Exit(2)
+	}
+	if err != nil {
+		log.Error(cmd+" failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func openStore(ctx context.Context, cfg config.Config) (*store.Store, error) {
+	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
+		return nil, err
+	}
+	d, err := db.Open(ctx, filepath.Join(cfg.DataDir, "ikki.db"))
+	if err != nil {
+		return nil, err
+	}
+	return &store.Store{DB: d}, nil
+}
+
+func serve(log *slog.Logger) error {
+	// Keep the heap small: return memory to the OS promptly.
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(64 << 20)
+	}
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(50)
+	}
+	cfg := config.Load()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	st, err := openStore(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer st.DB.Close()
+	srv := &web.Server{Cfg: cfg, Store: st, Registry: providers.New(cfg, st), Version: version, Log: log}
+	wireFeatures(ctx, srv)
+	h := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout: 60 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second}
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		h.Shutdown(sctx)
+	}()
+	log.Info("ikki listening", "addr", cfg.Listen, "version", version, "sources", srv.Registry.Sources())
+	if err := h.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func userCmd(args []string) error {
+	if len(args) == 0 || args[0] != "create" {
+		return errors.New("usage: ikki user create -name N -password P [-admin]")
+	}
+	fs := flag.NewFlagSet("user create", flag.ExitOnError)
+	name := fs.String("name", "", "user name")
+	pw := fs.String("password", "", "password (min 8 chars)")
+	admin := fs.Bool("admin", false, "make admin")
+	fs.Parse(args[1:])
+	if *name == "" || len(*pw) < 8 {
+		return errors.New("name and a password of 8+ characters are required")
+	}
+	cfg := config.Load()
+	ctx := context.Background()
+	st, err := openStore(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer st.DB.Close()
+	u, err := st.CreateUser(ctx, *name, *pw, "", cfg.DefaultLang)
+	if err != nil {
+		return err
+	}
+	if *admin {
+		st.SetUserAdmin(ctx, u.ID, true)
+	}
+	fmt.Println("created", u.Name, u.ID)
+	return nil
+}
+
+// backupCmd writes a consistent copy of the database while the server keeps running.
+func backupCmd(args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: ikki backup FILE")
+	}
+	cfg := config.Load()
+	ctx := context.Background()
+	st, err := openStore(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer st.DB.Close()
+	os.Remove(args[0])
+	_, err = st.DB.ExecContext(ctx, `VACUUM INTO ?`, args[0])
+	return err
+}

@@ -1,0 +1,197 @@
+{{define "title"}}{{.Data.M.Title}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}{{$m := $d.M}}{{$scale := .User.Preferences.ReviewScale}}{{$next := printf "/item/%s" $m.ID}}
+{{with $d.FetchError}}<div class="error">{{t $.Lang "item.fetch_failed"}} {{.}}</div>{{end}}
+<div class="item-head">
+  <div class="cover">{{with $m.Image}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}</div>
+  <div class="stack">
+    <div>
+      <h1 style="margin-bottom:.2rem">{{$m.Title}}</h1>
+      {{with $m.OriginalTitle}}<div class="dim">{{.}}</div>{{end}}
+    </div>
+    <div class="row">
+      <span class="badge">{{lotName .Lang $m.Lot}}</span>
+      <span class="badge gray">{{sourceName .Lang $m.Source}}</span>
+      {{with $m.ProductionStatus}}<span class="badge gray">{{.}}</span>{{end}}
+      {{if $m.IsNSFW}}<span class="badge red">NSFW</span>{{end}}
+    </div>
+    <div class="facts">
+      {{if $m.PublishDate}}<span>{{icon "calendar"}} {{$m.PublishDate}}</span>{{else if $m.PublishYear}}<span>{{icon "calendar"}} {{$m.PublishYear}}</span>{{end}}
+      {{with $m.Specifics}}
+        {{if .Episodes}}<span>{{t $p.Lang "item.episodes" .Episodes}}</span>{{end}}
+        {{if .Chapters}}<span>{{t $p.Lang "item.chapters" .Chapters}}</span>{{end}}
+        {{if .Volumes}}<span>{{t $p.Lang "item.volumes" .Volumes}}</span>{{end}}
+        {{if .Pages}}<span>{{t $p.Lang "item.pages" .Pages}}</span>{{end}}
+        {{if .Runtime}}<span>{{icon "clock"}} {{minutes $p.Lang .Runtime}}</span>{{end}}
+        {{if .Length}}<span>{{icon "clock"}} {{minutes $p.Lang .Length}}</span>{{end}}
+        {{if .Seasons}}<span>{{t $p.Lang "item.seasons" (len .Seasons)}}</span>{{end}}
+        {{if .TotalPodcastEpisodes}}<span>{{t $p.Lang "item.episodes" .TotalPodcastEpisodes}}</span>{{end}}
+        {{if .Platforms}}<span>{{icon "device-gamepad-2"}} {{join .Platforms ", "}}</span>{{end}}
+        {{with .TimeToBeat}}{{if .Normally}}<span>{{icon "clock"}} {{minutes $p.Lang .Normally}}</span>{{end}}{{end}}
+        {{if .Album}}<span>{{.Album}}</span>{{end}}
+      {{end}}
+      {{if $m.ProviderRating}}<span>{{icon "star"}} {{rating $scale $m.ProviderRating}} <span class="small">({{sourceName $p.Lang $m.Source}})</span></span>{{end}}
+    </div>
+    {{if $d.Genres}}<div class="row">{{range $d.Genres}}<a class="badge gray" href="/genres/{{.ID}}">{{.Name}}</a>{{end}}</div>{{end}}
+    {{if $d.NRatings}}
+    <div class="row"><span class="dim small">{{t .Lang "item.everyone_rating" $d.NRatings}}</span>{{template "rating" (dict "V" $d.Avg "Scale" $scale)}} <span class="small">{{rating $scale $d.Avg}}</span></div>
+    {{end}}
+    {{if $d.Others}}<div class="row small">{{range $name, $x := $d.Others}}<span class="badge gray">{{$name}}: {{stateName $p.Lang $x.State}}{{if eq $x.State "in_progress"}} {{pct $x.Progress}}{{end}}</span>{{end}}</div>{{end}}
+    {{if $d.InCollections}}<div class="row small">{{range $d.InCollections}}
+      <form method="post" action="/collections/{{.ID}}/remove" class="badge" style="gap:.3rem"><input type="hidden" name="entity_id" value="{{$m.ID}}"><input type="hidden" name="next" value="{{$next}}">
+        <a href="/collections/{{.ID}}">{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</a>
+        <button style="border:0;background:none;color:inherit;cursor:pointer;padding:0" title="{{t $p.Lang "action.remove"}}">{{icon "x"}}</button></form>
+    {{end}}</div>{{end}}
+
+    {{with $d.Current}}
+    <div class="card">
+      <div class="row between"><strong>{{stateName $p.Lang .State}}</strong><span class="dim small">{{pct .Progress}}</span></div>
+      <div class="barrow" style="grid-template-columns:1fr"><div class="track"><div class="fill" style="width:{{pct .Progress}}"></div></div></div>
+      <form method="post" action="/seen/{{.ID}}" class="row" style="margin-top:.6rem">
+        <input type="hidden" name="next" value="{{$next}}"><input type="hidden" name="state" value="{{.State}}">
+        {{template "progress_fields" (dict "M" $m "X" .Extra "P" $p)}}
+        {{if not (or (eq $m.Lot "anime") (eq $m.Lot "manga") (eq $m.Lot "show") (eq $m.Lot "podcast"))}}
+        <input type="number" name="progress" min="0" max="100" value="{{printf "%.0f" .Progress}}" style="width:90px"> %
+        {{end}}
+        <button class="btn sm">{{t $p.Lang "progress.update"}}</button>
+      </form>
+      <form method="post" action="/seen/{{.ID}}" class="row" style="margin-top:.4rem">
+        <input type="hidden" name="next" value="{{$next}}">
+        <button class="btn sm outline" name="state" value="completed">{{icon "check"}} {{t $p.Lang "progress.finish"}}</button>
+        {{if eq .State "in_progress"}}<button class="btn sm subtle" name="state" value="on_a_hold">{{t $p.Lang "state.on_a_hold"}}</button>{{else}}<button class="btn sm subtle" name="state" value="in_progress">{{t $p.Lang "progress.resume"}}</button>{{end}}
+        <button class="btn sm subtle" name="state" value="dropped">{{t $p.Lang "state.dropped"}}</button>
+      </form>
+    </div>
+    {{end}}
+
+    <div class="row">
+      {{if not $d.Current}}
+      <form method="post" action="/item/{{$m.ID}}/seen"><input type="hidden" name="next" value="{{$next}}">
+        <button class="btn" name="state" value="in_progress">{{icon "player-play"}} {{t .Lang (printf "action.start.%s" $m.Lot)}}</button></form>
+      {{end}}
+      <button class="btn outline" data-open="dlg-seen">{{icon "check"}} {{t .Lang "action.mark_seen"}}</button>
+      <button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
+      <a class="btn outline" href="#reviews" data-tab="reviews" onclick="document.querySelector('.tabs a[data-tab=reviews]').click()">{{icon "star"}} {{if $d.Mine}}{{t .Lang "review.edit"}}{{else}}{{t .Lang "review.write"}}{{end}}</a>
+      {{if ne $m.Source "custom"}}<form method="post" action="/item/{{$m.ID}}/refresh"><button class="btn subtle" title="{{t .Lang "action.refresh"}}">{{icon "refresh"}}</button></form>{{end}}
+      {{with $m.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{sourceName $p.Lang $m.Source}}">{{icon "external-link"}}</a>{{end}}
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="#overview" data-tab="overview" class="active">{{t .Lang "tab.overview"}}</a>
+  <a href="#reviews" data-tab="reviews">{{t .Lang "tab.reviews"}} {{if $d.Reviews}}({{len $d.Reviews}}){{end}}</a>
+  <a href="#history" data-tab="history">{{t .Lang "tab.history"}} {{if $d.History}}({{len $d.History}}){{end}}</a>
+  {{if $m.Specifics.Seasons}}<a href="#seasons" data-tab="seasons">{{t .Lang "tab.seasons"}}</a>{{end}}
+  {{if $m.Specifics.PodcastEpisodes}}<a href="#episodes" data-tab="episodes">{{t .Lang "tab.episodes"}}</a>{{end}}
+  {{if $d.Suggestions}}<a href="#suggestions" data-tab="suggestions">{{t .Lang "tab.suggestions"}}</a>{{end}}
+</div>
+
+<div class="tabpanel active" id="tab-overview">
+  {{with $m.Description}}<p class="desc">{{.}}</p>{{else}}<p class="dim">{{t $.Lang "item.no_description"}}</p>{{end}}
+  {{if $d.Groups}}<h3 class="mt">{{t .Lang "item.groups"}}</h3><div class="row">{{range $d.Groups}}<a class="badge" href="/group/{{.ID}}">{{.Title}}{{if .Part}} #{{.Part}}{{end}}</a>{{end}}</div>{{end}}
+  {{if $d.People}}<h3 class="mt">{{t .Lang "item.people"}}</h3>
+  <div class="people">{{range $d.People}}
+    <a class="person" href="/person/{{.PersonID}}">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph"></span>{{end}}
+      <div><div>{{.Name}}</div><div class="dim small">{{.Role}}{{with .Character}} · {{.}}{{end}}</div></div></a>
+  {{end}}</div>{{end}}
+  {{if $m.FreeCreators}}<h3 class="mt">{{t .Lang "item.creators"}}</h3><div class="row">{{range $m.FreeCreators}}<span class="badge gray">{{.Name}} · {{.Role}}</span>{{end}}</div>{{end}}
+</div>
+
+<div class="tabpanel" id="tab-reviews">
+  <div class="card mb">
+    <h3>{{if $d.Mine}}{{t .Lang "review.edit"}}{{else}}{{t .Lang "review.write"}}{{end}}</h3>
+    {{template "review_form" (dict "P" $p "Lot" "metadata" "ID" $m.ID "Mine" $d.Mine "Next" (printf "%s#reviews" $next))}}
+  </div>
+  {{range $d.Reviews}}{{template "review" (dict "R" . "P" $p "Next" (printf "%s#reviews" $next))}}{{else}}<p class="dim">{{t $.Lang "review.none"}}</p>{{end}}
+</div>
+
+<div class="tabpanel" id="tab-history">
+  {{range $d.History}}
+  <div class="card mb">
+    <div class="row between">
+      <div class="row"><span class="badge {{if eq .State "completed"}}green{{else if eq .State "dropped"}}red{{else if eq .State "on_a_hold"}}yellow{{end}}">{{stateName $p.Lang .State}}</span>
+        {{if ne .State "completed"}}<span class="small">{{pct .Progress}}</span>{{end}}
+        {{with .Extra}}{{if .Season}}<span class="small">S{{.Season}}</span>{{end}}{{if .Episode}}<span class="small">E{{.Episode}}</span>{{end}}{{if .Chapter}}<span class="small">{{t $p.Lang "progress.chapter"}} {{.Chapter}}</span>{{end}}{{if .Volume}}<span class="small">{{t $p.Lang "progress.volume"}} {{.Volume}}</span>{{end}}{{if .Platform}}<span class="small">{{.Platform}}</span>{{end}}{{end}}
+        {{with .ProviderWatchedOn}}<span class="small dim">{{.}}</span>{{end}}
+      </div>
+      <div class="small dim">{{if .StartedOn}}{{date .StartedOn}}{{end}} → {{if .FinishedOn}}{{date .FinishedOn}}{{end}}</div>
+    </div>
+    <details style="margin-top:.5rem"><summary class="small dim">{{t $p.Lang "action.edit"}}</summary>
+      <form method="post" action="/seen/{{.ID}}" class="stack" style="margin-top:.5rem">
+        <input type="hidden" name="next" value="{{$next}}#history">
+        {{template "seen_fields" (dict "M" $m "X" . "P" $p)}}
+        <div class="row"><button class="btn sm">{{t $p.Lang "action.save"}}</button></div>
+      </form>
+      <form method="post" action="/seen/{{.ID}}/delete" style="margin-top:.5rem"><input type="hidden" name="next" value="{{$next}}#history">
+        <button class="btn sm danger outline" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}} {{t $p.Lang "action.delete"}}</button></form>
+    </details>
+  </div>
+  {{else}}<p class="dim">{{t .Lang "history.none"}}</p>{{end}}
+</div>
+
+{{if $m.Specifics.Seasons}}
+<div class="tabpanel" id="tab-seasons">
+  {{range $m.Specifics.Seasons}}{{$season := .}}
+  <details class="card mb"><summary><strong>{{.Name}}</strong> <span class="dim small">{{t $p.Lang "item.episodes" (len .Episodes)}}{{with .PublishDate}} · {{.}}{{end}}</span></summary>
+    <table class="mt">{{range .Episodes}}<tr><td style="width:3rem">E{{.Number}}</td><td>{{.Name}}{{with .Overview}}<div class="dim small">{{.}}</div>{{end}}</td><td class="dim small" style="width:7rem">{{.PublishDate}}</td>
+      <td style="width:3rem"><form method="post" action="/item/{{$m.ID}}/seen"><input type="hidden" name="next" value="{{$next}}#seasons"><input type="hidden" name="season" value="{{$season.Number}}"><input type="hidden" name="episode" value="{{.Number}}">
+        <button class="btn subtle icon-only sm" name="state" value="{{if $d.Current}}in_progress{{else}}in_progress{{end}}" title="{{t $p.Lang "progress.mark_episode"}}">{{icon "check"}}</button></form></td></tr>{{end}}</table>
+  </details>
+  {{end}}
+</div>
+{{end}}
+
+{{if $m.Specifics.PodcastEpisodes}}
+<div class="tabpanel" id="tab-episodes">
+  <table>{{range $m.Specifics.PodcastEpisodes}}<tr><td style="width:3rem">#{{.Number}}</td><td>{{.Title}}</td><td class="dim small">{{.PublishDate}}</td><td class="dim small">{{minutes $p.Lang .Runtime}}</td></tr>{{end}}</table>
+</div>
+{{end}}
+
+{{if $d.Suggestions}}
+<div class="tabpanel" id="tab-suggestions">
+  <div class="posters">{{range $d.Suggestions}}{{template "poster" (dict "M" . "Lang" $p.Lang)}}{{end}}</div>
+</div>
+{{end}}
+
+<dialog id="dlg-seen">
+  <div class="head"><h3>{{t .Lang "action.mark_seen"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
+  <form method="post" action="/item/{{$m.ID}}/seen" class="stack">
+    <input type="hidden" name="next" value="{{$next}}#history">
+    {{template "seen_fields" (dict "M" $m "X" nil "P" $p "Today" $d.Today)}}
+    <button class="btn">{{t .Lang "action.save"}}</button>
+  </form>
+</dialog>
+{{template "collection_dialog" (dict "P" $p "Lot" "metadata" "ID" $m.ID "Collections" $d.Collections "Next" $next)}}
+{{end}}
+
+{{define "progress_fields"}}{{$m := .M}}{{$x := .X}}{{$p := .P}}
+{{if eq $m.Lot "anime"}}<label class="small" style="margin:0">{{t $p.Lang "progress.episode"}}</label><input type="number" name="episode" min="0" value="{{$x.Episode}}" style="width:90px">{{if $m.Specifics.Episodes}}<span class="dim small">/ {{$m.Specifics.Episodes}}</span>{{end}}
+{{else if eq $m.Lot "manga"}}<label class="small" style="margin:0">{{t $p.Lang "progress.chapter"}}</label><input type="number" step="0.1" name="chapter" min="0" value="{{$x.Chapter}}" style="width:90px">{{if $m.Specifics.Chapters}}<span class="dim small">/ {{$m.Specifics.Chapters}}</span>{{end}}
+  <label class="small" style="margin:0">{{t $p.Lang "progress.volume"}}</label><input type="number" name="volume" min="0" value="{{$x.Volume}}" style="width:80px">
+{{else if eq $m.Lot "show"}}<label class="small" style="margin:0">S</label><input type="number" name="season" min="0" value="{{$x.Season}}" style="width:70px"><label class="small" style="margin:0">E</label><input type="number" name="episode" min="0" value="{{$x.Episode}}" style="width:70px">
+{{else if eq $m.Lot "podcast"}}<label class="small" style="margin:0">#</label><input type="number" name="podcast_episode" min="0" value="{{$x.PodcastEpisode}}" style="width:90px">
+{{end}}
+{{end}}
+
+{{define "seen_fields"}}{{$m := .M}}{{$x := .X}}{{$p := .P}}
+<div class="grid2">
+  <div><label>{{t $p.Lang "progress.state"}}</label>
+    <select name="state">{{range (list "completed" "in_progress" "on_a_hold" "dropped")}}<option value="{{.}}" {{if $x}}{{if eq . (printf "%s" $x.State)}}selected{{end}}{{end}}>{{stateName $p.Lang .}}</option>{{end}}</select></div>
+  <div><label>{{t $p.Lang "progress.progress"}} (%)</label><input type="number" name="progress" min="0" max="100" step="0.1" value="{{if $x}}{{$x.Progress}}{{end}}"></div>
+  <div><label>{{t $p.Lang "progress.started_on"}}</label><input type="date" name="started_on" value="{{if $x}}{{date $x.StartedOn}}{{end}}"></div>
+  <div><label>{{t $p.Lang "progress.finished_on"}}</label><input type="date" name="finished_on" value="{{if $x}}{{date $x.FinishedOn}}{{else}}{{.Today}}{{end}}"></div>
+</div>
+<div class="row">{{template "progress_fields" (dict "M" $m "X" (seenExtra $x) "P" $p)}}</div>
+<div class="grid2">
+  {{if eq $m.Lot "video_game"}}
+  <div><label>{{t $p.Lang "progress.platform"}}</label>
+    <input name="platform" list="platforms" value="{{if $x}}{{$x.Extra.Platform}}{{end}}">
+    <datalist id="platforms">{{range $m.Specifics.Platforms}}<option value="{{.}}">{{end}}</datalist></div>
+  <div><label>{{t $p.Lang "progress.completion"}}</label>
+    <select name="completion"><option value=""></option>{{range (list "main" "extra" "complete")}}<option value="{{.}}" {{if $x}}{{if eq . $x.Extra.Completion}}selected{{end}}{{end}}>{{t $p.Lang (printf "completion.%s" .)}}</option>{{end}}</select></div>
+  {{end}}
+  <div><label>{{t $p.Lang "progress.watched_on"}}</label><input name="provider_watched_on" value="{{if $x}}{{$x.ProviderWatchedOn}}{{end}}" placeholder="Netflix, Steam..."></div>
+  <div><label>{{t $p.Lang "progress.minutes"}}</label><input type="number" name="minutes" min="0" value="{{if $x}}{{if $x.ManualMinutes}}{{$x.ManualMinutes}}{{end}}{{end}}"></div>
+</div>
+{{end}}

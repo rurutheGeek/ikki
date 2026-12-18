@@ -1,0 +1,26 @@
+{{define "title"}}{{t .Lang "auth.login"}} · ikki{{end}}
+{{define "content"}}
+<div class="auth">
+  <div class="brand"><img src="/static/icon.svg" alt="">ikki</div>
+  <div class="card">
+    {{with .Data.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}
+    {{if .Data.LocalAuth}}
+    <form method="post" action="/auth/login">
+      <input type="hidden" name="next" value="{{.Data.Next}}">
+      <div class="field"><label for="name">{{t .Lang "auth.name"}}</label><input id="name" name="name" value="{{.Data.Name}}" required autofocus autocomplete="username"></div>
+      <div class="field"><label for="password">{{t .Lang "auth.password"}}</label><input id="password" type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn full">{{t .Lang "auth.login"}}</button>
+    </form>
+    {{end}}
+    {{if .Data.OIDC}}<a class="btn outline full mt" href="/auth/oidc?next={{.Data.Next}}">{{.Data.OIDCLabel}}</a>{{end}}
+    {{if and .Data.SignupAllowed .Data.LocalAuth}}<p class="small dim" style="text-align:center;margin-top:1rem"><a href="/auth/signup">{{t .Lang "auth.signup"}}</a></p>{{end}}
+  </div>
+  {{template "langswitch" .}}
+</div>
+{{end}}
+{{define "langswitch"}}
+<form method="post" action="/auth/language" class="row" style="justify-content:center;margin-top:1rem">
+  <input type="hidden" name="next" value="{{.Path}}">
+  {{range .Data.Languages}}<button class="btn subtle sm" name="lang" value="{{.Code}}">{{.Name}}</button>{{end}}
+</form>
+{{end}}

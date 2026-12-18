@@ -1,0 +1,26 @@
+{{define "title"}}{{t .Lang "nav.compare"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$scale := .User.Preferences.ReviewScale}}
+<h1>{{t .Lang "nav.compare"}}</h1>
+<form method="get" class="row mb">
+  <label for="user" style="margin:0">{{t .Lang "compare.with"}}</label>
+  <select id="user" name="user" style="width:auto" onchange="this.form.submit()">
+    {{range .Users}}{{if ne .ID $p.User.ID}}<option value="{{.ID}}" {{if eq .ID $p.Data.Other}}selected{{end}}>{{.Name}}</option>{{end}}{{end}}
+  </select>
+</form>
+{{if .Data.Diffs}}
+<table>
+  <thead><tr><th></th><th>{{t .Lang "compare.title"}}</th><th>{{.User.Name}}</th><th>{{range .Users}}{{if eq .ID $p.Data.Other}}{{.Name}}{{end}}{{end}}</th><th>{{t .Lang "compare.diff"}}</th></tr></thead>
+  <tbody>
+  {{range .Data.Diffs}}
+  <tr>
+    <td style="width:46px">{{with .Metadata.Image}}<img src="{{.}}" alt="" style="width:40px;border-radius:4px" loading="lazy" referrerpolicy="no-referrer">{{end}}</td>
+    <td><a href="/item/{{.Metadata.ID}}">{{.Metadata.Title}}</a><div class="dim small">{{lotName $p.Lang .Metadata.Lot}}</div></td>
+    <td>{{rating $scale .A}}</td><td>{{rating $scale .B}}</td>
+    <td><strong>{{rating "out_of_hundred" .Diff}}</strong></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="dim">{{t .Lang "compare.none"}}</p>{{end}}
+{{end}}

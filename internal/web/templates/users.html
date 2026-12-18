@@ -1,0 +1,33 @@
+{{define "title"}}{{t .Lang "settings.users"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "settings.users"}}</h1>
+<table class="mb">
+  <thead><tr><th>{{t .Lang "auth.name"}}</th><th>{{t .Lang "users.role"}}</th><th>{{t .Lang "users.last_login"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.All}}
+  <tr>
+    <td>{{.Name}} {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}}</td>
+    <td>{{if .IsAdmin}}<span class="badge">{{t $p.Lang "users.admin"}}</span>{{else}}<span class="badge gray">{{t $p.Lang "users.normal"}}</span>{{end}}</td>
+    <td class="small dim">{{if .LastLoginOn}}{{datetime .LastLoginOn}}{{end}}</td>
+    <td>{{if ne .ID $p.User.ID}}
+      <form method="post" action="/settings/users/{{.ID}}" class="row">
+        {{if .IsAdmin}}<button class="btn sm subtle" name="action" value="remove_admin">{{t $p.Lang "users.remove_admin"}}</button>{{else}}<button class="btn sm subtle" name="action" value="make_admin">{{t $p.Lang "users.make_admin"}}</button>{{end}}
+        {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
+        <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete_user"}}">{{icon "trash"}}</button>
+      </form>
+      <form method="post" action="/settings/users/{{.ID}}" class="row" style="margin-top:.3rem">
+        <input type="password" name="password" minlength="8" placeholder="{{t $p.Lang "users.new_password"}}" style="width:auto" autocomplete="new-password">
+        <button class="btn sm outline" name="action" value="reset_password">{{t $p.Lang "users.reset_password"}}</button>
+      </form>
+    {{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+<form method="post" action="/settings/users" class="card row" style="max-width:640px">
+  <input name="name" required maxlength="64" placeholder="{{t .Lang "auth.name"}}" class="grow" style="width:auto">
+  <input type="password" name="password" required minlength="8" placeholder="{{t .Lang "auth.password"}}" class="grow" style="width:auto" autocomplete="new-password">
+  <button class="btn">{{icon "plus"}} {{t .Lang "users.create"}}</button>
+</form>
+{{end}}

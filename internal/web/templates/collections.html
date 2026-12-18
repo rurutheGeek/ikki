@@ -1,0 +1,16 @@
+{{define "title"}}{{t .Lang "nav.collections"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.collections"}}</h1>
+  <button class="btn" data-open="dlg-new">{{icon "plus"}} {{t .Lang "collection.new"}}</button></div>
+<div class="stats">
+  {{range .Data.Collections}}
+  <a class="card stat" href="/collections/{{.ID}}" style="color:inherit;text-decoration:none">
+    <div><strong>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</strong></div>
+    <div class="n">{{.Count}}</div>
+    <div class="dim small">{{if ne .UserID $p.User.ID}}{{icon "users"}} {{.OwnerName}}{{else if .Collaborators}}{{icon "users"}} {{len .Collaborators}}{{end}} {{with .Description}}{{.}}{{end}}</div>
+  </a>
+  {{end}}
+</div>
+{{template "collection_edit" (dict "P" $p "C" nil "ID" "dlg-new")}}
+{{end}}

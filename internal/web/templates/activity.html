@@ -1,0 +1,12 @@
+{{define "title"}}{{t .Lang "nav.activity"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "nav.activity"}}</h1>
+{{if .Data.Feed}}
+<div class="stack mt">{{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" (printf "/activity?page=%d" $p.Data.Page))}}{{end}}</div>
+<div class="pager">
+  {{if gt .Data.Page 1}}<a class="btn subtle" href="/activity?page={{sub .Data.Page 1}}">{{icon "chevron-left"}}</a>{{end}}
+  {{if .Data.HasNext}}<a class="btn subtle" href="/activity?page={{add .Data.Page 1}}">{{icon "chevron-right"}}</a>{{end}}
+</div>
+{{else}}<p class="dim">{{t .Lang "dashboard.no_reviews"}}</p>{{end}}
+{{end}}

@@ -1,0 +1,25 @@
+{{define "title"}}{{.Data.P.Name}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$x := .Data.P}}{{$next := printf "/person/%s" $x.ID}}
+<div class="item-head" style="grid-template-columns:180px 1fr">
+  <div class="cover">{{with first $x.Images}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}</div>
+  <div class="stack">
+    <h1 style="margin:0">{{$x.Name}}</h1>
+    <div class="facts">
+      {{with $x.BirthDate}}<span>{{icon "calendar"}} {{.}}{{with $x.DeathDate}} – {{.}}{{end}}</span>{{end}}
+      {{with $x.Place}}<span>{{.}}</span>{{end}}
+      {{with $x.Website}}<a href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a>{{end}}
+    </div>
+    {{with $x.Description}}<p class="desc">{{.}}</p>{{end}}
+    <div class="row"><button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
+      {{with $x.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
+  </div>
+</div>
+<h2 class="mt">{{t .Lang "person.works"}}</h2>
+<div class="posters">{{range .Data.Works}}<div>{{template "poster" (dict "M" .Metadata "Lang" $p.Lang)}}<div class="small dim">{{.Role}}{{with .Character}} · {{.}}{{end}}</div></div>{{end}}</div>
+<h2 class="mt">{{t .Lang "tab.reviews"}}</h2>
+{{$mine := ""}}{{range .Data.Reviews}}{{if eq .UserID $p.User.ID}}{{$mine = .}}{{end}}{{end}}
+<div class="card mb">{{template "review_form" (dict "P" $p "Lot" "person" "ID" $x.ID "Mine" $mine "Next" $next)}}</div>
+{{range .Data.Reviews}}{{template "review" (dict "R" . "P" $p "Next" $next)}}{{end}}
+{{template "collection_dialog" (dict "P" $p "Lot" "person" "ID" $x.ID "Collections" .Data.Collections "Next" $next)}}
+{{end}}

@@ -1,0 +1,44 @@
+{{define "title"}}{{lotName .Lang .Data.Lot}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}{{$scale := .User.Preferences.ReviewScale}}
+<div class="row between mb">
+  <h1 style="margin:0">{{icon (lotIcon $d.Lot)}} {{lotName .Lang $d.Lot}}</h1>
+  <div class="row">
+    <a class="btn" href="/media/{{$d.Lot}}/search">{{icon "search"}} {{t .Lang "media.search"}}</a>
+    <a class="btn outline" href="/media/{{$d.Lot}}/create">{{icon "plus"}} {{t .Lang "media.create_custom"}}</a>
+  </div>
+</div>
+<form method="get" class="card row mb">
+  <input name="q" value="{{$d.Filter.Query}}" placeholder="{{t .Lang "media.filter_placeholder"}}" class="grow" style="width:auto;min-width:160px">
+  <select name="state" style="width:auto">
+    <option value="">{{t .Lang "filter.all"}}</option>
+    {{range (list "in_progress" "on_a_hold" "completed" "dropped" "unseen")}}<option value="{{.}}" {{if eq . $d.Filter.State}}selected{{end}}>{{stateName $p.Lang .}}</option>{{end}}
+  </select>
+  <select name="rated" style="width:auto">
+    <option value="">{{t .Lang "filter.any_rating"}}</option>
+    <option value="rated" {{if eq $d.Filter.Rated "rated"}}selected{{end}}>{{t .Lang "filter.rated"}}</option>
+    <option value="unrated" {{if eq $d.Filter.Rated "unrated"}}selected{{end}}>{{t .Lang "filter.unrated"}}</option>
+  </select>
+  <select name="collection" style="width:auto">
+    <option value="">{{t .Lang "filter.any_collection"}}</option>
+    {{range $d.Collections}}<option value="{{.ID}}" {{if eq .ID $d.Filter.Collection}}selected{{end}}>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</option>{{end}}
+  </select>
+  <select name="sort" style="width:auto">
+    {{range (list "last_updated" "title" "release_date" "rating" "times_seen" "last_seen")}}<option value="{{.}}" {{if eq . $d.Filter.Sort}}selected{{end}}>{{t $p.Lang (printf "sort.%s" .)}}</option>{{end}}
+  </select>
+  <select name="order" style="width:auto">
+    <option value="desc">{{t .Lang "sort.desc"}}</option>
+    <option value="asc" {{if not $d.Filter.Desc}}selected{{end}}>{{t .Lang "sort.asc"}}</option>
+  </select>
+  <button class="btn outline">{{icon "search"}}</button>
+</form>
+<p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
+{{if $d.Items}}
+<div class="posters">
+  {{range $d.Items}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" (and (eq .State "in_progress") .Progress) "Badge" (and .State (stateName $p.Lang .State)) "Rating" .Rating "Scale" $scale)}}{{end}}
+</div>
+{{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "/media/%s?%s&" $d.Lot (queryWithout $d.Query "page")))}}
+{{else}}
+<div class="card"><p>{{t .Lang "media.empty"}}</p><a class="btn" href="/media/{{$d.Lot}}/search">{{icon "search"}} {{t .Lang "media.search"}}</a></div>
+{{end}}
+{{end}}

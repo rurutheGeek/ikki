@@ -1,0 +1,61 @@
+{{define "title"}}{{t .Lang "nav.settings"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$u := .User}}{{$pr := .User.Preferences}}
+<div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.settings"}}</h1>
+  <div class="row">
+    {{if .User.IsAdmin}}<a class="btn outline" href="/settings/users">{{icon "users"}} {{t .Lang "settings.users"}}</a>{{end}}
+    {{range .Data.Extra}}<a class="btn outline" href="{{.Href}}">{{t $p.Lang .Label}}</a>{{end}}
+  </div>
+</div>
+<div class="tabs">
+  <a href="#preferences" data-tab="preferences" class="active">{{t .Lang "settings.preferences"}}</a>
+  <a href="#profile" data-tab="profile">{{t .Lang "settings.profile"}}</a>
+  <a href="#notifications" data-tab="notifications">{{t .Lang "settings.notifications"}}</a>
+</div>
+<form method="post" action="/settings/preferences">
+<input type="hidden" name="next" value="/settings">
+<div class="tabpanel active" id="tab-preferences">
+  <div class="card stack" style="max-width:640px">
+    <div class="grid2">
+      <div><label>{{t .Lang "settings.language"}}</label><select name="language">{{range .Data.Languages}}<option value="{{.Code}}" {{if eq .Code $p.Lang}}selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+      <div><label>{{t .Lang "settings.color_scheme"}}</label><select name="color_scheme">{{range (list "auto" "light" "dark")}}<option value="{{.}}" {{if eq . $pr.ColorScheme}}selected{{end}}>{{t $p.Lang (printf "theme.%s" .)}}</option>{{end}}</select></div>
+      <div><label>{{t .Lang "settings.review_scale"}}</label><select name="review_scale">{{range .Data.Scales}}<option value="{{.}}" {{if eq . $pr.ReviewScale}}selected{{end}}>{{t $p.Lang (printf "scale.%s" .)}}</option>{{end}}</select></div>
+      <div><label>{{t .Lang "settings.default_visibility"}}</label><select name="default_visibility"><option value="public">{{t .Lang "review.public"}}</option><option value="private" {{if eq $pr.DefaultVisibility "private"}}selected{{end}}>{{t .Lang "review.private"}}</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" name="show_spoilers" {{if $pr.ShowSpoilers}}checked{{end}}> {{t .Lang "settings.show_spoilers"}}</label>
+    <label class="check"><input type="checkbox" name="disable_nsfw" {{if $pr.DisableNSFW}}checked{{end}}> {{t .Lang "settings.disable_nsfw"}}</label>
+    <div><label>{{t .Lang "settings.lots"}}</label>
+      <div class="grid2">{{range .Data.AllLots}}<label class="check"><input type="checkbox" name="lots" value="{{.}}" {{if $pr.LotEnabled .}}checked{{end}}> {{lotName $p.Lang .}}</label>{{end}}</div></div>
+    <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+  </div>
+</div>
+<div class="tabpanel" id="tab-notifications">
+  <div class="card stack" style="max-width:640px">
+    {{with $pr.Notifications}}
+    <label class="check"><input type="checkbox" name="n_new_review" {{if .NewReview}}checked{{end}}> {{t $p.Lang "notify.new_review"}}</label>
+    <label class="check"><input type="checkbox" name="n_review_reply" {{if .ReviewReply}}checked{{end}}> {{t $p.Lang "notify.review_reply"}}</label>
+    <label class="check"><input type="checkbox" name="n_new_episode" {{if .NewEpisode}}checked{{end}}> {{t $p.Lang "notify.new_episode"}}</label>
+    <label class="check"><input type="checkbox" name="n_release_date" {{if .ReleaseDate}}checked{{end}}> {{t $p.Lang "notify.release_date"}}</label>
+    <label class="check"><input type="checkbox" name="n_status_changed" {{if .StatusChanged}}checked{{end}}> {{t $p.Lang "notify.status_changed"}}</label>
+    <label class="check"><input type="checkbox" name="n_reminder_due" {{if .ReminderDue}}checked{{end}}> {{t $p.Lang "notify.reminder_due"}}</label>
+    {{end}}
+    <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+  </div>
+</div>
+</form>
+<div class="tabpanel" id="tab-profile">
+  <div class="stack" style="max-width:640px">
+    <form method="post" action="/settings/profile" class="card stack">
+      <div><label>{{t .Lang "auth.name"}}</label><input name="name" value="{{$u.Name}}" required maxlength="64"></div>
+      <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+    </form>
+    <form method="post" action="/settings/password" class="card stack">
+      <h3>{{t .Lang "settings.change_password"}}</h3>
+      {{if $u.HasPassword}}<div><label>{{t .Lang "settings.current_password"}}</label><input type="password" name="current" required autocomplete="current-password"></div>{{end}}
+      <div><label>{{t .Lang "auth.password"}}</label><input type="password" name="password" required minlength="8" autocomplete="new-password"></div>
+      <div><label>{{t .Lang "auth.password_again"}}</label><input type="password" name="password2" required minlength="8" autocomplete="new-password"></div>
+      <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+    </form>
+  </div>
+</div>
+{{end}}

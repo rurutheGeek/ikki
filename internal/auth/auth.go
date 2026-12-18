@@ -1,0 +1,123 @@
+// Package auth handles passwords, sessions and API tokens.
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"golang.org/x/crypto/argon2"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+)
+
+const SessionTTL = 30 * 24 * time.Hour
+
+var ErrInvalid = errors.New("invalid credentials")
+
+// argon2id parameters. Memory is kept modest so logins stay light.
+const (
+	argonTime    = 2
+	argonMemory  = 19 * 1024 // KiB
+	argonThreads = 1
+	argonKeyLen  = 32
+)
+
+func HashPassword(pw string) string {
+	salt := make([]byte, 16)
+	rand.Read(salt)
+	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", argonMemory, argonTime, argonThreads,
+		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key))
+}
+
+func CheckPassword(hash, pw string) bool {
+	parts := strings.Split(hash, "$")
+	if len(parts) != 6 || parts[1] != "argon2id" {
+		return false
+	}
+	var m, t uint32
+	var p uint8
+	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &m, &t, &p); err != nil {
+		return false
+	}
+	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
+	if err != nil {
+		return false
+	}
+	want, err := base64.RawStdEncoding.DecodeString(parts[5])
+	if err != nil {
+		return false
+	}
+	got := argon2.IDKey([]byte(pw), salt, t, m, p, uint32(len(want)))
+	return subtle.ConstantTimeCompare(got, want) == 1
+}
+
+// NewToken returns a random token and its hash for storage.
+func NewToken() (token, hash string) {
+	b := make([]byte, 32)
+	rand.Read(b)
+	token = base64.RawURLEncoding.EncodeToString(b)
+	return token, HashToken(token)
+}
+
+func HashToken(token string) string {
+	s := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(s[:])
+}
+
+// CreateSession stores a new session and returns its token.
+func CreateSession(ctx context.Context, d *sql.DB, userID, userAgent string) (string, error) {
+	token, hash := NewToken()
+	_, err := d.ExecContext(ctx, `INSERT INTO session(token_hash, user_id, expires_on, user_agent) VALUES (?,?,?,?)`,
+		hash, userID, db.FormatTime(time.Now().Add(SessionTTL)), userAgent)
+	if err != nil {
+		return "", err
+	}
+	d.ExecContext(ctx, `UPDATE user SET last_login_on = ? WHERE id = ?`, db.Now(), userID)
+	return token, nil
+}
+
+// SessionUser returns the user id for a session token, or "".
+func SessionUser(ctx context.Context, d *sql.DB, token string) string {
+	if token == "" {
+		return ""
+	}
+	var uid string
+	err := d.QueryRowContext(ctx, `SELECT s.user_id FROM session s JOIN user u ON u.id = s.user_id
+		WHERE s.token_hash = ? AND s.expires_on > ? AND u.is_disabled = 0`, HashToken(token), db.Now()).Scan(&uid)
+	if err != nil {
+		return ""
+	}
+	return uid
+}
+
+func DeleteSession(ctx context.Context, d *sql.DB, token string) {
+	d.ExecContext(ctx, `DELETE FROM session WHERE token_hash = ?`, HashToken(token))
+}
+
+// APITokenUser returns the user id for an API token, or "".
+func APITokenUser(ctx context.Context, d *sql.DB, token string) string {
+	var uid string
+	h := HashToken(token)
+	err := d.QueryRowContext(ctx, `SELECT t.user_id FROM api_token t JOIN user u ON u.id = t.user_id
+		WHERE t.token_hash = ? AND u.is_disabled = 0`, h).Scan(&uid)
+	if err != nil {
+		return ""
+	}
+	d.ExecContext(ctx, `UPDATE api_token SET last_used_on = ? WHERE token_hash = ?`, db.Now(), h)
+	return uid
+}
+
+// PurgeExpired removes expired sessions. Called opportunistically, no timer.
+func PurgeExpired(ctx context.Context, d *sql.DB) {
+	d.ExecContext(ctx, `DELETE FROM session WHERE expires_on <= ?`, db.Now())
+}

@@ -1,0 +1,281 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"strings"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/media"
+)
+
+type ReviewExtra struct {
+	Season         int     `json:"season,omitempty"`
+	Episode        int     `json:"episode,omitempty"`
+	Chapter        float64 `json:"chapter,omitempty"`
+	PodcastEpisode int     `json:"podcast_episode,omitempty"`
+}
+
+type Review struct {
+	ID         string
+	UserID     string
+	UserName   string
+	EntityLot  string
+	EntityID   string
+	Rating     *float64 // 0..100
+	Text       string
+	IsSpoiler  bool
+	Visibility string
+	Extra      ReviewExtra
+	PostedOn   string
+	UpdatedOn  string
+	Comments   []*ReviewComment
+}
+
+type ReviewComment struct {
+	ID        string
+	ReviewID  string
+	UserID    string
+	UserName  string
+	Text      string
+	PostedOn  string
+	Likes     int
+	LikedByMe bool
+}
+
+const reviewCols = `r.id, r.user_id, u.name, r.entity_lot, r.entity_id, r.rating, coalesce(r.text,''), r.is_spoiler,
+	r.visibility, r.extra, r.posted_on, r.updated_on`
+
+func scanReview(sc interface{ Scan(...any) error }) (*Review, error) {
+	var r Review
+	var extra string
+	var rating *float64
+	if err := sc.Scan(&r.ID, &r.UserID, &r.UserName, &r.EntityLot, &r.EntityID, &rating, &r.Text, &r.IsSpoiler,
+		&r.Visibility, &extra, &r.PostedOn, &r.UpdatedOn); err != nil {
+		return nil, err
+	}
+	r.Rating = rating
+	json.Unmarshal([]byte(extra), &r.Extra)
+	return &r, nil
+}
+
+// EntityReviews returns reviews visible to viewer: own reviews and everyone's public ones.
+func (s *Store) EntityReviews(ctx context.Context, viewerID, entityLot, entityID string) ([]*Review, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id
+		WHERE r.entity_lot = ? AND r.entity_id = ? AND (r.user_id = ? OR r.visibility = 'public')
+		ORDER BY r.posted_on DESC`, entityLot, entityID, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	var out []*Review
+	for rows.Next() {
+		r, err := scanReview(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	rows.Close()
+	for _, r := range out {
+		r.Comments, _ = s.ReviewComments(ctx, viewerID, r.ID)
+	}
+	return out, nil
+}
+
+func (s *Store) Review(ctx context.Context, id string) (*Review, error) {
+	return scanReview(s.DB.QueryRowContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id WHERE r.id = ?`, id))
+}
+
+// CanSee reports whether viewer may see a review.
+func (r *Review) CanSee(viewerID string) bool {
+	return r.UserID == viewerID || r.Visibility == "public"
+}
+
+// SaveReview creates or updates a review owned by r.UserID.
+func (s *Store) SaveReview(ctx context.Context, r Review) (string, error) {
+	extra, _ := json.Marshal(r.Extra)
+	if r.Visibility != "private" {
+		r.Visibility = "public"
+	}
+	var rating any
+	if r.Rating != nil {
+		rating = math.Max(0, math.Min(100, *r.Rating))
+	}
+	text := strings.TrimSpace(r.Text)
+	if r.ID == "" {
+		r.ID = db.NewID("rev")
+		_, err := s.DB.ExecContext(ctx, `INSERT INTO review(id, user_id, entity_lot, entity_id, rating, text, is_spoiler, visibility, extra)
+			VALUES (?,?,?,?,?,?,?,?,?)`, r.ID, r.UserID, r.EntityLot, r.EntityID, rating, nullStr(text), r.IsSpoiler, r.Visibility, string(extra))
+		if err != nil {
+			return "", err
+		}
+	} else {
+		res, err := s.DB.ExecContext(ctx, `UPDATE review SET rating=?, text=?, is_spoiler=?, visibility=?, extra=?, updated_on=?
+			WHERE id=? AND user_id=?`, rating, nullStr(text), r.IsSpoiler, r.Visibility, string(extra), db.Now(), r.ID, r.UserID)
+		if err != nil {
+			return "", err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return "", media.ErrNotFound
+		}
+	}
+	s.TouchUserEntity(ctx, r.UserID, r.EntityLot, r.EntityID)
+	return r.ID, nil
+}
+
+func (s *Store) DeleteReview(ctx context.Context, userID, id string) error {
+	res, err := s.DB.ExecContext(ctx, `DELETE FROM review WHERE id = ? AND user_id = ?`, id, userID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return media.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) ReviewComments(ctx context.Context, viewerID, reviewID string) ([]*ReviewComment, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT c.id, c.review_id, c.user_id, u.name, c.text, c.posted_on,
+		(SELECT count(*) FROM review_comment_like l WHERE l.comment_id = c.id),
+		EXISTS(SELECT 1 FROM review_comment_like l WHERE l.comment_id = c.id AND l.user_id = ?)
+		FROM review_comment c JOIN user u ON u.id = c.user_id WHERE c.review_id = ? ORDER BY c.posted_on`, viewerID, reviewID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*ReviewComment
+	for rows.Next() {
+		var c ReviewComment
+		if err := rows.Scan(&c.ID, &c.ReviewID, &c.UserID, &c.UserName, &c.Text, &c.PostedOn, &c.Likes, &c.LikedByMe); err != nil {
+			return nil, err
+		}
+		out = append(out, &c)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AddComment(ctx context.Context, userID, reviewID, text string) (string, error) {
+	id := db.NewID("com")
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO review_comment(id, review_id, user_id, text) VALUES (?,?,?,?)`, id, reviewID, userID, strings.TrimSpace(text))
+	return id, err
+}
+
+func (s *Store) DeleteComment(ctx context.Context, userID, id string) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM review_comment WHERE id = ? AND user_id = ?`, id, userID)
+	return err
+}
+
+func (s *Store) ToggleCommentLike(ctx context.Context, userID, id string) error {
+	res, err := s.DB.ExecContext(ctx, `DELETE FROM review_comment_like WHERE comment_id = ? AND user_id = ?`, id, userID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_, err = s.DB.ExecContext(ctx, `INSERT INTO review_comment_like(comment_id, user_id) VALUES (?,?)`, id, userID)
+	}
+	return err
+}
+
+// ActivityItem is a public review shown on the dashboard feed.
+type ActivityItem struct {
+	Review   *Review
+	Metadata *Metadata
+}
+
+// RecentReviews returns the newest reviews on works visible to viewer.
+func (s *Store) RecentReviews(ctx context.Context, viewerID string, limit, offset int) ([]ActivityItem, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id
+		WHERE r.entity_lot = 'metadata' AND (r.user_id = ? OR r.visibility = 'public')
+		ORDER BY r.posted_on DESC LIMIT ? OFFSET ?`, viewerID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	var revs []*Review
+	for rows.Next() {
+		r, err := scanReview(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		revs = append(revs, r)
+	}
+	rows.Close()
+	ids := make([]string, len(revs))
+	for i, r := range revs {
+		ids[i] = r.EntityID
+	}
+	ms, err := s.MetadataMany(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*Metadata{}
+	for _, m := range ms {
+		byID[m.ID] = m
+	}
+	out := make([]ActivityItem, 0, len(revs))
+	for _, r := range revs {
+		if m := byID[r.EntityID]; m != nil {
+			out = append(out, ActivityItem{Review: r, Metadata: m})
+		}
+	}
+	return out, nil
+}
+
+// AverageRating returns the mean public rating of an entity (0..100) and count.
+func (s *Store) AverageRating(ctx context.Context, viewerID, entityLot, entityID string) (float64, int) {
+	var avg *float64
+	var n int
+	s.DB.QueryRowContext(ctx, `SELECT avg(rating), count(rating) FROM review WHERE entity_lot = ? AND entity_id = ?
+		AND rating IS NOT NULL AND (user_id = ? OR visibility = 'public')`, entityLot, entityID, viewerID).Scan(&avg, &n)
+	if avg == nil {
+		return 0, 0
+	}
+	return *avg, n
+}
+
+// RatingDiff is a work rated by two users.
+type RatingDiff struct {
+	Metadata *Metadata
+	A, B     float64
+	Diff     float64
+}
+
+// RatingDifferences returns works both users rated publicly, biggest disagreement first.
+func (s *Store) RatingDifferences(ctx context.Context, userA, userB string, limit int) ([]RatingDiff, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT a.entity_id, a.rating, b.rating, abs(a.rating - b.rating) d
+		FROM review a JOIN review b ON a.entity_lot = b.entity_lot AND a.entity_id = b.entity_id
+		WHERE a.entity_lot = 'metadata' AND a.user_id = ? AND b.user_id = ? AND a.rating IS NOT NULL AND b.rating IS NOT NULL
+		AND (a.visibility = 'public' OR a.user_id = ?) AND b.visibility = 'public'
+		ORDER BY d DESC LIMIT ?`, userA, userB, userA, limit)
+	if err != nil {
+		return nil, err
+	}
+	var out []RatingDiff
+	var ids []string
+	for rows.Next() {
+		var id string
+		var d RatingDiff
+		rows.Scan(&id, &d.A, &d.B, &d.Diff)
+		ids = append(ids, id)
+		out = append(out, d)
+	}
+	rows.Close()
+	ms, err := s.MetadataMany(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*Metadata{}
+	for _, m := range ms {
+		byID[m.ID] = m
+	}
+	res := out[:0]
+	for i := range out {
+		if m := byID[ids[i]]; m != nil {
+			out[i].Metadata = m
+			res = append(res, out[i])
+		}
+	}
+	return res, nil
+}

@@ -1,0 +1,16 @@
+{{define "title"}}{{.Data.G.Title}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$g := .Data.G}}{{$next := printf "/group/%s" $g.ID}}
+<div class="row between mb">
+  <div><h1 style="margin:0">{{$g.Title}}</h1><div class="row"><span class="badge">{{lotName .Lang $g.Lot}}</span><span class="badge gray">{{sourceName .Lang $g.Source}}</span></div></div>
+  <div class="row"><button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
+  {{with $g.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
+</div>
+{{with $g.Description}}<p class="desc">{{.}}</p>{{end}}
+<div class="posters">{{range .Data.Items}}{{template "poster" (dict "M" . "Lang" $p.Lang)}}{{end}}</div>
+<h2 class="mt">{{t .Lang "tab.reviews"}}</h2>
+{{$mine := ""}}{{range .Data.Reviews}}{{if eq .UserID $p.User.ID}}{{$mine = .}}{{end}}{{end}}
+<div class="card mb">{{template "review_form" (dict "P" $p "Lot" "metadata_group" "ID" $g.ID "Mine" $mine "Next" $next)}}</div>
+{{range .Data.Reviews}}{{template "review" (dict "R" . "P" $p "Next" $next)}}{{end}}
+{{template "collection_dialog" (dict "P" $p "Lot" "metadata_group" "ID" $g.ID "Collections" .Data.Collections "Next" $next)}}
+{{end}}

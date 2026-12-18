@@ -1,0 +1,340 @@
+package web
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"math"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/i18n"
+	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/store"
+)
+
+// page is the data every template gets.
+type page struct {
+	Lang    string
+	User    *store.User
+	Users   []*store.User
+	Lots    []media.Lot
+	Flash   string
+	Path    string
+	Version string
+	Cfg     any
+	Data    map[string]any
+}
+
+func (s *Server) funcs() template.FuncMap {
+	return template.FuncMap{
+		"t":           func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
+		"lotName":     func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
+		"sourceName":  func(lang string, s media.Source) string { return i18n.T(lang, "source."+string(s)) },
+		"stateName":   func(lang string, s any) string { return i18n.T(lang, "state."+fmt.Sprint(s)) },
+		"lotIcon":     lotIcon,
+		"icon":        icon,
+		"rating":      formatRating,
+		"ratingInput": ratingInputValue,
+		"stars":       stars,
+		"date":        formatDate,
+		"datetime":    formatDateTime,
+		"ago":         ago,
+		"pct":         func(f float64) string { return fmt.Sprintf("%.0f%%", f) },
+		"query":       url.QueryEscape,
+		"join":        strings.Join,
+		"add":         func(a, b int) int { return a + b },
+		"sub":         func(a, b int) int { return a - b },
+		"mul":         func(a, b int) int { return a * b },
+		"seq": func(a, b int) []int {
+			var out []int
+			for i := a; i <= b; i++ {
+				out = append(out, i)
+			}
+			return out
+		},
+		"dict": func(kv ...any) map[string]any {
+			m := map[string]any{}
+			for i := 0; i+1 < len(kv); i += 2 {
+				m[fmt.Sprint(kv[i])] = kv[i+1]
+			}
+			return m
+		},
+		"deref": func(f *float64) float64 {
+			if f == nil {
+				return 0
+			}
+			return *f
+		},
+		"nl2br": func(s string) template.HTML {
+			return template.HTML(strings.ReplaceAll(template.HTMLEscapeString(s), "\n", "<br>"))
+		},
+		"inList": func(v string, list []string) bool {
+			for _, x := range list {
+				if x == v {
+					return true
+				}
+			}
+			return false
+		},
+		"lotEnabled": func(u *store.User, l media.Lot) bool { return u == nil || u.Preferences.LotEnabled(l) },
+		"minutes":    formatMinutes,
+		"list":       func(v ...string) []string { return v },
+		"first":      first,
+		"reviewRating": func(r any) *float64 {
+			if rv, ok := r.(*store.Review); ok && rv != nil {
+				return rv.Rating
+			}
+			return nil
+		},
+		"initial": func(s string) string {
+			for _, r := range s {
+				return string(r)
+			}
+			return "?"
+		},
+		"seenExtra": func(x *store.Seen) store.SeenExtra {
+			if x == nil {
+				return store.SeenExtra{}
+			}
+			return x.Extra
+		},
+		"queryWithout": func(q url.Values, key string) string {
+			c := url.Values{}
+			for k, v := range q {
+				if k != key {
+					c[k] = v
+				}
+			}
+			return c.Encode()
+		},
+	}
+}
+
+func (s *Server) loadTemplates() {
+	s.once.Do(func() {
+		s.pages = map[string]*template.Template{}
+		layout := template.Must(template.New("").Funcs(s.funcs()).ParseFS(templateFS, "templates/_*.html"))
+		entries, _ := fs.Glob(templateFS, "templates/*.html")
+		for _, e := range entries {
+			name := strings.TrimSuffix(strings.TrimPrefix(e, "templates/"), ".html")
+			if strings.HasPrefix(name, "_") {
+				continue
+			}
+			t := template.Must(template.Must(layout.Clone()).ParseFS(templateFS, e))
+			s.pages[name] = t
+		}
+	})
+}
+
+func (s *Server) newPage(w http.ResponseWriter, r *http.Request, data map[string]any) page {
+	p := page{Lang: s.lang(r), User: UserFrom(r.Context()), Path: r.URL.Path, Version: s.Version, Data: data,
+		Lots: s.Registry.EnabledLots(), Flash: takeFlash(w, r)}
+	if p.User != nil {
+		p.Users, _ = s.Store.Users(r.Context())
+	}
+	return p
+}
+
+func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, data map[string]any) {
+	t, ok := s.pages[name]
+	if !ok {
+		http.Error(w, "template "+name+" missing", http.StatusInternalServerError)
+		return
+	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "page", s.newPage(w, r, data)); err != nil {
+		s.Log.Error("render", "template", name, "err", err)
+		http.Error(w, "render error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	buf.WriteTo(w)
+}
+
+// formatRating shows a 0..100 rating on the user's scale.
+func formatRating(scale store.ReviewScale, v any) string {
+	var f float64
+	switch x := v.(type) {
+	case *float64:
+		if x == nil {
+			return ""
+		}
+		f = *x
+	case float64:
+		f = x
+	default:
+		return ""
+	}
+	switch scale {
+	case store.OutOfTen:
+		return trimFloat(math.Round(f/10*10)/10) + "/10"
+	case store.OutOfHundred:
+		return fmt.Sprintf("%.0f%%", f)
+	case store.ThreePointSmiley:
+		switch {
+		case f >= 66.6:
+			return "😀"
+		case f >= 33.3:
+			return "😐"
+		default:
+			return "😞"
+		}
+	default:
+		return trimFloat(math.Round(f/20*2)/2) + "/5"
+	}
+}
+
+// ratingInputValue converts 0..100 to the value shown in the rating input.
+func ratingInputValue(scale store.ReviewScale, v *float64) string {
+	if v == nil {
+		return ""
+	}
+	switch scale {
+	case store.OutOfTen:
+		return trimFloat(math.Round(*v) / 10)
+	case store.OutOfHundred:
+		return trimFloat(math.Round(*v))
+	case store.ThreePointSmiley:
+		switch {
+		case *v >= 66.6:
+			return "3"
+		case *v >= 33.3:
+			return "2"
+		default:
+			return "1"
+		}
+	default:
+		return trimFloat(math.Round(*v/20*2) / 2)
+	}
+}
+
+// RatingFromInput converts the scale value to 0..100.
+func RatingFromInput(scale store.ReviewScale, s string) *float64 {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	f := atof(s)
+	var v float64
+	switch scale {
+	case store.OutOfTen:
+		v = f * 10
+	case store.OutOfHundred:
+		v = f
+	case store.ThreePointSmiley:
+		v = map[float64]float64{1: 20, 2: 50, 3: 100}[math.Round(f)]
+	default:
+		v = f * 20
+	}
+	v = math.Max(0, math.Min(100, v))
+	return &v
+}
+
+func trimFloat(f float64) string {
+	s := fmt.Sprintf("%.1f", f)
+	return strings.TrimSuffix(s, ".0")
+}
+
+// stars returns 5 entries: "full", "half" or "empty".
+func stars(v any) []string {
+	var f float64
+	switch x := v.(type) {
+	case *float64:
+		if x == nil {
+			return nil
+		}
+		f = *x
+	case float64:
+		f = x
+	}
+	n := math.Round(f/20*2) / 2
+	out := make([]string, 5)
+	for i := range out {
+		switch {
+		case n >= float64(i+1):
+			out[i] = "full"
+		case n >= float64(i)+0.5:
+			out[i] = "half"
+		default:
+			out[i] = "empty"
+		}
+	}
+	return out
+}
+
+func formatDate(s string) string {
+	if s == "" {
+		return ""
+	}
+	t := db.ParseTime(s)
+	if t.IsZero() {
+		return s
+	}
+	return t.Local().Format("2006-01-02")
+}
+
+func formatDateTime(s string) string {
+	t := db.ParseTime(s)
+	if t.IsZero() {
+		return s
+	}
+	return t.Local().Format("2006-01-02 15:04")
+}
+
+func ago(lang, s string) string {
+	t := db.ParseTime(s)
+	if t.IsZero() {
+		return ""
+	}
+	d := time.Since(t)
+	switch {
+	case d < time.Minute:
+		return i18n.T(lang, "time.just_now")
+	case d < time.Hour:
+		return i18n.T(lang, "time.minutes_ago", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return i18n.T(lang, "time.hours_ago", int(d.Hours()))
+	case d < 30*24*time.Hour:
+		return i18n.T(lang, "time.days_ago", int(d.Hours()/24))
+	}
+	return t.Local().Format("2006-01-02")
+}
+
+func formatMinutes(lang string, m int) string {
+	if m <= 0 {
+		return ""
+	}
+	if m < 60 {
+		return i18n.T(lang, "time.minutes", m)
+	}
+	return i18n.T(lang, "time.hours_minutes", m/60, m%60)
+}
+
+func lotIcon(l media.Lot) string {
+	return map[media.Lot]string{
+		media.Anime: "device-tv", media.Manga: "book-2", media.VideoGame: "device-gamepad-2", media.Movie: "movie",
+		media.Show: "device-tv", media.Book: "book", media.AudioBook: "headphones", media.Podcast: "microphone",
+		media.Music: "music", media.ComicBook: "books", media.VisualNovel: "books",
+	}[l]
+}
+
+//go:embed icons/*.svg
+var iconFS embed.FS
+
+var icons = func() map[string]template.HTML {
+	m := map[string]template.HTML{}
+	files, _ := fs.Glob(iconFS, "icons/*.svg")
+	for _, f := range files {
+		b, _ := iconFS.ReadFile(f)
+		m[strings.TrimSuffix(strings.TrimPrefix(f, "icons/"), ".svg")] = template.HTML(strings.TrimSpace(string(b)))
+	}
+	return m
+}()
+
+func icon(name string) template.HTML { return icons[name] }

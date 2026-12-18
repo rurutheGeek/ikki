@@ -1,0 +1,46 @@
+{{define "page"}}<!doctype html>
+<html lang="{{.Lang}}" data-theme="{{if .User}}{{or .User.Preferences.ColorScheme "auto"}}{{else}}auto{{end}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{block "title" .}}ikki{{end}}</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#228be6">
+<link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+<script src="/static/app.js?v={{.Version}}" defer></script>
+</head>
+<body>
+{{if .User}}
+<div class="shell">
+  <nav class="nav">
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="">ikki</a>
+    <a class="link {{if eq .Path "/"}}active{{end}}" href="/">{{icon "home"}} {{t .Lang "nav.dashboard"}}</a>
+    <a class="link {{if eq .Path "/activity"}}active{{end}}" href="/activity">{{icon "message"}} {{t .Lang "nav.activity"}}</a>
+    <div class="section">{{t .Lang "nav.media"}}</div>
+    {{$p := .}}{{range .Lots}}{{if lotEnabled $p.User .}}
+    <a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
+    {{end}}{{end}}
+    <div class="section">{{t .Lang "nav.library"}}</div>
+    <a class="link {{if eq .Path "/collections"}}active{{end}}" href="/collections">{{icon "stack-2"}} {{t .Lang "nav.collections"}}</a>
+    <a class="link {{if eq .Path "/genres"}}active{{end}}" href="/genres">{{icon "category"}} {{t .Lang "nav.genres"}}</a>
+    <a class="link {{if eq .Path "/calendar"}}active{{end}}" href="/calendar">{{icon "calendar"}} {{t .Lang "nav.calendar"}}</a>
+    <a class="link {{if eq .Path "/statistics"}}active{{end}}" href="/statistics">{{icon "chart-bar"}} {{t .Lang "nav.statistics"}}</a>
+    <a class="link {{if eq .Path "/compare"}}active{{end}}" href="/compare">{{icon "arrows-diff"}} {{t .Lang "nav.compare"}}</a>
+    <div class="spacer"></div>
+    <a class="link {{if eq .Path "/settings"}}active{{end}}" href="/settings">{{icon "settings"}} {{t .Lang "nav.settings"}}</a>
+    <form method="post" action="/auth/logout"><button class="link" type="submit">{{icon "logout"}} {{t .Lang "nav.logout"}} <span class="dim small">({{.User.Name}})</span></button></form>
+  </nav>
+  <div class="main">
+    <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "list-check"}}</button><a class="brand" href="/">ikki</a></div>
+    <div class="container">
+      {{if .Flash}}<div class="flash">{{t .Lang .Flash}}</div>{{end}}
+      {{block "content" .}}{{end}}
+    </div>
+  </div>
+</div>
+{{else}}
+{{block "content" .}}{{end}}
+{{end}}
+</body>
+</html>{{end}}
