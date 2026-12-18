@@ -36,6 +36,7 @@ type Providers struct {
 	IGDBClientSecret    string // IKKI_IGDB_CLIENT_SECRET
 	GiantBombAPIKey     string // IKKI_GIANT_BOMB_API_KEY
 	TMDBAccessToken     string // IKKI_TMDB_ACCESS_TOKEN
+	TraktClientID       string // IKKI_TRAKT_CLIENT_ID (Trakt import)
 	TMDBLocale          string // IKKI_TMDB_LOCALE
 	TVDBAPIKey          string // IKKI_TVDB_API_KEY
 	GoogleBooksAPIKey   string // IKKI_GOOGLE_BOOKS_API_KEY
@@ -70,6 +71,7 @@ func Load() Config {
 	p.IGDBClientSecret = env("IKKI_IGDB_CLIENT_SECRET", "")
 	p.GiantBombAPIKey = env("IKKI_GIANT_BOMB_API_KEY", "")
 	p.TMDBAccessToken = env("IKKI_TMDB_ACCESS_TOKEN", "")
+	p.TraktClientID = env("IKKI_TRAKT_CLIENT_ID", "")
 	p.TMDBLocale = env("IKKI_TMDB_LOCALE", "en-US")
 	p.TVDBAPIKey = env("IKKI_TVDB_API_KEY", "")
 	p.GoogleBooksAPIKey = env("IKKI_GOOGLE_BOOKS_API_KEY", "")

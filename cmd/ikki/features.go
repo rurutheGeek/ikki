@@ -14,7 +14,7 @@ import (
 func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Imports = &transfer.Jobs{Store: srv.Store, Log: srv.Log, FillDetails: srv.FillDetails}
 	srv.Imports.Register(transfer.GenericJSON{})
-	srv.Imports.Register(allImporters()...)
+	srv.Imports.Register(allImporters(srv.Cfg.Providers)...)
 
 	srv.Notifier = &notify.Service{Store: srv.Store, Log: srv.Log, BaseURL: srv.Cfg.BaseURL, Refresh: srv.RefreshForMonitor}
 	srv.Notify = srv.Notifier.Event

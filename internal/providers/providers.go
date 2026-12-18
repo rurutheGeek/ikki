@@ -13,11 +13,15 @@ import (
 	"github.com/rurutheGeek/ikki/internal/providers/itunes"
 	"github.com/rurutheGeek/ikki/internal/providers/listennotes"
 	"github.com/rurutheGeek/ikki/internal/providers/mangaupdates"
+	"github.com/rurutheGeek/ikki/internal/providers/metron"
+	"github.com/rurutheGeek/ikki/internal/providers/musicbrainz"
 	"github.com/rurutheGeek/ikki/internal/providers/myanimelist"
 	"github.com/rurutheGeek/ikki/internal/providers/openlibrary"
+	"github.com/rurutheGeek/ikki/internal/providers/spotify"
 	"github.com/rurutheGeek/ikki/internal/providers/tmdb"
 	"github.com/rurutheGeek/ikki/internal/providers/tvdb"
 	"github.com/rurutheGeek/ikki/internal/providers/vndb"
+	"github.com/rurutheGeek/ikki/internal/providers/youtubemusic"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
@@ -33,7 +37,13 @@ func New(cfg config.Config, st *store.Store) *media.Registry {
 	if p.IGDBClientID != "" && p.IGDBClientSecret != "" {
 		ps = append(ps, igdb.New(p.IGDBClientID, p.IGDBClientSecret))
 	}
-	ps = append(ps, audible.New(p.AudibleLocale), itunes.New(p.ITunesLocale))
+	ps = append(ps, audible.New(p.AudibleLocale), itunes.New(p.ITunesLocale), musicbrainz.New(), youtubemusic.New())
+	if p.SpotifyClientID != "" && p.SpotifyClientSecret != "" {
+		ps = append(ps, spotify.New(p.SpotifyClientID, p.SpotifyClientSecret))
+	}
+	if p.MetronUsername != "" && p.MetronPassword != "" {
+		ps = append(ps, metron.New(p.MetronUsername, p.MetronPassword))
+	}
 	if p.ListenNotesAPIKey != "" {
 		ps = append(ps, listennotes.New(p.ListenNotesAPIKey))
 	}
