@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -37,12 +38,20 @@ var hashSlots = make(chan struct{}, 2)
 
 func argon(pw, salt []byte, t, m uint32, p uint8, n uint32) []byte {
 	hashSlots <- struct{}{}
-	defer func() { <-hashSlots }()
-	return argon2.IDKey(pw, salt, t, m, p, n)
+	key := argon2.IDKey(pw, salt, t, m, p, n)
+	<-hashSlots
+	if len(hashSlots) == 0 {
+		// hand the 19MiB back to the system now: logins are rare, and the
+		// runtime would otherwise keep it for a long time
+		debug.FreeOSMemory()
+	}
+	return key
 }
 
-// dummyHash is checked when a user does not exist, so both cases take as long.
-var dummyHash = HashPassword("ikki-no-such-user")
+// dummyHash is checked when a user does not exist, so both cases take as
+// long. It is written out (made once by HashPassword) so that starting the
+// server does not spend 19MiB computing it.
+const dummyHash = "$argon2id$v=19$m=19456,t=2,p=1$FN9W2zSg4qKSD117r8EAzA$uyXRDwonKOk3AIQeFlQTvpEAHelzx1qLeCgYx1N8Mag"
 
 // CheckDummy spends the same time as a real password check.
 func CheckDummy(pw string) { CheckPassword(dummyHash, pw) }
