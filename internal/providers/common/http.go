@@ -11,7 +11,9 @@ import (
 	"net/http"
 	neturl "net/url"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rurutheGeek/ikki/internal/media"
 )
@@ -19,8 +21,9 @@ import (
 // Do sends a request and decodes a JSON response into out.
 // StatusError is returned for responses with status 300 or above (except 404).
 type StatusError struct {
-	Code int
-	Msg  string
+	Code       int
+	Msg        string
+	RetryAfter time.Duration // from the Retry-After header, 0 when absent
 }
 
 func (e *StatusError) Error() string { return e.Msg }
@@ -29,6 +32,15 @@ func (e *StatusError) Error() string { return e.Msg }
 func IsStatus(err error, code int) bool {
 	var se *StatusError
 	return errors.As(err, &se) && se.Code == code
+}
+
+// retryAfter reads a Retry-After header given in seconds.
+func retryAfter(h string) time.Duration {
+	n, err := strconv.Atoi(strings.TrimSpace(h))
+	if err != nil || n < 0 {
+		return 0
+	}
+	return time.Duration(n) * time.Second
 }
 
 func Do(ctx context.Context, method, url string, headers map[string]string, body any, out any) error {
@@ -76,7 +88,7 @@ func Do(ctx context.Context, method, url string, headers map[string]string, body
 	}
 	if resp.StatusCode >= 300 {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 200)) // short: it may end up in logs users see
-		return &StatusError{Code: resp.StatusCode, Msg: fmt.Sprintf("%s %s: %s: %s", method, Redact(url), resp.Status, strings.TrimSpace(string(msg)))}
+		return &StatusError{Code: resp.StatusCode, RetryAfter: retryAfter(resp.Header.Get("Retry-After")), Msg: fmt.Sprintf("%s %s: %s: %s", method, Redact(url), resp.Status, strings.TrimSpace(string(msg)))}
 	}
 	if out == nil {
 		return nil

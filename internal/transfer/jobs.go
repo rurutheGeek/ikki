@@ -3,14 +3,17 @@ package transfer
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/providers/common"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
@@ -39,7 +42,8 @@ type Jobs struct {
 	Log        *slog.Logger
 	Converters map[string]Converter
 	// FillDetails fetches full details for imported partial works. Optional.
-	FillDetails func(ctx context.Context, metadataID string)
+	FillDetails func(ctx context.Context, metadataID string) error
+	sleep       func(time.Duration) // tests replace the waiting
 	mu          sync.Mutex
 	running     map[string]bool
 }
@@ -137,27 +141,107 @@ func (j *Jobs) run(ctx context.Context, c Converter, userID string, opts map[str
 	if err != nil || j.FillDetails == nil {
 		return res, err
 	}
-	// Fetch full details slowly so providers are not flooded.
-	rows, err := j.Store.DB.QueryContext(ctx, `SELECT m.id FROM metadata m JOIN user_to_entity ue ON ue.entity_id = m.id AND ue.entity_lot = 'metadata'
-		WHERE ue.user_id = ? AND m.is_partial = 1`, userID)
+	ids, err := j.partial(ctx, userID)
 	if err != nil {
 		return res, nil
 	}
+	j.fill(ctx, ids)
+	return res, nil
+}
+
+// partial lists the works in libraries that have no full details yet, for one
+// user or, with an empty userID, for everyone.
+func (j *Jobs) partial(ctx context.Context, userID string) ([]string, error) {
+	rows, err := j.Store.DB.QueryContext(ctx, `SELECT DISTINCT m.id FROM metadata m JOIN user_to_entity ue ON ue.entity_id = m.id AND ue.entity_lot = 'metadata'
+		WHERE (? = '' OR ue.user_id = ?) AND m.is_partial = 1`, userID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
 	var ids []string
 	for rows.Next() {
 		var id string
-		rows.Scan(&id)
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
 		ids = append(ids, id)
 	}
-	rows.Close()
+	return ids, rows.Err()
+}
+
+const (
+	fillPause    = 700 * time.Millisecond // between two works
+	fillAttempts = 5                      // per work, when the provider is busy
+	fillWait     = time.Minute            // when a busy provider does not say how long
+	fillMaxWait  = 5 * time.Minute
+)
+
+// fill fetches full details slowly so providers are not flooded. When a
+// provider answers that there were too many requests (or that it is down), the
+// same work is tried again after the time it asked for.
+func (j *Jobs) fill(ctx context.Context, ids []string) {
+	failed := 0
 	for _, id := range ids {
-		if ctx.Err() != nil {
-			break
+		var err error
+		for attempt := 1; ; attempt++ {
+			err = j.FillDetails(ctx, id)
+			wait, busy := busyFor(err)
+			if !busy || attempt == fillAttempts || !j.pause(ctx, wait) {
+				break
+			}
 		}
-		j.FillDetails(ctx, id)
-		time.Sleep(700 * time.Millisecond)
+		if err != nil {
+			failed++
+			j.Log.Warn("details not fetched", "id", id, "err", err)
+		}
+		if !j.pause(ctx, fillPause) {
+			return
+		}
 	}
-	return res, nil
+	if len(ids) > 0 {
+		j.Log.Info("details fetched", "works", len(ids)-failed, "failed", failed)
+	}
+}
+
+// busyFor tells whether err means "try again later", and how much later.
+func busyFor(err error) (time.Duration, bool) {
+	var se *common.StatusError
+	if !errors.As(err, &se) || (se.Code != http.StatusTooManyRequests && se.Code < 500) {
+		return 0, false
+	}
+	if se.RetryAfter <= 0 {
+		return fillWait, true
+	}
+	return min(se.RetryAfter+time.Second, fillMaxWait), true
+}
+
+// pause waits, and reports false when ctx ended first.
+func (j *Jobs) pause(ctx context.Context, d time.Duration) bool {
+	if j.sleep != nil {
+		j.sleep(d)
+		return ctx.Err() == nil
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-t.C:
+		return true
+	}
+}
+
+// Resume fetches the details that an earlier import left out, for example
+// because the server was restarted. It starts a goroutine only when there are some.
+func (j *Jobs) Resume(ctx context.Context) {
+	if j.FillDetails == nil {
+		return
+	}
+	ids, err := j.partial(ctx, "")
+	if err != nil || len(ids) == 0 {
+		return
+	}
+	go j.fill(ctx, ids)
 }
 
 func (j *Jobs) done(userID string) {

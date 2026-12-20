@@ -345,12 +345,13 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 var errBadRequest = errors.New("bad request")
 
 // FillDetails loads full details for a stored work (used after imports).
-func (s *Server) FillDetails(ctx context.Context, metadataID string) {
+func (s *Server) FillDetails(ctx context.Context, metadataID string) error {
 	m, err := s.Store.Metadata(ctx, metadataID)
 	if err != nil {
-		return
+		return err
 	}
-	s.ensureDetails(ctx, m, false)
+	_, err = s.ensureDetails(ctx, m, false)
+	return err
 }
 
 // RefreshForMonitor re-fetches a work and reports changes for notifications.
