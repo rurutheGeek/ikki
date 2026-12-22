@@ -24,7 +24,7 @@
     {{range $d.Collections}}{{if or (eq .ID $d.Filter.Collection) (and .Count (ne .System "completed") (ne .System "in_progress"))}}<option value="{{.ID}}" {{if eq .ID $d.Filter.Collection}}selected{{end}}>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</option>{{end}}{{end}}
   </select>
   <select name="sort" style="width:auto">
-    {{range (list "last_updated" "title" "release_date" "rating" "times_seen" "last_seen" "time_spent")}}<option value="{{.}}" {{if eq . $d.Filter.Sort}}selected{{end}}>{{t $p.Lang (printf "sort.%s" .)}}</option>{{end}}
+    {{range (list "last_updated" "title" "release_date" "rating" "times_seen" "last_seen" "time_spent")}}<option value="{{.}}" {{if eq . $d.Filter.Sort}}selected{{end}}>{{if eq . "time_spent"}}{{t $p.Lang (printf "sort.time_spent.%s" $d.Lot)}}{{else}}{{t $p.Lang (printf "sort.%s" .)}}{{end}}</option>{{end}}
   </select>
   <select name="order" style="width:auto">
     <option value="desc">{{t .Lang "sort.desc"}}</option>
