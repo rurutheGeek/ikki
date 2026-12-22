@@ -284,8 +284,12 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 
 func (s *Server) manifest(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/manifest+json")
-	fmt.Fprint(w, `{"name":"ikki","short_name":"ikki","start_url":"/","display":"standalone","background_color":"#1a1b1e","theme_color":"#1a1b1e",
-"icons":[{"src":"/static/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}`)
+	v := url.QueryEscape(s.Version) // icons are cached for a day; a new version shows at once
+	fmt.Fprintf(w, `{"name":"ikki","short_name":"ikki","start_url":"/","display":"standalone","background_color":"#1a1b1e","theme_color":"#1a1b1e",
+"icons":[{"src":"/static/icon.svg?v=%[1]s","sizes":"any","type":"image/svg+xml"},
+{"src":"/static/icon-192.png?v=%[1]s","sizes":"192x192","type":"image/png"},
+{"src":"/static/icon-512.png?v=%[1]s","sizes":"512x512","type":"image/png"},
+{"src":"/static/icon-maskable-512.png?v=%[1]s","sizes":"512x512","type":"image/png","purpose":"maskable"}]}`, v)
 }
 
 func (s *Server) serviceWorker(w http.ResponseWriter, r *http.Request) {

@@ -2,7 +2,7 @@
 {{define "content"}}
 {{$p := .}}{{$scale := .Data.Owner.Preferences.ReviewScale}}
 <div class="container">
-<div class="row mb"><img src="/static/icon.svg" alt="" style="width:32px"><h1 style="margin:0">{{.Data.Owner.Name}}</h1></div>
+<div class="row mb"><img src="/static/icon.svg?v={{.Version}}" alt="" style="width:32px"><h1 style="margin:0">{{.Data.Owner.Name}}</h1></div>
 {{if .Data.Summaries}}<div class="stats mb">{{range .Data.Summaries}}<div class="card stat"><div class="dim small">{{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div></div>{{end}}</div>{{end}}
 {{if .Data.InProgress}}<h2>{{t .Lang "dashboard.in_progress"}}</h2>
 <div class="hscroll mb">{{range .Data.InProgress}}{{if .Metadata}}<div class="poster"><div class="img">{{with .Metadata.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}<span class="bar"><span style="width:{{pct .Progress}}"></span></span></div><div class="title">{{.Metadata.Title}}</div></div>{{end}}{{end}}</div>{{end}}

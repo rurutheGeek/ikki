@@ -59,7 +59,7 @@
 **作品の情報の取得元**：AniList、MyAnimeList、MangaUpdates、IGDB、Giant Bomb、TMDB、TVDB、
 Open Library、Google Books、Hardcover、Audible、iTunes、Listen Notes、Spotify、
 MusicBrainz、YouTube Music、Metron、VNDB。手で作品を足すこともできます。
-キーが要る取得元は、キーを設定すると使えるようになります。
+キーが要る取得元は、**設定 → 取得元** の画面か環境変数でキーを設定すると使えるようになります。
 
 **ほかのサービスとのつながり**
 - 取り込み：Ryot、AniList、MyAnimeList、Trakt、IMDb、Goodreads、The StoryGraph、IGDB、Grouvee
@@ -68,6 +68,7 @@ MusicBrainz、YouTube Music、Metron、VNDB。手で作品を足すこともで�
 - 通知：Discord、ntfy、Gotify、Apprise、Pushbullet、Pushover、Pushsafer、Telegram、メール
 
 **アカウント**：名前とパスワード、または OpenID Connect（Authentik、Keycloak など）。
+パスワードでログインする場合は、パスキーと、認証アプリのコード（回復コードつき）も使えます。
 [JSON API](docs/api.md) 用の API トークン。
 
 **画面**：日本語と英語、ライトとダーク。アプリとして入れられる（PWA）。
@@ -122,7 +123,7 @@ go build -o ikki ./cmd/ikki
 
 ## 設定
 
-設定はすべて環境変数で行います。どの変数も、末尾に `_FILE` を付けるとファイルから読みます
+サーバーの設定は環境変数で行います。どの変数も、末尾に `_FILE` を付けるとファイルから読みます
 （Docker の secrets 用）。よく使うもの：
 
 | 変数 | 意味 |
@@ -193,7 +194,10 @@ Issue とプルリクエストを歓迎します。大きな変更は、先に I
 Ryot と同じ [GPL-3.0](LICENSE) です。
 
 - デザインと機能は、IgnisDa さんの [Ryot](https://github.com/IgnisDa/ryot) にならっています。
-- アイコンは [Tabler Icons](https://tabler.io/icons)（MIT）です。
+- 画面の中の記号は [Tabler Icons](https://tabler.io/icons)（MIT）です。
+- TMDB のロゴ（`internal/web/static/tmdb.svg`）は TMDB の商標で、GPL の対象ではありません。TMDB の
+  [利用規約](https://www.themoviedb.org/api-terms-of-use)に従って出典として表示します。This product uses TMDB and
+  the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 - 翻訳には、株式会社プログメイトの [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)（Apache-2.0）を使います。
   モデルは ikki に含まれず、管理者が翻訳をオンにしたときだけ取りにいきます。
 - 作品の情報と画像は、上に挙げた取得元のもので、権利はそれぞれの持ち主にあります。

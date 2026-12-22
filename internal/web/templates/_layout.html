@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>{{block "title" .}}ikki{{end}}</title>
-<link rel="icon" href="/static/icon.svg">
+<link rel="icon" href="/static/icon.svg?v={{.Version}}">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{.Version}}">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#228be6">
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
@@ -16,7 +17,7 @@
 {{if .User}}
 <div class="shell">
   <nav class="nav">
-    <a class="brand" href="/"><img src="/static/icon.svg" alt="">ikki</a>
+    <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</a>
     {{$p := .}}{{range menu .User "top"}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}
     {{with shownLots .User}}<div class="section">{{t $p.Lang "nav.media"}}</div>
     {{range .}}<a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
