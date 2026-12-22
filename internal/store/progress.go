@@ -189,11 +189,13 @@ func (s *Store) ForgetMetadata(ctx context.Context, userID, metadataID string) e
 	}
 	for _, q := range []string{
 		`DELETE FROM seen WHERE user_id = ? AND metadata_id = ?`,
+		`DELETE FROM memo WHERE user_id = ? AND metadata_id = ?`,
 		`DELETE FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ?`,
 		`DELETE FROM collection_entity WHERE collection_id IN (SELECT id FROM collection WHERE user_id = ?) AND entity_lot = 'metadata' AND entity_id = ?`,
 		`DELETE FROM metadata WHERE source = 'custom' AND created_by_user_id = ? AND id = ?
 			AND NOT EXISTS (SELECT 1 FROM user_to_entity WHERE entity_lot = 'metadata' AND entity_id = metadata.id)
 			AND NOT EXISTS (SELECT 1 FROM seen WHERE metadata_id = metadata.id)
+			AND NOT EXISTS (SELECT 1 FROM memo WHERE metadata_id = metadata.id)
 			AND NOT EXISTS (SELECT 1 FROM review WHERE entity_lot = 'metadata' AND entity_id = metadata.id)
 			AND NOT EXISTS (SELECT 1 FROM collection_entity WHERE entity_lot = 'metadata' AND entity_id = metadata.id)`,
 	} {

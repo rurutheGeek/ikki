@@ -24,6 +24,7 @@ type MetadataItem struct {
 	Reviews     []Rating           `json:"reviews"`
 	Collections []CollectionEntity `json:"collections"`
 	SeenHistory []Seen             `json:"seen_history"`
+	Memo        string             `json:"memo,omitempty"` // ikki only
 }
 
 type GroupItem struct {

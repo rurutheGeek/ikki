@@ -139,6 +139,14 @@ func (s *Server) addComment(ctx context.Context, u *store.User, rv *store.Review
 	return id, nil
 }
 
+// saveMemo stores u's private note about a work.
+func (s *Server) saveMemo(ctx context.Context, u *store.User, metadataID, text string) error {
+	if tooLong(strings.ReplaceAll(text, "\r\n", "\n"), maxMemoLen) {
+		return errTooLong
+	}
+	return s.Store.SaveMemo(ctx, u.ID, metadataID, text)
+}
+
 // addToCollection adds an entity to a collection u can edit, keeping only the
 // information fields the collection defines.
 func (s *Server) addToCollection(ctx context.Context, u *store.User, c *store.Collection, lot, id string, info map[string]string) error {

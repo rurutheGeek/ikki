@@ -142,3 +142,7 @@ curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 ```
 
 Titles are in the token owner's language: Japanese users get the official Japanese title as `title` and the source's title as `original_title`.
+
+| Method | Path | |
+|---|---|---|
+| PUT | `/items/{id}/memo` | `{"text": "..."}` replaces your private memo about a work (up to 5000 characters, `""` removes it). `GET /items/{id}` and `GET /media` include `memo`; nobody else can see it |

@@ -67,6 +67,7 @@ func (l *loginLimiter) Succeed(name string) {
 const (
 	maxNameLen        = 64
 	maxReviewLen      = 10000
+	maxMemoLen        = 5000
 	maxCommentLen     = 2000
 	maxCollectionName = 100
 	maxDescriptionLen = 4000

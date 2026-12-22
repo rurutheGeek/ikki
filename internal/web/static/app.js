@@ -37,6 +37,12 @@
     var m = e.target.parentNode.querySelector("input[name=minutes]");
     if (m) m.value = "";
   });
+  // the memo on a work's page also saves itself when the field is left
+  document.addEventListener("change", function (e) {
+    var f = e.target.closest("form.memo");
+    if (f) fetch(f.getAttribute("action").replace(/memo$/, "quick"),
+      { method: "POST", body: new URLSearchParams({ do: "memo", value: e.target.value }), keepalive: true });
+  });
   // add a field row in collection templates
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-add-field]");

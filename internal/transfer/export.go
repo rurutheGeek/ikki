@@ -92,7 +92,8 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 			if err != nil {
 				continue
 			}
-			item := MetadataItem{Lot: m.Lot, SourceID: m.SourceTitle, Identifier: m.Identifier, Source: m.Source, Reviews: ratings, Collections: colls}
+			item := MetadataItem{Lot: m.Lot, SourceID: m.SourceTitle, Identifier: m.Identifier, Source: m.Source, Reviews: ratings, Collections: colls,
+				Memo: st.Memo(ctx, userID, m.ID)}
 			hist, err := st.History(ctx, userID, m.ID)
 			if err != nil {
 				return err

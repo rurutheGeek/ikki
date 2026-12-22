@@ -133,6 +133,12 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 				res.Seen++
 			}
 		}
+		// a note written here wins over an imported one
+		if m.Memo != "" && st.Memo(ctx, userID, mid) == "" {
+			if err := st.SaveMemo(ctx, userID, mid, m.Memo); err != nil {
+				res.Failed = append(res.Failed, fmt.Sprintf("%s: %v", title, err))
+			}
+		}
 		res.Reviews += applyRatings(ctx, st, userID, "metadata", mid, m.Reviews)
 		applyCollections(ctx, st, userID, "metadata", mid, m.Collections, collectionID)
 	}

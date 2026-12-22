@@ -121,7 +121,7 @@ func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 	current := ratingInputValue(scale, marks.Rating)
 	data := map[string]any{"M": m, "Lang": lang, "Scale": scale, "State": marks.State, "Rating": marks.Rating,
 		"Choices": quickRatings(scale, current), "Current": current, "Lists": lists, "Message": message, "Undo": undo,
-		"Tags": marks.Lists, "Progress": marks.Progress}
+		"Tags": marks.Lists, "Progress": marks.Progress, "Memo": marks.Memo}
 	s.loadTemplates()
 	var buf bytes.Buffer
 	if err := s.pages["media_list"].ExecuteTemplate(&buf, "quick_menu", data); err != nil {
@@ -172,6 +172,8 @@ func (s *Server) quickSave(w http.ResponseWriter, r *http.Request, u *store.User
 		undo, err = s.quickState(ctx, u, m, media.SeenState(value))
 	case "list":
 		undo, err = s.quickListToggle(ctx, u, m, value)
+	case "memo":
+		undo, err = s.quickMemo(ctx, u, m, value)
 	default:
 		err = errEmpty
 	}
@@ -279,6 +281,17 @@ func (s *Server) quickState(ctx context.Context, u *store.User, m *store.Metadat
 		}
 		return nil
 	}, nil
+}
+
+func (s *Server) quickMemo(ctx context.Context, u *store.User, m *store.Metadata, text string) (func(context.Context) error, error) {
+	old := s.Store.Memo(ctx, u.ID, m.ID)
+	if err := s.saveMemo(ctx, u, m.ID, text); err != nil {
+		return nil, err
+	}
+	if s.Store.Memo(ctx, u.ID, m.ID) == old {
+		return nil, nil
+	}
+	return func(ctx context.Context) error { return s.Store.SaveMemo(ctx, u.ID, m.ID, old) }, nil
 }
 
 func (s *Server) quickListToggle(ctx context.Context, u *store.User, m *store.Metadata, id string) (func(context.Context) error, error) {

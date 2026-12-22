@@ -14,6 +14,7 @@ func (s *Store) CardMarks(ctx context.Context, userID, metadataID string) (UserM
 	}
 	s.DB.QueryRowContext(ctx, `SELECT rating FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ? AND rating IS NOT NULL
 		ORDER BY posted_on DESC LIMIT 1`, userID, metadataID).Scan(&it.Rating)
+	it.Memo = s.Memo(ctx, userID, metadataID)
 	items := []UserMediaItem{it}
 	err := s.addListTags(ctx, userID, []string{metadataID}, items)
 	return items[0], err
@@ -62,6 +63,7 @@ func (s *Store) ListEntry(ctx context.Context, collectionID, metadataID string) 
 func (s *Store) Untrack(ctx context.Context, userID, metadataID string) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM user_to_entity WHERE user_id = ?1 AND entity_lot = 'metadata' AND entity_id = ?2
 		AND NOT EXISTS (SELECT 1 FROM seen WHERE user_id = ?1 AND metadata_id = ?2)
+		AND NOT EXISTS (SELECT 1 FROM memo WHERE user_id = ?1 AND metadata_id = ?2)
 		AND NOT EXISTS (SELECT 1 FROM review WHERE user_id = ?1 AND entity_lot = 'metadata' AND entity_id = ?2)
 		AND NOT EXISTS (SELECT 1 FROM collection_entity e JOIN collection c ON c.id = e.collection_id
 			WHERE c.user_id = ?1 AND e.entity_lot = 'metadata' AND e.entity_id = ?2)`, userID, metadataID)

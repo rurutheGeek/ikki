@@ -77,6 +77,12 @@
       {{with $m.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{sourceName $p.Lang $m.Source}}">{{icon "external-link"}}</a>{{end}}
       {{if $d.InLibrary}}<form method="post" action="/item/{{$m.ID}}/delete"><button class="btn subtle" title="{{t .Lang "action.delete"}}" data-confirm="{{t .Lang "confirm.delete_item"}}">{{icon "trash"}}</button></form>{{end}}
     </div>
+    <form method="post" action="/item/{{$m.ID}}/memo" class="memo">
+      <input type="hidden" name="next" value="{{$next}}">
+      <label for="memo">{{t .Lang "memo.title"}}</label>
+      <textarea id="memo" name="memo" rows="3" maxlength="5000">{{$d.Memo}}</textarea>
+      <button class="btn sm outline">{{t .Lang "action.save"}}</button>
+    </form>
   </div>
 </div>
 

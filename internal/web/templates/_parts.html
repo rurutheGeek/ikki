@@ -12,7 +12,7 @@
 </div>
 {{end}}
 
-{{define "marks"}}{{/* what a card shows of the user's records: .Lang, .Badge, .Lists, .Progress, .Rating, .Scale */}}{{$lang := .Lang}}{{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}{{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}
+{{define "marks"}}{{/* what a card shows of the user's records: .Lang, .Badge, .Lists, .Progress, .Rating, .Scale, .Memo */}}{{$lang := .Lang}}{{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{if .Memo}}<span class="bl pill" title="{{.Memo}}">{{icon "note"}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}{{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}
 
 {{define "quick_button"}}<button type="button" class="quick-btn" data-quick aria-label="{{t . "quick.menu"}}">{{icon "dots"}}</button>{{end}}
 
@@ -25,12 +25,13 @@
     <button type="button" data-do="state" data-value="in_progress" aria-pressed="{{eq $state "in_progress"}}">{{t $lang (printf "action.start.%s" .M.Lot)}}</button>
     {{range (list "completed" "on_a_hold" "dropped")}}<button type="button" data-do="state" data-value="{{.}}" aria-pressed="{{eq $state .}}">{{stateName $lang .}}</button>{{end}}
   </div>
+  <textarea class="q-memo" name="memo" rows="3" maxlength="5000" placeholder="{{t $lang "memo.title"}}" aria-label="{{t $lang "memo.title"}}">{{.Memo}}</textarea>
   <div class="q-lists">
     {{range .Lists}}<button type="button" data-do="list" data-value="{{.ID}}" aria-pressed="{{.On}}"><span class="tick">{{if .On}}{{icon "check"}}{{end}}</span><span class="name">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span></button>{{end}}
   </div>
   <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{t $lang "action.mark_seen"}}</a>
 </div>
-<template data-marks>{{template "marks" (dict "Lang" $lang "Badge" (and .State (stateName $lang .State)) "Lists" .Tags "Rating" .Rating "Scale" .Scale "Progress" (and (eq .State "in_progress") .Progress))}}</template>
+<template data-marks>{{template "marks" (dict "Lang" $lang "Badge" (and .State (stateName $lang .State)) "Lists" .Tags "Rating" .Rating "Scale" .Scale "Progress" (and (eq .State "in_progress") .Progress) "Memo" .Memo)}}</template>
 <div data-result data-message="{{.Message}}" data-undo="{{.Undo}}"></div>
 {{end}}
 

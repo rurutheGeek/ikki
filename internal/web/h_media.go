@@ -41,6 +41,7 @@ func (s *Server) mediaList(w http.ResponseWriter, r *http.Request, u *store.User
 		s.serverError(w, r, err)
 		return
 	}
+	s.Store.AddMemos(r.Context(), u.ID, items)
 	cols, _ := s.Store.Collections(r.Context(), u.ID)
 	s.render(w, r, "media_list", map[string]any{"Lot": lot, "Items": items, "Total": total, "Page": pg,
 		"Pages": (total + pageSize - 1) / pageSize, "Filter": f, "Collections": cols, "Query": q})
@@ -208,7 +209,7 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	}
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
 		"Suggestions": sugg, "History": history, "Current": current, "Reviews": reviews, "Mine": mine,
-		"InCollections": inCols, "Collections": cols, "Avg": avg, "NRatings": nRatings,
+		"InCollections": inCols, "Collections": cols, "Memo": s.Store.Memo(ctx, u.ID, m.ID), "Avg": avg, "NRatings": nRatings,
 		"InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
 		"Translated": s.translatedDescription(ctx, r, m)})
 }
@@ -296,6 +297,24 @@ func minutesFromInput(hours, minutes string) int {
 		total += int(math.Round(n * 60))
 	}
 	return total
+}
+
+func (s *Server) memoSave(w http.ResponseWriter, r *http.Request, u *store.User) {
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
+		return
+	}
+	switch err := s.saveMemo(r.Context(), u, m.ID, r.FormValue("memo")); {
+	case errors.Is(err, errTooLong):
+		setFlash(w, "error.too_long")
+	case err != nil:
+		s.serverError(w, r, err)
+		return
+	default:
+		setFlash(w, "flash.saved")
+	}
+	back(w, r, "/item/"+m.ID)
 }
 
 func seenFromForm(r *http.Request) store.Seen {

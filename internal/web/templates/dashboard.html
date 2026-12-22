@@ -6,7 +6,7 @@
 {{if .Data.InProgress}}
 <h2 class="mt">{{t .Lang "dashboard.in_progress"}}</h2>
 <div class="hscroll">
-  {{range .Data.InProgress}}{{if .Metadata}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" .Progress "Badge" (stateName $p.Lang .State))}}{{end}}{{end}}
+  {{range .Data.InProgress}}{{if .Metadata}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" .Progress "Badge" (stateName $p.Lang .State) "Memo" .Memo)}}{{end}}{{end}}
 </div>
 {{end}}
 

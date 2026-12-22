@@ -93,6 +93,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("DELETE /api/v1/items/{id}", s.apiItemDelete)
 	h("POST /api/v1/items/{id}/refresh", s.apiRefresh)
 	h("GET /api/v1/media", s.apiMedia)
+	h("PUT /api/v1/items/{id}/memo", s.apiMemo)
 	// history
 	h("POST /api/v1/items/{id}/seen", s.apiSeen)
 	h("PATCH /api/v1/seen/{id}", s.apiSeenUpdate)
@@ -350,6 +351,9 @@ func apiUserMedia(xs []store.UserMediaItem) []map[string]any {
 	for _, it := range xs {
 		x := map[string]any{"item": toAPIItem(it.Metadata), "state": it.State, "progress": it.Progress,
 			"times_seen": it.TimesSeen, "rating": it.Rating, "last_seen": it.LastSeen}
+		if it.Memo != "" {
+			x["memo"] = it.Memo
+		}
 		if len(it.Lists) > 0 {
 			cs := []map[string]string{}
 			for _, c := range it.Lists {
@@ -365,6 +369,7 @@ func apiUserMedia(xs []store.UserMediaItem) []map[string]any {
 func (s *Server) apiDashboard(w http.ResponseWriter, r *http.Request, u *store.User) {
 	ctx := r.Context()
 	inProg, _ := s.Store.InProgress(ctx, u.ID, 50)
+	s.Store.AddMemos(ctx, u.ID, inProg)
 	upcoming, _ := s.Store.Upcoming(ctx, u.ID, 50)
 	sums, _ := s.Store.Summaries(ctx, u.ID)
 	up := []map[string]any{}
@@ -627,7 +632,7 @@ func (s *Server) apiItem(w http.ResponseWriter, r *http.Request, u *store.User) 
 	}
 	writeJSON(w, 200, map[string]any{"item": toAPIItem(m), "history": hist, "reviews": toAPIReviews(revs),
 		"genres": gs, "people": ps, "groups": grs, "suggestions": toAPIItems(sugg), "collections": cs,
-		"average_rating": average, "ratings": n, "translations": s.translations(ctx, m)})
+		"memo": s.Store.Memo(ctx, u.ID, m.ID), "average_rating": average, "ratings": n, "translations": s.translations(ctx, m)})
 }
 
 func (s *Server) apiMedia(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -644,6 +649,7 @@ func (s *Server) apiMedia(w http.ResponseWriter, r *http.Request, u *store.User)
 		apiFail(w, err, "media")
 		return
 	}
+	s.Store.AddMemos(r.Context(), u.ID, items)
 	writeJSON(w, 200, map[string]any{"total": total, "items": apiUserMedia(items)})
 }
 
@@ -721,6 +727,30 @@ func (s *Server) apiSeenDelete(w http.ResponseWriter, r *http.Request, u *store.
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// apiMemo replaces the caller's private note about a work ("" removes it).
+func (s *Server) apiMemo(w http.ResponseWriter, r *http.Request, u *store.User) {
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
+	if err != nil {
+		apiErr(w, 404, "not found")
+		return
+	}
+	var in struct {
+		Text *string `json:"text"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if in.Text == nil {
+		apiErr(w, 400, "text is required")
+		return
+	}
+	if err := s.saveMemo(r.Context(), u, m.ID, *in.Text); err != nil {
+		apiFail(w, err, "memo")
+		return
+	}
+	writeJSON(w, 200, map[string]string{"memo": s.Store.Memo(r.Context(), u.ID, m.ID)})
 }
 
 // ---- reviews and replies ----

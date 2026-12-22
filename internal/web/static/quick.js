@@ -16,6 +16,9 @@
   // after a long press cannot choose anything.
   var armed = true, swallow = false, press = null, pointer = "mouse";
   var undo = null, toastTimer = 0;
+  // requests go out one after another, so a memo being saved cannot be
+  // overtaken by the button pressed right after it
+  var queue = Promise.resolve(), pending = 0;
 
   function cardOf(el) {
     if (!el || !el.closest) return null;
@@ -42,6 +45,7 @@
     dlg.style.top = Math.max(8, Math.min(at.y, window.innerHeight - r.height - 8)) + "px";
   }
   function open(el, x, y, byTouch) {
+    flush();
     item = el.dataset.item;
     at = { x: x, y: y };
     armed = !byTouch;
@@ -54,29 +58,40 @@
     place();
     request(item, null);
   }
-  function request(target, form) {
-    var mine = ++seq;
-    busy = true;
-    content.classList.add("busy");
-    fetch("/item/" + encodeURIComponent(target) + "/quick", form ? { method: "POST", body: new URLSearchParams(form) } : {})
-      .then(function (r) {
-        if (r.redirected) { location.reload(); throw new Error("signed out"); }
-        if (!r.ok) throw new Error(r.status);
-        return r.text();
-      })
-      .then(function (html) { if (mine === seq) show(target, html, !!form); })
-      .catch(function () {
-        if (mine !== seq) return;
-        say(dlg.dataset.failed, null);
-        if (!dlg.open) showToast();
-      })
-      .finally(function () {
-        if (mine !== seq) return;
-        busy = false;
-        content.classList.remove("busy");
-      });
+  // a memo is saved without holding up the buttons, and survives leaving the page
+  function request(target, form, memo) {
+    var quiet = !!memo;
+    if (!quiet) { busy = true; pending++; content.classList.add("busy"); }
+    queue = queue.then(function () {
+      var options = form ? { method: "POST", body: new URLSearchParams(form), keepalive: quiet } : {};
+      return fetch("/item/" + encodeURIComponent(target) + "/quick", options)
+        .then(function (r) {
+          if (r.redirected) { location.reload(); throw new Error("signed out"); }
+          if (!r.ok) throw new Error(r.status);
+          return r.text();
+        })
+        .then(function (html) { show(target, html, !!form, quiet); })
+        .catch(function () {
+          if (memo) memo.failed();
+          if (target !== item && dlg.open) return;
+          say(dlg.dataset.failed, null);
+          if (!dlg.open) showToast();
+        })
+        .finally(function () {
+          if (quiet) return;
+          busy = --pending > 0;
+          if (!busy) content.classList.remove("busy");
+        });
+    });
   }
-  function show(target, html, saved) {
+  function flush() {
+    var t = content.querySelector("textarea");
+    if (!t || t.value === t.defaultValue) return;
+    var before = t.defaultValue;
+    t.defaultValue = t.value;
+    request(item, { do: "memo", value: t.value }, { failed: function () { t.defaultValue = before; } });
+  }
+  function show(target, html, saved, quiet) {
     var box = document.createElement("div");
     box.innerHTML = html;
     var marks = box.querySelector("template[data-marks]");
@@ -87,12 +102,21 @@
       });
     }
     var result = box.querySelector("[data-result]");
-    if (saved && result) say(result.dataset.message, result.dataset.undo, target);
-    if (target !== item) return;
+    if (saved && result && result.dataset.message && (target === item || !dlg.open)) say(result.dataset.message, result.dataset.undo, target);
+    if (target !== item) { if (!dlg.open && saved) showToast(); return; }
+    // a saved memo changes nothing in the menu, and redrawing it could swallow
+    // the press of a button that is just happening
+    if (quiet) { if (!dlg.open) showToast(); return; }
     var f = document.activeElement, again = f && content.contains(f) && f.dataset.do ?
       '[data-do="' + f.dataset.do + '"][data-value="' + f.dataset.value + '"]' : null;
     var body = box.querySelector(".q-body");
+    // never throw away what is being typed
+    var typed = content.querySelector("textarea"), typing = typed && typed === document.activeElement;
+    var keep = typed && typed.value !== typed.defaultValue;
     content.replaceChildren(body);
+    var fresh = content.querySelector("textarea");
+    if (keep) fresh.replaceWith(typed);
+    if (typing) { var t = keep ? typed : fresh; t.focus(); if (!keep) t.setSelectionRange(t.value.length, t.value.length); }
     if (again) { var b = content.querySelector(again); if (b) b.focus(); }
     if (dlg.open) place(); else if (saved) showToast();
   }
@@ -104,6 +128,8 @@
     e.preventDefault();
     act({ do: b.dataset.do, value: b.dataset.value });
   });
+  content.addEventListener("change", function (e) { if (e.target.name === "memo") flush(); });
+  window.addEventListener("pagehide", flush);
   content.addEventListener("submit", function (e) {
     e.preventDefault();
     act({ do: "rate", value: e.target.elements.value.value });
@@ -115,7 +141,7 @@
   });
   dlg.addEventListener("pointerdown", function () { armed = true; });
   dlg.addEventListener("click", function (e) { if (e.target === dlg && armed) dlg.close(); });
-  dlg.addEventListener("close", function () { if (undo) showToast(); });
+  dlg.addEventListener("close", function () { flush(); if (undo) showToast(); });
 
   function cancelPress() { if (press) { clearTimeout(press.timer); press = null; } }
   document.addEventListener("pointerdown", function (e) {
@@ -133,6 +159,7 @@
   document.addEventListener("pointerup", cancelPress);
   document.addEventListener("pointercancel", cancelPress);
   document.addEventListener("contextmenu", function (e) {
+    if (e.target.closest && e.target.closest("textarea, input")) return; // paste and the like
     if (dlg.open) {
       e.preventDefault();
       if (e.target !== dlg || !armed || pointer === "touch") return;

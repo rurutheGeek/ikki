@@ -130,6 +130,7 @@ th, td { padding: .5rem; border-bottom: 1px solid var(--border); text-align: lef
 .poster .tags .pill { display: block; max-width: 100%; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .poster .tags .state { background: var(--primary); }
 .poster .img .tr { position: absolute; bottom: .55rem; right: .35rem; }
+.poster .img .bl { position: absolute; bottom: .55rem; left: .35rem; }
 .poster .img .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.3); }
 .poster .img .bar span { display: block; height: 100%; background: var(--primary); }
 .poster .title { font-size: .88rem; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -190,7 +191,7 @@ dialog#quick { position: fixed; margin: 0; padding: 0; width: 17rem; max-width: 
 dialog#quick::backdrop { background: transparent; }
 .q-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem .25rem .9rem; }
 .q-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-content { min-height: 14rem; }
+.q-content { min-height: 20rem; }
 .q-content.busy { cursor: progress; }
 .q-body { display: flex; flex-direction: column; gap: .5rem; padding: 0 .9rem .25rem; }
 .q-body button { font: inherit; cursor: pointer; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -204,6 +205,11 @@ dialog#quick::backdrop { background: transparent; }
 .q-state { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
 .q-body .q-state button { padding: .35rem 0; font-size: .82rem; font-weight: 600; }
 .q-body .q-state button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.q-body .q-memo { min-height: 0; width: 100%; flex: none; resize: none; font-size: .88rem; line-height: 1.4; }
+@media (max-width: 600px) { .q-body .q-memo { font-size: 16px; } } /* smaller text makes iOS zoom in */
+.memo { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; margin-top: .75rem; }
+.memo textarea { min-height: 0; width: 100%; }
+.memo label { margin: 0; }
 .q-lists { display: flex; flex-direction: column; max-height: 10.75rem; overflow-y: auto; border-top: 1px solid var(--border); padding-top: .25rem; }
 .q-body .q-lists button { display: flex; align-items: center; gap: .4rem; flex: none; border: 0; padding: .3rem .25rem; text-align: left; }
 @media (hover: hover) { .q-body button:hover { background: var(--bg-soft); } }

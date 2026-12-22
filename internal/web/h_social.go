@@ -10,6 +10,7 @@ import (
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, u *store.User) {
 	ctx := r.Context()
 	inProg, _ := s.Store.InProgress(ctx, u.ID, 12)
+	s.Store.AddMemos(ctx, u.ID, inProg)
 	upcoming, _ := s.Store.Upcoming(ctx, u.ID, 12)
 	feed, _ := s.Store.RecentReviews(ctx, u.ID, 10, 0)
 	sums, _ := s.Store.Summaries(ctx, u.ID)

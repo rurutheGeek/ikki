@@ -30,6 +30,7 @@ type UserMediaItem struct {
 	Rating    *float64
 	LastSeen  string
 	Lists     []ListTag // the collections it is in, except those that repeat the state
+	Memo      string    // private; only filled by AddMemos and CardMarks
 }
 
 // ListTag names a collection. System is set for the default ones.
