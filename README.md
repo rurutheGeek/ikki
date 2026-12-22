@@ -63,6 +63,10 @@ MusicBrainz, YouTube Music, Metron and VNDB, or add a work by hand.
 Sources that need a key are turned on by setting it, either under
 **Settings → Sources** or with an environment variable.
 
+**Accounts**
+- Several people on one server, or single sign-on with OpenID Connect
+- Passkeys, and authenticator-app codes with recovery codes, for password logins
+
 **Connections**
 - Import from Ryot, AniList, MyAnimeList, Trakt, IMDb, Goodreads, The StoryGraph, IGDB and Grouvee
 - Reading progress from [Kavita](https://www.kavitareader.com/) and plays from [Navidrome](https://www.navidrome.org/)

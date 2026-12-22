@@ -20,6 +20,9 @@
         <input type="password" name="password" minlength="8" placeholder="{{t $p.Lang "users.new_password"}}" style="width:auto" autocomplete="new-password">
         <button class="btn sm outline" name="action" value="reset_password">{{t $p.Lang "users.reset_password"}}</button>
       </form>
+      {{if index $p.Data.Protected .ID}}<form method="post" action="/settings/users/{{.ID}}" class="row" style="margin-top:.3rem">
+        <button class="btn sm danger outline" name="action" value="reset_protection" data-confirm="{{t $p.Lang "confirm.reset_protection"}}">{{t $p.Lang "users.reset_protection"}}</button>
+      </form>{{end}}
     {{end}}</td>
   </tr>
   {{end}}

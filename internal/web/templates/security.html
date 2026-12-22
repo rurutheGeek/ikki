@@ -1,0 +1,65 @@
+{{define "title"}}{{t .Lang "settings.security"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$u := .User}}{{$d := .Data}}{{$v := .Data.V}}
+<h1>{{t .Lang "settings.security"}}</h1>
+<div class="stack" style="max-width:640px">
+{{with $v.Codes}}
+  <div class="card stack" id="codes">
+    <h3>{{t $p.Lang "security.recovery"}}</h3>
+    <pre class="codes">{{range .}}{{.}}
+{{end}}</pre>
+    <p class="small">{{t $p.Lang "security.codes_once"}}</p>
+  </div>
+{{end}}
+{{if $u.HasPassword}}
+  <div class="card stack" id="totp">
+    <div class="row"><h3 style="margin:0">{{t .Lang "security.totp"}}</h3>{{if $d.TOTP}}<span class="badge green">{{t .Lang "security.on"}}</span>{{end}}</div>
+    {{with $v.Error}}<div class="error">{{t $p.Lang .}}</div>{{end}}
+    {{if $v.Setup.Secret}}
+      <img class="qr" src="{{$v.Setup.QR}}" alt="QR">
+      <div><label>{{t .Lang "security.secret"}}</label><code class="secret">{{$v.Setup.Secret}}</code></div>
+      <form method="post" action="/settings/security" class="stack">
+        <input type="hidden" name="setup" value="{{$v.Setup.Token}}">
+        <div><label for="code">{{t .Lang "auth.code"}}</label><input id="code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
+        <div><button class="btn" name="action" value="totp_confirm">{{t .Lang "security.enable"}}</button></div>
+      </form>
+    {{else if $d.TOTP}}
+      <div class="small dim">{{t .Lang "security.recovery_left"}} {{$d.CodesLeft}}</div>
+      <form method="post" action="/settings/security" class="stack">
+        <div><label for="current">{{t .Lang "settings.current_password"}}</label><input id="current" type="password" name="current" required autocomplete="current-password"></div>
+        <div class="row">
+          <button class="btn sm outline" name="action" value="totp_codes">{{t .Lang "security.new_codes"}}</button>
+          <button class="btn sm danger outline" name="action" value="totp_disable">{{t .Lang "security.disable"}}</button>
+        </div>
+      </form>
+    {{else}}
+      <form method="post" action="/settings/security" class="stack">
+        <div><label for="current">{{t .Lang "settings.current_password"}}</label><input id="current" type="password" name="current" required autocomplete="current-password"></div>
+        <div><button class="btn" name="action" value="totp_start">{{t .Lang "security.setup"}}</button></div>
+      </form>
+    {{end}}
+  </div>
+{{end}}
+{{if or $d.CanPasskey $d.Passkeys}}
+  <div class="card stack" id="passkeys">
+    <h3 style="margin:0">{{t .Lang "security.passkey"}}</h3>
+    {{range $d.Passkeys}}
+      <form method="post" action="/settings/security/passkeys/delete" class="row between">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <div><div>{{.Name}}</div><div class="small dim">{{datetime .CreatedOn}}{{if .LastUsedOn}} · {{t $p.Lang "security.last_used"}} {{datetime .LastUsedOn}}{{end}}</div></div>
+        <button class="btn sm danger outline" data-confirm="{{t $p.Lang "confirm.delete"}}" aria-label="{{t $p.Lang "action.delete"}}">{{icon "trash"}}</button>
+      </form>
+    {{end}}
+    {{if $d.CanPasskey}}
+    <div class="error" data-passkey-error hidden data-failed="{{t .Lang "security.passkey_failed"}}" data-exists="{{t .Lang "security.passkey_exists"}}"></div>
+    <form class="stack" data-passkey-add hidden>
+      <div><label for="pk-name">{{t .Lang "auth.name"}}</label><input id="pk-name" name="name" required maxlength="64" autocomplete="off"></div>
+      {{if $u.HasPassword}}<div><label for="pk-current">{{t .Lang "settings.current_password"}}</label><input id="pk-current" type="password" name="current" required autocomplete="current-password"></div>{{end}}
+      <div><button class="btn">{{t .Lang "security.passkey_add"}}</button></div>
+    </form>
+    <script src="/static/passkey.js" defer></script>
+    {{end}}
+  </div>
+{{end}}
+</div>
+{{end}}

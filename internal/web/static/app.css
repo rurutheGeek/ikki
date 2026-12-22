@@ -278,3 +278,6 @@ nav.pager .off { opacity: .3; }
 .int-fields-box{min-height:4.75rem}
 .tmdb-logo { height: .9rem; width: auto; }
 .card[id] { scroll-margin-top: 4rem; }
+.qr { width: 14rem; max-width: 100%; image-rendering: pixelated; background: #fff; padding: .5rem; align-self: center; }
+code.secret { display: block; overflow-wrap: anywhere; user-select: all; }
+pre.codes { margin: 0; user-select: all; font-size: 1.05rem; line-height: 1.7; }

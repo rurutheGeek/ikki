@@ -12,6 +12,11 @@
       <button class="btn full">{{t .Lang "auth.login"}}</button>
     </form>
     {{end}}
+    {{if .Data.Passkey}}
+    <div class="error mt" data-passkey-error hidden data-failed="{{t .Lang "security.passkey_failed"}}" data-exists="{{t .Lang "security.passkey_exists"}}"></div>
+    <button type="button" class="btn outline full mt" data-passkey-login data-next="{{.Data.Next}}" hidden>{{t .Lang "auth.passkey_login"}}</button>
+    <script src="/static/passkey.js" defer></script>
+    {{end}}
     {{if .Data.OIDC}}<a class="btn outline full mt" href="/auth/oidc?next={{.Data.Next}}">{{.Data.OIDCLabel}}</a>{{end}}
     {{if and .Data.SignupAllowed .Data.LocalAuth}}<p class="small dim" style="text-align:center;margin-top:1rem"><a href="/auth/signup">{{t .Lang "auth.signup"}}</a></p>{{end}}
   </div>

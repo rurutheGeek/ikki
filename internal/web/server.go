@@ -59,10 +59,15 @@ type Server struct {
 
 	keyMu     sync.Mutex
 	logins    loginLimiter
-	undos     undoLog
-	pages     map[string]*template.Template
-	oidcState *oidcClient
-	once      sync.Once
+	codeFails loginLimiter       // wrong second-step codes, per user
+	codes     pending[codeLogin] // password accepted, code still to come
+	setups    pending[string]    // authenticator setups, by the user's ID
+	// passkey registrations and logins the browser has not answered yet
+	ceremonies pending[ceremony]
+	undos      undoLog
+	pages      map[string]*template.Template
+	oidcState  *oidcClient
+	once       sync.Once
 }
 
 type ctxKey int
@@ -76,6 +81,7 @@ func UserFrom(ctx context.Context) *store.User {
 
 // Handler builds the HTTP handler.
 func (s *Server) Handler() http.Handler {
+	s.codeFails.max, s.codeFails.window = maxCodeFails, codeWindow
 	s.loadTemplates()
 	s.oidcState = &oidcClient{}
 	mux := http.NewServeMux()
@@ -160,6 +166,19 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 }
 
 // requireUser wraps a handler that needs a logged-in user.
+// requireSession is requireUser for how one logs in: only the browser session,
+// never an API token.
+func (s *Server) requireSession(h func(w http.ResponseWriter, r *http.Request, u *store.User)) http.HandlerFunc {
+	next := s.requireUser(h)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			s.errorPage(w, r, http.StatusForbidden, "error.forbidden")
+			return
+		}
+		next(w, r)
+	}
+}
+
 func (s *Server) requireUser(h func(w http.ResponseWriter, r *http.Request, u *store.User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u := UserFrom(r.Context())
@@ -220,12 +239,16 @@ func takeFlash(w http.ResponseWriter, r *http.Request) string {
 }
 
 func back(w http.ResponseWriter, r *http.Request, fallback string) {
-	to := r.FormValue("next")
-	// only paths on this site: "//host" and "/\host" lead elsewhere in browsers
+	http.Redirect(w, r, localPath(r.FormValue("next"), fallback), http.StatusSeeOther)
+}
+
+// localPath returns to when it is a path on this site, else fallback:
+// "//host" and "/\host" lead elsewhere in browsers.
+func localPath(to, fallback string) string {
 	if to == "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.ContainsAny(to, "\\\r\n") {
-		to = fallback
+		return fallback
 	}
-	http.Redirect(w, r, to, http.StatusSeeOther)
+	return to
 }
 
 func atoi(s string, def int) int {

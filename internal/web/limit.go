@@ -12,6 +12,9 @@ import (
 type loginLimiter struct {
 	mu    sync.Mutex
 	fails map[string]*loginFails
+	// max failures within window lock the key; zero means the password limits.
+	max    int
+	window time.Duration
 }
 
 type loginFails struct {
@@ -22,39 +25,51 @@ type loginFails struct {
 const (
 	maxLoginFails = 5
 	loginWindow   = 15 * time.Minute
+
+	// A six-digit code is guessable, and whoever tries already has the
+	// password, so the second step is limited more tightly.
+	maxCodeFails = 10
+	codeWindow   = 24 * time.Hour
 )
+
+func (l *loginLimiter) limits() (int, time.Duration) {
+	if l.max == 0 {
+		return maxLoginFails, loginWindow
+	}
+	return l.max, l.window
+}
 
 func (l *loginLimiter) key(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 
-// Locked reports whether logins for name are refused right now.
-func (l *loginLimiter) Locked(name string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.fails[l.key(name)]
-	return f != nil && f.n >= maxLoginFails && time.Since(f.first) < loginWindow
-}
-
-func (l *loginLimiter) Fail(name string) {
+// Try counts one attempt for name and reports whether it may go ahead; Succeed
+// forgets the attempts after a right answer. Checking and counting at once
+// means that requests sent together cannot all slip in under the limit.
+func (l *loginLimiter) Try(name string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.fails == nil {
 		l.fails = map[string]*loginFails{}
 	}
 	now := time.Now()
+	max, window := l.limits()
 	if len(l.fails) > 10000 { // forget old entries so the map stays small
 		for k, f := range l.fails {
-			if now.Sub(f.first) >= loginWindow {
+			if now.Sub(f.first) >= window {
 				delete(l.fails, k)
 			}
 		}
 	}
 	k := l.key(name)
 	f := l.fails[k]
-	if f == nil || now.Sub(f.first) >= loginWindow {
+	if f == nil || now.Sub(f.first) >= window {
 		f = &loginFails{first: now}
 		l.fails[k] = f
 	}
+	if f.n >= max {
+		return false
+	}
 	f.n++
+	return true
 }
 
 func (l *loginLimiter) Succeed(name string) {

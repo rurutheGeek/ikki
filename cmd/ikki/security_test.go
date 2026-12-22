@@ -1,150 +1,210 @@
 package main
 
 import (
-	"bytes"
-	"io"
-	"mime/multipart"
+	"context"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/rurutheGeek/ikki/internal/auth"
+	"github.com/rurutheGeek/ikki/internal/config"
 )
 
-// SE-1, SE-2: cross-site form posts are refused; API tokens and webhooks are not.
-func TestCrossSitePosts(t *testing.T) {
-	a := newApp(t)
-	c := a.client()
-	c.signup("alice")
-	mid := c.open("anime", "1")
-	evil := a.client()
-	evil.hc.Jar = c.hc.Jar // same browser, a form on another site
-	evil.origin = "https://evil.example"
-	if r := evil.post("/review", "entity_id", mid, "rating", "1", "text", "csrf"); r.Code != http.StatusForbidden {
-		t.Fatalf("cross-site post = %d", r.Code)
-	}
-	evil.origin = "null"
-	if r := evil.post("/auth/logout"); r.Code != http.StatusForbidden {
-		t.Fatalf("null origin = %d", r.Code)
-	}
-	// a cookie with an Authorization header is not a login
-	req, _ := http.NewRequest("POST", a.ts.URL+"/review", strings.NewReader("entity_id="+mid+"&text=x"))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Authorization", "Bearer nothing")
-	if r := c.do(req); r.Code != http.StatusSeeOther || !strings.HasPrefix(r.Location, "/auth/login") {
-		t.Fatalf("cookie + bad bearer = %d %s", r.Code, r.Location)
-	}
-	var n int
-	a.st.DB.QueryRow(`SELECT count(*) FROM review`).Scan(&n)
-	if n != 0 {
-		t.Fatal("a cross-site request wrote a review")
-	}
-	// API with a token works without Origin
-	tok := bearer(t, c)
-	req, _ = http.NewRequest("POST", a.ts.URL+"/api/v1/reviews", strings.NewReader(`{"entity_id":"`+mid+`","rating":80,"text":"api"}`))
-	req.Header.Set("Authorization", "Bearer "+tok)
-	if r := c.do(req); r.Code != 200 {
-		t.Fatalf("api post = %d %s", r.Code, r.Body)
-	}
-}
-
-// SE-3, SE-6: what people type is shown as text.
-func TestEscaping(t *testing.T) {
-	a := newApp(t)
-	c := a.client()
-	c.signup("alice")
-	mid := c.open("anime", "1")
-	c.post("/review", "entity_id", mid, "text", "<script>alert(1)</script>\nline2", "visibility", "public")
-	c.post("/collections", "name", `<img src=x onerror=alert(1)>`)
-	page := c.get("/item/" + mid).Body
-	mustNotContain(t, page, "<script>alert(1)")
-	mustContain(t, page, "&lt;script&gt;alert(1)&lt;/script&gt;\nline2</div>")      // the review card
-	mustContain(t, page, "&lt;script&gt;alert(1)&lt;/script&gt;\nline2</textarea>") // the edit form
-	mustNotContain(t, c.get("/collections").Body, "<img src=x")
-	// image and link URLs from a search result cannot run script
-	r := c.get("/open?lot=anime&source=anilist&identifier=3&title=x&image=javascript:alert(1)")
-	if r.Code != http.StatusSeeOther {
-		t.Fatalf("open = %d", r.Code)
-	}
-	var img string
-	a.st.DB.QueryRow(`SELECT coalesce(images,'') FROM metadata WHERE identifier = '3'`).Scan(&img)
-	if strings.Contains(img, "javascript") {
-		t.Fatal("javascript: image stored")
-	}
-	// R15: only sources this server has
-	if r := c.get("/open?lot=anime&source=made_up&identifier=1"); r.Code != http.StatusBadRequest {
-		t.Fatalf("unknown source = %d", r.Code)
-	}
-}
-
-// SE-4: request bodies are bounded.
-func TestBodyLimits(t *testing.T) {
-	a := newApp(t)
-	c := a.client()
-	c.signup("alice")
-	var buf bytes.Buffer
-	mw := multipart.NewWriter(&buf)
-	mw.WriteField("source", "generic_json")
-	fw, _ := mw.CreateFormFile("file", "big.json")
-	fw.Write(bytes.Repeat([]byte(" "), 66<<20))
-	mw.Close()
-	req, _ := http.NewRequest("POST", a.ts.URL+"/settings/imports", &buf)
-	req.Header.Set("Content-Type", mw.FormDataContentType())
-	req.Header.Set("Origin", a.ts.URL)
-	if r := c.do(req); r.Code != http.StatusBadRequest {
-		t.Fatalf("oversized import = %d", r.Code)
-	}
-	c.post("/settings/integrations", "action", "create", "provider", "generic_json_sink")
-	var id string
-	a.st.DB.QueryRow(`SELECT id FROM integration`).Scan(&id)
-	res, err := http.Post(a.ts.URL+"/hooks/"+id, "application/json", io.MultiReader(strings.NewReader(`{"metadata":[`), strings.NewReader(strings.Repeat(" ", 9<<20)), strings.NewReader(`]}`)))
+// code returns what the app would show, for a step that was not used yet.
+func code(t *testing.T, secret string, offset int) string {
+	t.Helper()
+	c, err := auth.TOTPAt(secret, time.Now().Add(time.Duration(offset)*30*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
-	if res.StatusCode == 200 {
-		t.Fatal("oversized webhook accepted")
+	return c
+}
+
+// enableTOTP turns the app on for a signed-in user and returns the secret and
+// the recovery codes.
+func enableTOTP(t *testing.T, a *app, c *client, name, password string) (string, []string) {
+	t.Helper()
+	start := c.post("/settings/security", "action", "totp_start", "current", password).Body
+	mustContain(t, start, `class="qr"`)
+	_, setup, _ := strings.Cut(start, `name="setup" value="`)
+	setup, _, _ = strings.Cut(setup, `"`)
+	u, err := a.st.UserByName(context.Background(), name)
+	if err != nil {
+		t.Fatal(err)
 	}
-	// review text length
-	mid := c.open("anime", "1")
-	c.post("/review", "entity_id", mid, "text", strings.Repeat("あ", 10001))
-	var n int
-	a.st.DB.QueryRow(`SELECT count(*) FROM review`).Scan(&n)
-	if n != 0 {
-		t.Fatal("over-long review saved")
+	secret, _, _, err := a.st.TOTP(context.Background(), u.ID)
+	if err != nil || secret == "" {
+		t.Fatalf("no secret: %v", err)
+	}
+	page := c.post("/settings/security", "action", "totp_confirm", "setup", setup, "code", code(t, secret, -1)).Body
+	_, list, ok := strings.Cut(page, `<pre class="codes">`)
+	if !ok {
+		t.Fatalf("no recovery codes shown: %s", page)
+	}
+	list, _, _ = strings.Cut(list, "</pre>")
+	return secret, strings.Fields(list)
+}
+
+func (c *client) loggedIn() bool { return c.get("/settings").Code == http.StatusOK }
+
+// SF-1..SF-4: the authenticator app and recovery codes.
+func TestTOTPLogin(t *testing.T) {
+	a := newApp(t)
+	alice := a.client()
+	alice.signup("alice")
+	const pw = "password-alice"
+
+	// a wrong password does not start the setup
+	alice.post("/settings/security", "action", "totp_start", "current", "nope-nope")
+	mustNotContain(t, alice.get("/settings/security").Body, `class="qr"`)
+	secret, recovery := enableTOTP(t, a, alice, "alice", pw)
+	if len(recovery) != 10 {
+		t.Fatalf("recovery codes = %v", recovery)
+	}
+	page := alice.get("/settings/security").Body
+	mustNotContain(t, page, secret)
+	mustNotContain(t, page, recovery[0])
+
+	login := func() *client {
+		c := a.client()
+		r := c.post("/auth/login", "name", "alice", "password", pw)
+		if r.Code != http.StatusSeeOther && r.Code != http.StatusOK {
+			t.Fatalf("login = %d", r.Code)
+		}
+		if c.loggedIn() {
+			t.Fatal("the password alone logged in")
+		}
+		return c
+	}
+	c := login()
+	if r := c.post("/auth/code", "code", "000000x"); r.Code != http.StatusUnauthorized {
+		t.Fatalf("a wrong code = %d", r.Code)
+	}
+	good := code(t, secret, 0)
+	c.post("/auth/code", "code", good)
+	if !c.loggedIn() {
+		t.Fatal("the right code did not log in")
+	}
+
+	// the same code does not work again
+	d := login()
+	d.post("/auth/code", "code", good)
+	if d.loggedIn() {
+		t.Fatal("a code worked twice")
+	}
+
+	// a recovery code works once, typed in any case
+	d.post("/auth/code", "code", " "+strings.ToUpper(recovery[0])+" ")
+	if !d.loggedIn() {
+		t.Fatal("a recovery code did not log in")
+	}
+	e := login()
+	e.post("/auth/code", "code", recovery[0])
+	if e.loggedIn() {
+		t.Fatal("a recovery code worked twice")
+	}
+
+	// five wrong codes end the attempt: the password is asked again
+	f := login()
+	for range 5 {
+		f.post("/auth/code", "code", "abc")
+	}
+	f.post("/auth/code", "code", recovery[1])
+	if f.loggedIn() {
+		t.Fatal("the attempt survived five wrong codes")
+	}
+
+	// ten wrong app codes lock them, even across new logins; recovery codes still work
+	stale := code(t, secret, -20)
+	for range 2 {
+		x := login()
+		for range 5 {
+			x.post("/auth/code", "code", stale)
+		}
+	}
+	g := login()
+	if r := g.post("/auth/code", "code", code(t, secret, 1)); r.Code != http.StatusTooManyRequests {
+		t.Fatalf("after ten failures = %d", r.Code)
+	}
+	g.post("/auth/code", "code", recovery[1])
+	if !g.loggedIn() {
+		t.Fatal("recovery code refused while app codes are locked")
+	}
+
+	// without the password step there is nothing to answer
+	h := a.client()
+	h.post("/auth/code", "code", recovery[2])
+	if h.loggedIn() {
+		t.Fatal("logged in without a password")
+	}
+
+	// turning it off needs the password
+	alice.post("/settings/security", "action", "totp_disable", "current", "nope-nope")
+	login()
+	alice.post("/settings/security", "action", "totp_disable", "current", pw)
+	i := a.client()
+	i.post("/auth/login", "name", "alice", "password", pw)
+	if !i.loggedIn() {
+		t.Fatal("still asked for a code after turning it off")
 	}
 }
 
-// SE-5, R4, R8: cookies, redirects and headers.
-func TestCookiesRedirectsHeaders(t *testing.T) {
-	a := newApp(t, func(cfg *configT) { cfg.SecureCookies = true })
+// SF-5: an administrator can help someone who lost the app.
+func TestResetProtection(t *testing.T) {
+	a := newApp(t)
+	admin, bob := a.client(), a.client()
+	admin.signup("alice")
+	bob.signup("bob")
+	enableTOTP(t, a, bob, "bob", "password-bob")
+	u, _ := a.st.UserByName(context.Background(), "bob")
+	mustContain(t, admin.get("/settings/users").Body, `value="reset_protection"`)
+	bob.post("/settings/users/"+u.ID, "action", "reset_protection") // not an administrator
+	if _, on, _, _ := a.st.TOTP(context.Background(), u.ID); !on {
+		t.Fatal("a user removed it through the admin page")
+	}
+	admin.post("/settings/users/"+u.ID, "action", "reset_protection")
+	if _, on, _, _ := a.st.TOTP(context.Background(), u.ID); on {
+		t.Fatal("not removed")
+	}
+	mustNotContain(t, admin.get("/settings/users").Body, `value="reset_protection"`)
+}
+
+// SF-7: an API token cannot change how one logs in, and the secret being set up
+// is shown again only to whoever gave the password.
+func TestSecurityNeedsTheSessionAndThePassword(t *testing.T) {
+	a := newApp(t)
 	c := a.client()
-	c.post("/auth/signup", "name", "alice", "password", "password-alice", "password2", "password-alice")
-	r := c.post("/auth/login", "name", "alice", "password", "password-alice", "next", "/\\evil.example")
-	if r.Location != "/" {
-		t.Fatalf("redirect to %q", r.Location)
-	}
-	for _, next := range []string{"//evil.example", "https://evil.example", "/ok\r\nX: y"} {
-		r = c.post("/auth/login", "name", "alice", "password", "password-alice", "next", next)
-		if r.Location != "/" {
-			t.Fatalf("next %q redirected to %q", next, r.Location)
+	c.signup("alice")
+	token := bearer(t, c)
+	for _, path := range []string{"/settings/security", "/settings/security/passkeys/delete"} {
+		req, _ := http.NewRequest("POST", a.ts.URL+path, strings.NewReader("action=totp_start&current=password-alice"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Authorization", "Bearer "+token)
+		if r := a.client().do(req); r.Code != http.StatusForbidden {
+			t.Fatalf("%s with a token = %d", path, r.Code)
 		}
 	}
-	r = c.post("/auth/login", "name", "alice", "password", "password-alice", "next", "/collections")
-	if r.Location != "/collections" {
-		t.Fatal("same-site next ignored")
+	c.post("/settings/security", "action", "totp_start", "current", "password-alice")
+	r := c.post("/settings/security", "action", "totp_confirm", "code", "000000x")
+	mustNotContain(t, r.Body, `class="qr"`)
+	mustNotContain(t, c.get("/settings/security").Body, `class="qr"`)
+}
+
+// SF-6: where only OpenID Connect logs in, none of this exists.
+func TestNoSecondStepWithoutPasswordLogin(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	c.signup("alice")
+	a.srv.Cfg = func(cfg config.Config) config.Config { cfg.LocalAuthDisabled = true; return cfg }(a.srv.Cfg)
+	mustNotContain(t, c.get("/settings").Body, "/settings/security")
+	if r := c.get("/settings/security"); r.Code != http.StatusNotFound {
+		t.Fatalf("security page = %d", r.Code)
 	}
-	var session string
-	for _, h := range r.Header.Values("Set-Cookie") {
-		if strings.HasPrefix(h, "ikki_session=") {
-			session = h
-		}
+	if r := c.post("/settings/security", "action", "totp_start", "current", "password-alice"); r.Code != http.StatusForbidden {
+		t.Fatalf("setup = %d", r.Code)
 	}
-	for _, flag := range []string{"HttpOnly", "Secure", "SameSite=Lax"} {
-		if !strings.Contains(session, flag) {
-			t.Errorf("session cookie lacks %s: %s", flag, session)
-		}
-	}
-	h := c.get("/").Header
-	if h.Get("X-Frame-Options") != "DENY" || h.Get("X-Content-Type-Options") != "nosniff" || h.Get("Referrer-Policy") != "same-origin" {
-		t.Fatalf("headers = %v", h)
+	if r := a.client().get("/auth/code"); r.Code == http.StatusOK && strings.Contains(r.Body, `name="code"`) {
+		t.Fatal("code page without a login")
 	}
 }

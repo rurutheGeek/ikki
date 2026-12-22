@@ -26,9 +26,11 @@ func (s *Server) authData(r *http.Request, extra map[string]any) map[string]any 
 		"Next":          r.FormValue("next"),
 		"SignupAllowed": s.signupAllowed(r),
 		"LocalAuth":     !s.Cfg.LocalAuthDisabled,
-		"OIDC":          s.Cfg.OIDCEnabled(),
-		"OIDCLabel":     s.Cfg.OIDC.ButtonLabel,
-		"Languages":     i18n.Languages,
+		// offered once someone has one
+		"Passkey":   s.webAuthn() != nil && s.Store.AnyPasskey(r.Context()),
+		"OIDC":      s.Cfg.OIDCEnabled(),
+		"OIDCLabel": s.Cfg.OIDC.ButtonLabel,
+		"Languages": i18n.Languages,
 	}
 	for k, v := range extra {
 		d[k] = v
@@ -54,31 +56,47 @@ func (s *Server) loginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.FormValue("name")
-	if s.logins.Locked(name) {
+	if !s.logins.Try(name) {
 		w.WriteHeader(http.StatusTooManyRequests)
 		s.render(w, r, "login", s.authData(r, map[string]any{"Error": "auth.too_many", "Name": name}))
 		return
 	}
 	u, err := s.Store.Login(r.Context(), name, r.FormValue("password"))
 	if err != nil {
-		s.logins.Fail(name)
 		w.WriteHeader(http.StatusUnauthorized)
 		s.render(w, r, "login", s.authData(r, map[string]any{"Error": "auth.invalid", "Name": name}))
 		return
 	}
 	s.logins.Succeed(name)
-	s.startSession(w, r, u)
-}
-
-func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u *store.User) {
-	token, err := auth.CreateSession(r.Context(), s.Store.DB, u.ID, r.UserAgent())
+	_, on, _, err := s.Store.TOTP(r.Context(), u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
+	if on { // the password alone is not enough for this account
+		s.askCode(w, r, u)
+		return
+	}
+	s.startSession(w, r, u)
+}
+
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, u *store.User) {
+	if err := s.newSession(w, r, u); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	back(w, r, "/")
+}
+
+// newSession signs the browser in.
+func (s *Server) newSession(w http.ResponseWriter, r *http.Request, u *store.User) error {
+	token, err := auth.CreateSession(r.Context(), s.Store.DB, u.ID, r.UserAgent())
+	if err != nil {
+		return err
+	}
 	auth.PurgeExpired(r.Context(), s.Store.DB)
 	s.setSession(w, token)
-	back(w, r, "/")
+	return nil
 }
 
 func (s *Server) signupPage(w http.ResponseWriter, r *http.Request) {

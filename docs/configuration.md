@@ -18,6 +18,32 @@ for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
 | `IKKI_SECURE_COOKIES` | `true` when the base URL is https | Mark cookies Secure |
 | `GOMEMLIMIT` | `64MiB` | Soft memory limit for the Go runtime |
 
+## Passkeys and authenticator apps
+
+With name and password logins, everyone can protect their account under
+**Settings → Login protection**. Nothing needs to be configured.
+
+- **Authenticator app** (TOTP): after the password, ikki asks for the six-digit
+  code. Ten recovery codes are shown once; each works once, without the app.
+  Five wrong answers send you back to the password, and ten wrong app codes
+  within a day stop app codes for that account for 24 hours (recovery codes
+  keep working).
+- **Passkeys**: log in with the device's fingerprint, face or PIN instead of a
+  password. Browsers only offer this when `IKKI_BASE_URL` is `https://` with a
+  host name (or `http://localhost`); a bare IP address does not work. Passkeys
+  belong to that host name, so changing it means registering them again.
+
+If someone loses both the app and the codes, an administrator removes the
+protection under **Settings → Users**. For the administrator themselves:
+
+```sh
+ikki user reset-protection -name alice
+# in Docker: docker compose exec ikki /ikki user reset-protection -name alice
+```
+
+With OpenID Connect the identity provider does all of this; set
+`IKKI_DISABLE_LOCAL_AUTH=true` and these pages disappear.
+
 ## OpenID Connect
 
 | Variable | Meaning |

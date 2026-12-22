@@ -3,6 +3,7 @@
 {{$p := .}}{{$u := .User}}{{$pr := .User.Preferences}}
 <div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.settings"}}</h1>
   <div class="row">
+    {{if .Data.LocalAuth}}<a class="btn outline" href="/settings/security">{{t .Lang "settings.security"}}</a>{{end}}
     <a class="btn outline" href="/settings/imports">{{t .Lang "settings.imports"}}</a>
     <a class="btn outline" href="/settings/notifications">{{t .Lang "notify.platforms"}}</a>
     <a class="btn outline" href="/settings/integrations">{{t .Lang "settings.integrations"}}</a>

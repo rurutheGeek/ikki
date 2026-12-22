@@ -99,8 +99,11 @@ func serve(log *slog.Logger) error {
 }
 
 func userCmd(args []string) error {
+	if len(args) > 0 && args[0] == "reset-protection" {
+		return resetProtection(args[1:])
+	}
 	if len(args) == 0 || args[0] != "create" {
-		return errors.New("usage: ikki user create -name N -password P [-admin]")
+		return errors.New("usage: ikki user create -name N -password P [-admin]\n       ikki user reset-protection -name N")
 	}
 	fs := flag.NewFlagSet("user create", flag.ExitOnError)
 	name := fs.String("name", "", "user name")
@@ -125,6 +128,29 @@ func userCmd(args []string) error {
 		st.SetUserAdmin(ctx, u.ID, true)
 	}
 	fmt.Println("created", u.Name, u.ID)
+	return nil
+}
+
+// resetProtection is the way back in for someone who lost both the
+// authenticator app and the recovery codes, the only administrator included.
+func resetProtection(args []string) error {
+	fs := flag.NewFlagSet("user reset-protection", flag.ExitOnError)
+	name := fs.String("name", "", "user name")
+	fs.Parse(args)
+	ctx := context.Background()
+	st, err := openStore(ctx, config.Load())
+	if err != nil {
+		return err
+	}
+	defer st.DB.Close()
+	u, err := st.UserByName(ctx, *name)
+	if err != nil {
+		return fmt.Errorf("user %q: %w", *name, err)
+	}
+	if err := st.ResetProtection(ctx, u.ID); err != nil {
+		return err
+	}
+	fmt.Println("removed the authenticator app and passkeys of", u.Name)
 	return nil
 }
 

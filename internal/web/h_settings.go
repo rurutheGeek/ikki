@@ -14,7 +14,8 @@ import (
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
 	s.render(w, r, "settings", map[string]any{"Languages": i18n.Languages, "AllLots": media.Lots,
 		"MenuTop": menuGroups["top"], "MenuLibrary": menuGroups["library"],
-		"Scales": []store.ReviewScale{store.OutOfFive, store.OutOfTen, store.OutOfHundred, store.ThreePointSmiley}})
+		"LocalAuth": !s.Cfg.LocalAuthDisabled,
+		"Scales":    []store.ReviewScale{store.OutOfFive, store.OutOfTen, store.OutOfHundred, store.ThreePointSmiley}})
 }
 
 func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -78,18 +79,10 @@ func (s *Server) profilePost(w http.ResponseWriter, r *http.Request, u *store.Us
 }
 
 func (s *Server) passwordPost(w http.ResponseWriter, r *http.Request, u *store.User) {
-	if u.HasPassword {
-		if s.logins.Locked(u.Name) {
-			setFlash(w, "auth.too_many")
-			back(w, r, "/settings")
-			return
-		}
-		if _, err := s.Store.Login(r.Context(), u.Name, r.FormValue("current")); err != nil {
-			s.logins.Fail(u.Name)
-			setFlash(w, "auth.invalid")
-			back(w, r, "/settings")
-			return
-		}
+	if key := s.checkPassword(r, u); key != "" {
+		setFlash(w, key)
+		back(w, r, "/settings")
+		return
 	}
 	pw := r.FormValue("password")
 	switch {
@@ -102,6 +95,7 @@ func (s *Server) passwordPost(w http.ResponseWriter, r *http.Request, u *store.U
 			s.serverError(w, r, err)
 			return
 		}
+		s.codes.dropIf(func(c codeLogin) bool { return c.UserID == u.ID })
 		keep := ""
 		if c, err := r.Cookie(sessionCookie); err == nil {
 			keep = c.Value
@@ -118,7 +112,12 @@ func (s *Server) usersPage(w http.ResponseWriter, r *http.Request, u *store.User
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "users", map[string]any{"All": users})
+	protected, err := s.Store.Protected(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.render(w, r, "users", map[string]any{"All": users, "Protected": protected})
 }
 
 func (s *Server) userCreate(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -161,6 +160,7 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 	case "reset_password":
 		if pw := r.FormValue("password"); len(pw) >= 8 {
 			if err = s.Store.SetPassword(ctx, id, pw); err == nil {
+				s.codes.dropIf(func(c codeLogin) bool { return c.UserID == id })
 				err = auth.DeleteOtherSessions(ctx, s.Store.DB, id, "")
 			}
 		} else {
@@ -168,6 +168,8 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 			back(w, r, "/settings/users")
 			return
 		}
+	case "reset_protection":
+		err = s.Store.ResetProtection(ctx, id)
 	case "delete":
 		err = s.Store.DeleteUser(ctx, id)
 	}
