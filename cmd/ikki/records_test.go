@@ -458,3 +458,36 @@ func TestJapaneseTitle(t *testing.T) {
 		t.Fatalf("source title = %v %v", m, err)
 	}
 }
+
+// RE-14, RE-15: games are tracked by play time, and an update keeps what it
+// does not send.
+func TestUpdateKeepsUnsentFields(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	mid := "met_game"
+	a.st.DB.Exec(`INSERT INTO metadata(id,lot,source,identifier,title,is_partial,last_updated_on) VALUES (?,'video_game','igdb','1','A Game',0,strftime('%Y-%m-%dT%H:%M:%fZ','now'))`, mid)
+	c.post("/item/"+mid+"/seen", "state", "in_progress", "hours", "4.1", "platform", "Switch", "provider_watched_on", "Steam", "completion", "main")
+	var sid string
+	a.st.DB.QueryRow(`SELECT id FROM seen WHERE user_id = ?`, u.ID).Scan(&sid)
+	check := func(when, state string, minutes int) {
+		t.Helper()
+		x, err := a.st.Seen(t.Context(), sid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(x.State) != state || x.ManualMinutes != minutes || x.Extra.Platform != "Switch" || x.Extra.Completion != "main" || x.ProviderWatchedOn != "Steam" {
+			t.Fatalf("%s: %s %d %+v %q", when, x.State, x.ManualMinutes, x.Extra, x.ProviderWatchedOn)
+		}
+	}
+	page := c.get("/item/" + mid).Body
+	mustNotContain(t, page, `name="progress"`)
+	mustContain(t, page, `name="hours"`)
+	c.post("/seen/"+sid, "state", "in_progress", "hours", "12.5")
+	check("time updated", "in_progress", 750)
+	c.post("/seen/"+sid, "state", "on_a_hold")
+	check("hold button", "on_a_hold", 750)
+	x := newAPI(t, a, c)
+	x.must("PATCH", "/seen/"+sid, obj{"state": "completed"}, nil, 200)
+	check("patch", "completed", 750)
+}

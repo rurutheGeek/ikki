@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -241,8 +242,33 @@ func (s *Server) itemDelete(w http.ResponseWriter, r *http.Request, u *store.Use
 	http.Redirect(w, r, "/media/"+string(m.Lot), http.StatusSeeOther)
 }
 
+// keepUnsent keeps what a form did not ask about. The state buttons send only
+// the state, and pressing one must not erase the time or the platform.
+func keepUnsent(x, old *store.Seen, form url.Values) {
+	if !form.Has("hours") && !form.Has("minutes") {
+		x.ManualMinutes = old.ManualMinutes
+	}
+	if !form.Has("provider_watched_on") {
+		x.ProviderWatchedOn = old.ProviderWatchedOn
+	}
+	for name, keep := range map[string]func(){
+		"season":          func() { x.Extra.Season = old.Extra.Season },
+		"episode":         func() { x.Extra.Episode = old.Extra.Episode },
+		"chapter":         func() { x.Extra.Chapter = old.Extra.Chapter },
+		"volume":          func() { x.Extra.Volume = old.Extra.Volume },
+		"podcast_episode": func() { x.Extra.PodcastEpisode = old.Extra.PodcastEpisode },
+		"platform":        func() { x.Extra.Platform = old.Extra.Platform },
+		"completion":      func() { x.Extra.Completion = old.Extra.Completion },
+	} {
+		if !form.Has(name) {
+			keep()
+		}
+	}
+}
+
 // minutesFromInput adds up the two time fields. Hours may be written as game
-// launchers show them: "4.1", "4.1時間", "1,234.5 hours".
+// launchers show them: "4.1", "4.1時間", "1,234.5 hours". Hours with a decimal
+// point are the whole time, so minutes left over in the other field do not count.
 func minutesFromInput(hours, minutes string) int {
 	h := strings.Map(func(r rune) rune {
 		switch {
@@ -262,6 +288,9 @@ func minutesFromInput(hours, minutes string) int {
 		}
 	}
 	total := max(atoi(minutes, 0), 0)
+	if strings.Contains(h, ".") {
+		total = 0
+	}
 	// the comparison also turns away NaN, Inf and absurd numbers
 	if n, err := strconv.ParseFloat(h, 64); err == nil && n > 0 && n < 1e6 {
 		total += int(math.Round(n * 60))
@@ -314,7 +343,9 @@ func (s *Server) seenUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
 		return
 	}
-	if err := s.updateSeen(r.Context(), u, old, seenFromForm(r), r.FormValue("progress") != ""); err != nil {
+	x := seenFromForm(r)
+	keepUnsent(&x, old, r.PostForm)
+	if err := s.updateSeen(r.Context(), u, old, x, r.FormValue("progress") != ""); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

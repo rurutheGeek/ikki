@@ -31,6 +31,12 @@
     var b = e.submitter;
     if (b && b.dataset.confirm && !confirm(b.dataset.confirm)) e.preventDefault();
   });
+  // hours with a decimal point are the whole time: empty the minutes to show it
+  document.addEventListener("input", function (e) {
+    if (e.target.name !== "hours" || !/[.．]/.test(e.target.value)) return;
+    var m = e.target.parentNode.querySelector("input[name=minutes]");
+    if (m) m.value = "";
+  });
   // add a field row in collection templates
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-add-field]");

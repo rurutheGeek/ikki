@@ -696,7 +696,8 @@ func (s *Server) apiSeenUpdate(w http.ResponseWriter, r *http.Request, u *store.
 		apiErr(w, 404, "not found")
 		return
 	}
-	var in apiSeenIn
+	// a PATCH leaves out what it does not change
+	in := apiSeenIn{Extra: old.Extra, Minutes: old.ManualMinutes, ProviderOn: old.ProviderWatchedOn}
 	if !decode(w, r, &in) {
 		return
 	}

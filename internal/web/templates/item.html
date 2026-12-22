@@ -43,15 +43,17 @@
     {{end}}</div>{{end}}
 
     {{with $d.Current}}
+    {{$timed := or (eq $m.Lot "video_game") (eq $m.Lot "visual_novel")}}
     <div class="card">
-      <div class="row between"><strong>{{stateName $p.Lang .State}}</strong><span class="dim small">{{pct .Progress}}</span></div>
-      <div class="barrow" style="grid-template-columns:1fr"><div class="track"><div class="fill" style="width:{{pct .Progress}}"></div></div></div>
+      <div class="row between"><strong>{{stateName $p.Lang .State}}</strong><span class="dim small">{{if not $timed}}{{pct .Progress}}{{else if .ManualMinutes}}{{minutes $p.Lang .ManualMinutes}}{{end}}</span></div>
+      {{if not $timed}}<div class="barrow" style="grid-template-columns:1fr"><div class="track"><div class="fill" style="width:{{pct .Progress}}"></div></div></div>{{end}}
       <form method="post" action="/seen/{{.ID}}" class="row" style="margin-top:.6rem">
         <input type="hidden" name="next" value="{{$next}}"><input type="hidden" name="state" value="{{.State}}">
-        {{template "progress_fields" (dict "M" $m "X" .Extra "P" $p)}}
+        {{if $timed}}{{template "time_fields" (dict "M" $m "X" . "P" $p)}}
+        {{else}}{{template "progress_fields" (dict "M" $m "X" .Extra "P" $p)}}
         {{if not (or (eq $m.Lot "anime") (eq $m.Lot "manga") (eq $m.Lot "show") (eq $m.Lot "podcast"))}}
         <input type="number" name="progress" min="0" max="100" value="{{printf "%.0f" .Progress}}" style="width:90px"> %
-        {{end}}
+        {{end}}{{end}}
         <button class="btn sm">{{t $p.Lang "progress.update"}}</button>
       </form>
       <form method="post" action="/seen/{{.ID}}" class="row" style="margin-top:.4rem">
@@ -113,7 +115,8 @@
   <div class="card mb">
     <div class="row between">
       <div class="row"><span class="badge {{if eq .State "completed"}}green{{else if eq .State "dropped"}}red{{else if eq .State "on_a_hold"}}yellow{{end}}">{{stateName $p.Lang .State}}</span>
-        {{if ne .State "completed"}}<span class="small">{{pct .Progress}}</span>{{end}}
+        {{if and (ne .State "completed") .Progress (ne $m.Lot "video_game") (ne $m.Lot "visual_novel")}}<span class="small">{{pct .Progress}}</span>{{end}}
+        {{if .ManualMinutes}}<span class="small">{{minutes $p.Lang .ManualMinutes}}</span>{{end}}
         {{with .Extra}}{{if .Season}}<span class="small">S{{.Season}}</span>{{end}}{{if .Episode}}<span class="small">E{{.Episode}}</span>{{end}}{{if .Chapter}}<span class="small">{{t $p.Lang "progress.chapter"}} {{.Chapter}}</span>{{end}}{{if .Volume}}<span class="small">{{t $p.Lang "progress.volume"}} {{.Volume}}</span>{{end}}{{if .Platform}}<span class="small">{{.Platform}}</span>{{end}}{{end}}
         {{with .ProviderWatchedOn}}<span class="small dim">{{.}}</span>{{end}}
       </div>
@@ -176,11 +179,21 @@
 {{end}}
 {{end}}
 
+{{define "time_fields"}}{{$m := .M}}{{$x := .X}}{{$p := .P}}
+  <div><label>{{t $p.Lang (printf "time_label.%s" $m.Lot)}}</label>
+    <div class="duration">
+      <input type="text" name="hours" inputmode="decimal" pattern="[0-9０-９,，.．]*\s*(時間|hours|hour|hrs|h)?" value="{{if $x}}{{hoursPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.hours_unit"}}</span>
+      <input type="number" name="minutes" min="0" value="{{if $x}}{{minutesPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.minutes_unit"}}</span>
+    </div></div>
+{{end}}
+
 {{define "seen_fields"}}{{$m := .M}}{{$x := .X}}{{$p := .P}}
 <div class="grid2">
   <div><label>{{t $p.Lang "progress.state"}}</label>
     <select name="state">{{range (list "completed" "in_progress" "on_a_hold" "dropped")}}<option value="{{.}}" {{if $x}}{{if eq . (printf "%s" $x.State)}}selected{{end}}{{end}}>{{stateName $p.Lang .}}</option>{{end}}</select></div>
+  {{if not (or (eq $m.Lot "video_game") (eq $m.Lot "visual_novel") (eq $m.Lot "anime") (eq $m.Lot "manga") (eq $m.Lot "show") (eq $m.Lot "podcast"))}}
   <div><label>{{t $p.Lang "progress.progress"}} (%)</label><input type="number" name="progress" min="0" max="100" step="0.1" value="{{if $x}}{{$x.Progress}}{{end}}"></div>
+  {{end}}
   <div><label>{{t $p.Lang "progress.started_on"}}</label><input type="date" name="started_on" value="{{if $x}}{{date $x.StartedOn}}{{end}}"></div>
   <div><label>{{t $p.Lang "progress.finished_on"}}</label><input type="date" name="finished_on" value="{{if $x}}{{date $x.FinishedOn}}{{else}}{{.Today}}{{end}}"></div>
 </div>
@@ -194,10 +207,6 @@
     <select name="completion"><option value=""></option>{{range (list "main" "extra" "complete")}}<option value="{{.}}" {{if $x}}{{if eq . $x.Extra.Completion}}selected{{end}}{{end}}>{{t $p.Lang (printf "completion.%s" .)}}</option>{{end}}</select></div>
   {{end}}
   <div><label>{{t $p.Lang "progress.watched_on"}}</label><input name="provider_watched_on" value="{{if $x}}{{$x.ProviderWatchedOn}}{{end}}" placeholder="Netflix, Steam..."></div>
-  <div><label>{{t $p.Lang (printf "time_label.%s" $m.Lot)}}</label>
-    <div class="duration">
-      <input type="text" name="hours" inputmode="decimal" pattern="[0-9０-９,，.．]*\s*(時間|hours|hour|hrs|h)?" value="{{if $x}}{{hoursPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.hours_unit"}}</span>
-      <input type="number" name="minutes" min="0" value="{{if $x}}{{minutesPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.minutes_unit"}}</span>
-    </div></div>
+  {{template "time_fields" (dict "M" $m "X" $x "P" $p)}}
 </div>
 {{end}}
