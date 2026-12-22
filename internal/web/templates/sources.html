@@ -1,0 +1,27 @@
+{{define "title"}}{{t .Lang "settings.sources"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}
+<h1>{{t .Lang "settings.sources"}}</h1>
+<div class="stack" style="max-width:640px">
+{{range $d.Keys}}{{$k := .}}
+  <div class="card stack" id="{{.ID}}">
+    <div class="row between">
+      <div class="row"><strong>{{.Name}}</strong>
+        {{range .Lots}}<span class="badge gray">{{lotName $p.Lang .}}</span>{{end}}{{if not .Lots}}<span class="badge gray">{{t $p.Lang "sources.importer"}}</span>{{end}}
+        {{if .FromEnv}}<span class="badge">{{t $p.Lang "sources.env"}}</span>{{else if .Set}}<span class="badge green">{{t $p.Lang "sources.set"}}</span>{{end}}
+      </div>
+      {{if not .FromEnv}}<a class="small" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{t $p.Lang "sources.get_key"}}</a>{{end}}
+    </div>
+    {{if eq $d.Failed .ID}}<div class="error">{{t $p.Lang "sources.rejected"}}<div class="small">{{$d.Detail}}</div></div>{{end}}
+    {{if not .FromEnv}}
+    <form method="post" action="/settings/sources" class="stack">
+      <input type="hidden" name="service" value="{{.ID}}">
+      {{range .Fields}}<div><label for="{{.ID}}">{{.Label}}</label><input id="{{.ID}}" name="{{.ID}}" type="{{if .Secret}}password{{else}}text{{end}}" required maxlength="2000" autocomplete="{{if .Secret}}new-password{{else}}off{{end}}" spellcheck="false"></div>{{end}}
+      <div class="row"><button class="btn sm" name="action" value="save">{{t $p.Lang "action.save"}}</button>
+        {{if .Set}}<button class="btn sm danger outline" name="action" value="delete" formnovalidate data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}} {{t $p.Lang "action.delete"}}</button>{{end}}</div>
+    </form>
+    {{end}}
+  </div>
+{{end}}
+</div>
+{{end}}

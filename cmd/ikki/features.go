@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/transfer"
@@ -15,8 +16,11 @@ import (
 // only when it is used or configured, so unused features cost no memory.
 func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Imports = &transfer.Jobs{Store: srv.Store, Log: srv.Log, FillDetails: srv.FillDetails}
-	srv.Imports.Register(transfer.GenericJSON{})
-	srv.Imports.Register(allImporters(srv.Cfg.Providers)...)
+	// importers that need a key follow the keys set on the admin page
+	srv.KeysChanged = func(p config.Providers) {
+		srv.Imports.Replace(append(allImporters(p), transfer.GenericJSON{})...)
+	}
+	srv.LoadKeys(ctx)
 	srv.Imports.Resume(ctx) // ends at once when no work lacks details
 
 	srv.Notifier = &notify.Service{Store: srv.Store, Log: srv.Log, BaseURL: srv.Cfg.BaseURL, Refresh: srv.RefreshForMonitor}

@@ -146,3 +146,9 @@ Titles are in the token owner's language: Japanese users get the official Japane
 | Method | Path | |
 |---|---|---|
 | PUT | `/items/{id}/memo` | `{"text": "..."}` replaces your private memo about a work (up to 5000 characters, `""` removes it). `GET /items/{id}` and `GET /media` include `memo`; nobody else can see it |
+
+| Method | Path | |
+|---|---|---|
+| GET | `/source-keys` | Administrators: the sources that need a key, and whether it is set. Values are never returned |
+| PUT | `/source-keys/{id}` | Set one, e.g. `{"tmdb_access_token": "..."}`. It is tried first (422 if it does not work; 409 if the environment sets it) |
+| DELETE | `/source-keys/{id}` | Remove a saved key |

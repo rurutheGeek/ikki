@@ -52,6 +52,12 @@ type Server struct {
 	// Notify sends a notification to a user (set when notifications are enabled).
 	Notify func(ctx context.Context, userID, kind, actor, entityID string)
 
+	// KeysChanged is told the keys in force, at start and after a change.
+	KeysChanged func(config.Providers)
+	// TryProvider checks a new key; nil asks the source. Tests replace it.
+	TryProvider func(context.Context, media.Provider, media.Lot) error
+
+	keyMu     sync.Mutex
 	logins    loginLimiter
 	undos     undoLog
 	pages     map[string]*template.Template

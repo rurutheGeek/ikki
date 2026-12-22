@@ -20,7 +20,9 @@ func (s *Server) importsPage(w http.ResponseWriter, r *http.Request, u *store.Us
 	}
 	var cs []conv
 	for _, n := range s.Imports.Names() {
-		cs = append(cs, conv{Name: n, Fields: s.Imports.Converters[n].Fields()})
+		if c, ok := s.Imports.Lookup(n); ok {
+			cs = append(cs, conv{Name: n, Fields: c.Fields()})
+		}
 	}
 	s.render(w, r, "imports", map[string]any{"Converters": cs, "Reports": reports, "Running": s.Imports.Running(u.ID)})
 }
@@ -34,7 +36,7 @@ func (s *Server) importRequest(w http.ResponseWriter, r *http.Request) (source s
 		return "", nil, nil, cleanup, "error.bad_request"
 	}
 	source = r.FormValue("source")
-	c, ok := s.Imports.Converters[source]
+	c, ok := s.Imports.Lookup(source)
 	if !ok {
 		return "", nil, nil, cleanup, "error.bad_request"
 	}

@@ -60,7 +60,8 @@ with a few users:
 **Sources** — search AniList, MyAnimeList, MangaUpdates, IGDB, Giant Bomb, TMDB, TVDB,
 Open Library, Google Books, Hardcover, Audible, iTunes, Listen Notes, Spotify,
 MusicBrainz, YouTube Music, Metron and VNDB, or add a work by hand.
-Sources that need a key are turned on by setting it.
+Sources that need a key are turned on by setting it, either under
+**Settings → Sources** or with an environment variable.
 
 **Connections**
 - Import from Ryot, AniList, MyAnimeList, Trakt, IMDb, Goodreads, The StoryGraph, IGDB and Grouvee
@@ -125,7 +126,7 @@ go build -o ikki ./cmd/ikki
 
 ## Configuration
 
-Everything is set through environment variables; each one also accepts a `_FILE`
+The server is set up through environment variables; each one also accepts a `_FILE`
 suffix for Docker secrets. The ones you are most likely to need:
 
 | Variable | Meaning |
@@ -196,6 +197,9 @@ not in a public issue.
 
 - Design and features follow [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa.
 - Icons are [Tabler Icons](https://tabler.io/icons) (MIT).
+- The TMDB logo (`internal/web/static/tmdb.svg`) is a trademark of TMDB, not covered by the GPL. It is shown
+  to credit TMDB, as its [terms](https://www.themoviedb.org/api-terms-of-use) ask. This product uses TMDB and
+  the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 - Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)
   by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
 - Data and images come from the sources listed above and belong to their owners;

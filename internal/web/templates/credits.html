@@ -1,0 +1,13 @@
+{{define "title"}}{{t .Lang "settings.credits"}} · ikki{{end}}
+{{define "content"}}
+<h1>{{t .Lang "settings.credits"}}</h1>
+<div class="card stack" style="max-width:640px">
+  {{if .Data.TMDB}}
+  <div>
+    <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer"><img class="tmdb-logo" src="/static/tmdb.svg" alt="TMDB"></a>
+    <p class="small">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+  </div>
+  {{end}}
+  {{$p := .}}{{range .Data.Sources}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{sourceName $p.Lang .Source}}</a>{{end}}
+</div>
+{{end}}

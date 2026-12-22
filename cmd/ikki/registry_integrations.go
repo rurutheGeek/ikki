@@ -25,12 +25,15 @@ func allIntegrations(reg *media.Registry) []any {
 	}
 }
 
-// showFinder looks up a show from its episode's IDs on TMDb, when TMDb is set up.
+// showFinder looks up a show from its episode's IDs on TMDb. TMDb may be set
+// up or removed while the server runs, so it is looked up at each call.
 func showFinder(reg *media.Registry) func(context.Context, map[string]string, string) (string, error) {
-	if p, ok := reg.Get(media.TMDB); ok {
-		if t, ok := p.(*tmdb.Provider); ok {
-			return t.FindShow
+	return func(ctx context.Context, ids map[string]string, title string) (string, error) {
+		if p, ok := reg.Get(media.TMDB); ok {
+			if t, ok := p.(*tmdb.Provider); ok {
+				return t.FindShow(ctx, ids, title)
+			}
 		}
+		return "", integrations.ErrNoShowFinder
 	}
-	return nil
 }

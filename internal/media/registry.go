@@ -1,9 +1,14 @@
 package media
 
-import "sort"
+import (
+	"sort"
+	"sync"
+)
 
-// Registry holds the enabled providers.
+// Registry holds the enabled providers. It can change while the server runs,
+// when an administrator sets or removes a source's key.
 type Registry struct {
+	mu        sync.RWMutex
 	providers map[Source]Provider
 }
 
@@ -17,13 +22,28 @@ func NewRegistry(ps ...Provider) *Registry {
 	return r
 }
 
+// Set enables the provider of a source, or disables the source when p is nil.
+func (r *Registry) Set(s Source, p Provider) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if p == nil {
+		delete(r.providers, s)
+		return
+	}
+	r.providers[s] = p
+}
+
 func (r *Registry) Get(s Source) (Provider, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	p, ok := r.providers[s]
 	return p, ok
 }
 
 // SourcesFor returns enabled sources for a lot, preferred first.
 func (r *Registry) SourcesFor(l Lot) []Source {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	var out []Source
 	for _, s := range LotSources[l] {
 		if _, ok := r.providers[s]; ok {
@@ -45,6 +65,8 @@ func (r *Registry) EnabledLots() []Lot {
 }
 
 func (r *Registry) Sources() []Source {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	var out []Source
 	for s := range r.providers {
 		out = append(out, s)

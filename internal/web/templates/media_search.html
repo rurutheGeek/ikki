@@ -32,7 +32,8 @@
 </div>
 {{else if $d.Q}}<p class="dim">{{t .Lang "media.no_results"}}</p>{{end}}
 {{else}}
-<div class="card"><p>{{t .Lang "media.no_source"}}</p></div>
+<div class="card stack"><p>{{t .Lang "media.no_source"}}</p>
+  {{if .User.IsAdmin}}<div><a class="btn" href="/settings/sources">{{t .Lang "media.set_source"}}</a></div>{{end}}</div>
 {{end}}
 <p class="mt small dim"><a href="/media/{{$d.Lot}}/create">{{t .Lang "media.create_custom"}}</a></p>
 {{end}}

@@ -49,6 +49,8 @@ type Jobs struct {
 }
 
 func (j *Jobs) Register(cs ...Converter) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
 	if j.Converters == nil {
 		j.Converters = map[string]Converter{}
 	}
@@ -57,7 +59,28 @@ func (j *Jobs) Register(cs ...Converter) {
 	}
 }
 
+// Replace offers exactly these importers, when the keys they need change.
+func (j *Jobs) Replace(cs ...Converter) {
+	m := map[string]Converter{}
+	for _, c := range cs {
+		m[c.Name()] = c
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.Converters = m
+}
+
+// Lookup returns the importer of that name, if it is offered now.
+func (j *Jobs) Lookup(name string) (Converter, bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	c, ok := j.Converters[name]
+	return c, ok
+}
+
 func (j *Jobs) Names() []string {
+	j.mu.Lock()
+	defer j.mu.Unlock()
 	var out []string
 	for n := range j.Converters {
 		out = append(out, n)
@@ -70,7 +93,7 @@ var ErrBusy = fmt.Errorf("an import is already running")
 
 // Start begins an import. The file content is read before Start returns.
 func (j *Jobs) Start(userID, source string, opts map[string]string, file io.Reader) (string, error) {
-	c, ok := j.Converters[source]
+	c, ok := j.Lookup(source)
 	if !ok {
 		return "", fmt.Errorf("unknown import source %q", source)
 	}

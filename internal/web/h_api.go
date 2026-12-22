@@ -82,6 +82,9 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("PATCH /api/v1/me", s.apiMeUpdate)
 	h("GET /api/v1/users", s.apiUsers)
 	h("GET /api/v1/dashboard", s.apiDashboard)
+	h("GET /api/v1/source-keys", s.apiSourceKeys)
+	h("PUT /api/v1/source-keys/{id}", s.apiSourceKeySave)
+	h("DELETE /api/v1/source-keys/{id}", s.apiSourceKeyDelete)
 	h("GET /api/v1/translation", s.apiTranslation)
 	h("PATCH /api/v1/translation", s.apiTranslationUpdate)
 	// works
@@ -1200,8 +1203,12 @@ func (s *Server) apiImports(w http.ResponseWriter, r *http.Request, u *store.Use
 	}
 	sources := []map[string]any{}
 	for _, n := range s.Imports.Names() {
+		c, ok := s.Imports.Lookup(n)
+		if !ok {
+			continue
+		}
 		fs := []map[string]any{}
-		for _, f := range s.Imports.Converters[n].Fields() {
+		for _, f := range c.Fields() {
 			fs = append(fs, map[string]any{"name": f.Name, "type": f.Type, "required": f.Required})
 		}
 		sources = append(sources, map[string]any{"source": n, "fields": fs})

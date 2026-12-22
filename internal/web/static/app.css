@@ -276,3 +276,5 @@ nav.pager .off { opacity: .3; }
 .auth .brand img { width: 44px; }
 [hidden]{display:none!important}
 .int-fields-box{min-height:4.75rem}
+.tmdb-logo { height: .9rem; width: auto; }
+.card[id] { scroll-margin-top: 4rem; }

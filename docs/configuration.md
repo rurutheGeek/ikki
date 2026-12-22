@@ -34,6 +34,15 @@ Redirect URI to register at the identity provider: `<IKKI_BASE_URL>/auth/oidc/ca
 
 A source is turned on when its key is set. Sources without keys are always on.
 
+A key can be set with the variables below, or by an administrator under
+**Settings → Sources**, which needs no restart. The environment wins: a source
+with any of its variables set cannot be changed there. Keys entered on the page
+are stored in `ikki.db` (and so in its backups) and are never shown again. A
+new key is tried with one search before it is saved.
+
+TMDB requires its logo and notice in an application that uses it; ikki shows
+both under **Settings → Credits**.
+
 | Kind | Source | Variables |
 |---|---|---|
 | Anime, manga | AniList | none. `IKKI_ANILIST_PREFERRED_TITLE` = `romaji` (default), `english` or `native` |
@@ -41,7 +50,7 @@ A source is turned on when its key is set. Sources without keys are always on.
 | Manga | MangaUpdates | none |
 | Video games | IGDB | `IKKI_IGDB_CLIENT_ID`, `IKKI_IGDB_CLIENT_SECRET` (a Twitch developer application) |
 | Video games | Giant Bomb | `IKKI_GIANT_BOMB_API_KEY` |
-| Movies, shows | TMDB | `IKKI_TMDB_ACCESS_TOKEN` (API read access token), `IKKI_TMDB_LOCALE` (default `en-US`) |
+| Movies, shows | TMDB | `IKKI_TMDB_ACCESS_TOKEN` (API read access token), `IKKI_TMDB_LOCALE` (default `ja-JP` when `IKKI_DEFAULT_LANGUAGE` is `ja`, else `en-US`) |
 | Movies, shows | TVDB | `IKKI_TVDB_API_KEY` |
 | Books | Open Library | none |
 | Books | Google Books | `IKKI_GOOGLE_BOOKS_API_KEY` |

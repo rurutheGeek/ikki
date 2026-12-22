@@ -21,6 +21,9 @@ import (
 
 const maxFailures = 5
 
+// ErrNoShowFinder is returned by FindShow when no source can answer now.
+var ErrNoShowFinder = errors.New("no show finder")
+
 type Service struct {
 	Store *store.Store
 	Log   *slog.Logger
@@ -337,6 +340,9 @@ func (s *Service) findShow(ctx context.Context, p Progress) (string, error) {
 			return id, nil
 		}
 		id, err := s.FindShow(ctx, p.EpisodeIDs, p.Title)
+		if errors.Is(err, ErrNoShowFinder) {
+			return s.storedShow(ctx, p)
+		}
 		if err != nil {
 			return "", err
 		}
@@ -348,6 +354,11 @@ func (s *Service) findShow(ctx context.Context, p Progress) (string, error) {
 		s.mu.Unlock()
 		return id, nil
 	}
+	return s.storedShow(ctx, p)
+}
+
+// storedShow finds the show among those already stored, by its exact name.
+func (s *Service) storedShow(ctx context.Context, p Progress) (string, error) {
 	var ids []string
 	rows, err := s.Store.DB.QueryContext(ctx, `SELECT identifier FROM metadata WHERE lot = 'show' AND source = 'tmdb' AND title = ? LIMIT 2`, p.Title)
 	if err != nil {

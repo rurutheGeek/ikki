@@ -32,7 +32,8 @@ type Config struct {
 	Providers Providers
 }
 
-// Providers holds API keys. A provider without its key is disabled.
+// Providers holds API keys. A provider without its key is disabled. Keys not
+// set here can be entered on the administrator's settings page.
 type Providers struct {
 	MALClientID         string // IKKI_MAL_CLIENT_ID
 	IGDBClientID        string // IKKI_IGDB_CLIENT_ID
@@ -79,7 +80,11 @@ func Load() Config {
 	p.GiantBombAPIKey = env("IKKI_GIANT_BOMB_API_KEY", "")
 	p.TMDBAccessToken = env("IKKI_TMDB_ACCESS_TOKEN", "")
 	p.TraktClientID = env("IKKI_TRAKT_CLIENT_ID", "")
-	p.TMDBLocale = env("IKKI_TMDB_LOCALE", "en-US")
+	locale := "en-US"
+	if c.DefaultLang == "ja" {
+		locale = "ja-JP" // movie and show titles in the server's language
+	}
+	p.TMDBLocale = env("IKKI_TMDB_LOCALE", locale)
 	p.TVDBAPIKey = env("IKKI_TVDB_API_KEY", "")
 	p.GoogleBooksAPIKey = env("IKKI_GOOGLE_BOOKS_API_KEY", "")
 	p.HardcoverAPIKey = env("IKKI_HARDCOVER_API_KEY", "")
