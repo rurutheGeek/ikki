@@ -230,6 +230,14 @@ type ActivityItem struct {
 	Metadata *Metadata
 }
 
+// CountRecentReviews is how many reviews RecentReviews can return in all.
+func (s *Store) CountRecentReviews(ctx context.Context, viewerID string) int {
+	var n int
+	s.DB.QueryRowContext(ctx, `SELECT count(*) FROM review r JOIN metadata m ON m.id = r.entity_id
+		WHERE r.entity_lot = 'metadata' AND (r.user_id = ? OR r.visibility = 'public')`, viewerID).Scan(&n)
+	return n
+}
+
 // RecentReviews returns the newest reviews on works visible to viewer.
 func (s *Store) RecentReviews(ctx context.Context, viewerID string, limit, offset int) ([]ActivityItem, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id

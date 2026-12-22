@@ -53,6 +53,7 @@ func (s *Server) funcs() template.FuncMap {
 		"add":         func(a, b int) int { return a + b },
 		"sub":         func(a, b int) int { return a - b },
 		"mul":         func(a, b int) int { return a * b },
+		"pageNumbers": pageNumbers,
 		"seq": func(a, b int) []int {
 			var out []int
 			for i := a; i <= b; i++ {
@@ -321,6 +322,26 @@ func ago(lang, s string) string {
 		return i18n.T(lang, "time.days_ago", int(d.Hours()/24))
 	}
 	return t.Local().Format("2006-01-02")
+}
+
+// pageNumbers lists the pages a pager links to; 0 stands for a gap. With more
+// than seven pages there are always seven entries, so the buttons do not move.
+func pageNumbers(page, pages int) []int {
+	if pages > 7 {
+		switch {
+		case page <= 4:
+			return []int{1, 2, 3, 4, 5, 0, pages}
+		case page >= pages-3:
+			return []int{1, 0, pages - 4, pages - 3, pages - 2, pages - 1, pages}
+		default:
+			return []int{1, 0, page - 1, page, page + 1, 0, pages}
+		}
+	}
+	var out []int
+	for i := 1; i <= pages; i++ {
+		out = append(out, i)
+	}
+	return out
 }
 
 // reviewProgress is the line under a reviewer's name: state, how far, time and platforms.

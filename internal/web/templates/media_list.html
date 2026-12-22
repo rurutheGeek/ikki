@@ -35,7 +35,7 @@
 <p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
 {{if $d.Items}}
 <div class="posters">
-  {{range $d.Items}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" (and (eq .State "in_progress") .Progress) "Badge" (and .State (stateName $p.Lang .State)) "Rating" .Rating "Scale" $scale)}}{{end}}
+  {{range $d.Items}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" (and (eq .State "in_progress") .Progress) "Badge" (and .State (stateName $p.Lang .State)) "Lists" .Lists "Rating" .Rating "Scale" $scale)}}{{end}}
 </div>
 {{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "/media/%s?%s&" $d.Lot (queryWithout $d.Query "page")))}}
 {{else}}

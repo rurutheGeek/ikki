@@ -1,8 +1,8 @@
-{{define "poster"}}{{/* .M *store.Metadata, .Lang, .Badge, .Progress, .Rating, .Scale */}}
+{{define "poster"}}{{/* .M *store.Metadata, .Lang, .Badge, .Lists []store.ListTag, .Progress, .Rating, .Scale */}}{{$lang := .Lang}}
 <a class="poster" href="/item/{{.M.ID}}">
   <div class="img">
     {{with .M.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .M.Lot)}}</span>{{end}}
-    {{if .Badge}}<span class="tl pill">{{.Badge}}</span>{{end}}
+    {{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}
     {{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}
     {{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}
   </div>
@@ -104,11 +104,11 @@
 
 {{define "pager"}}{{/* .Page .Pages .Base (url with trailing ? or &) .P */}}
 {{if gt .Pages 1}}
-<div class="pager">
-  {{if gt .Page 1}}<a class="btn subtle" href="{{.Base}}page={{sub .Page 1}}">{{icon "chevron-left"}}</a>{{end}}
-  <span class="dim small">{{.Page}} / {{.Pages}}</span>
-  {{if lt .Page .Pages}}<a class="btn subtle" href="{{.Base}}page={{add .Page 1}}">{{icon "chevron-right"}}</a>{{end}}
-</div>
+<nav class="pager">
+  {{if gt .Page 1}}<a class="btn subtle" rel="prev" href="{{.Base}}page={{sub .Page 1}}">{{icon "chevron-left"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-left"}}</span>{{end}}
+  {{$page := .Page}}{{$base := .Base}}{{range pageNumbers .Page .Pages}}{{if eq . 0}}<span class="gap">…</span>{{else if eq . $page}}<span class="btn" aria-current="page">{{.}}</span>{{else}}<a class="btn subtle" href="{{$base}}page={{.}}">{{.}}</a>{{end}}{{end}}
+  {{if lt .Page .Pages}}<a class="btn subtle" rel="next" href="{{.Base}}page={{add .Page 1}}">{{icon "chevron-right"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-right"}}</span>{{end}}
+</nav>
 {{end}}
 {{end}}
 

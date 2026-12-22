@@ -348,8 +348,16 @@ func (s *Server) apiUsers(w http.ResponseWriter, r *http.Request, u *store.User)
 func apiUserMedia(xs []store.UserMediaItem) []map[string]any {
 	out := []map[string]any{}
 	for _, it := range xs {
-		out = append(out, map[string]any{"item": toAPIItem(it.Metadata), "state": it.State, "progress": it.Progress,
-			"times_seen": it.TimesSeen, "rating": it.Rating, "last_seen": it.LastSeen})
+		x := map[string]any{"item": toAPIItem(it.Metadata), "state": it.State, "progress": it.Progress,
+			"times_seen": it.TimesSeen, "rating": it.Rating, "last_seen": it.LastSeen}
+		if len(it.Lists) > 0 {
+			cs := []map[string]string{}
+			for _, c := range it.Lists {
+				cs = append(cs, map[string]string{"id": c.ID, "name": c.Name})
+			}
+			x["collections"] = cs
+		}
+		out = append(out, x)
 	}
 	return out
 }

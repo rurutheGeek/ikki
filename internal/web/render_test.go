@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/rurutheGeek/ikki/internal/i18n"
@@ -36,6 +37,27 @@ func TestJapaneseHasAllKeys(t *testing.T) {
 	for _, k := range i18n.Keys() {
 		if !i18n.Has("ja", k) {
 			t.Errorf("ja missing %s", k)
+		}
+	}
+}
+
+// The pager always reaches the first and last page, and keeps its width.
+func TestPageNumbers(t *testing.T) {
+	for _, c := range []struct {
+		page, pages int
+		want        string
+	}{
+		{1, 2, "[1 2]"},
+		{3, 7, "[1 2 3 4 5 6 7]"},
+		{1, 8, "[1 2 3 4 5 0 8]"},
+		{4, 8, "[1 2 3 4 5 0 8]"},
+		{5, 8, "[1 0 4 5 6 7 8]"},
+		{5, 14, "[1 0 4 5 6 0 14]"},
+		{11, 14, "[1 0 10 11 12 13 14]"},
+		{14, 14, "[1 0 10 11 12 13 14]"},
+	} {
+		if got := fmt.Sprint(pageNumbers(c.page, c.pages)); got != c.want {
+			t.Errorf("page %d of %d = %s, want %s", c.page, c.pages, got, c.want)
 		}
 	}
 }

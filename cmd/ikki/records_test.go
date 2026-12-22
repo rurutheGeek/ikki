@@ -338,3 +338,46 @@ func TestForgetWork(t *testing.T) {
 		t.Fatal("bob deleted a work he did not make")
 	}
 }
+
+// RE-10: the media list shows the lists a work is in, but nobody else's.
+func TestListTags(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	alice.signup("alice")
+	bob.signup("bob")
+	al, bo := newAPI(t, a, alice), newAPI(t, a, bob)
+	mid := alice.open("anime", "1")
+	add := func(x *api, name string) {
+		t.Helper()
+		var cs []struct{ ID, Name string }
+		x.must("GET", "/collections", nil, &cs, 200)
+		for _, c := range cs {
+			if c.Name == name {
+				x.must("POST", "/collections/"+c.ID+"/items", obj{"entity_lot": "metadata", "entity_id": mid}, nil, 200)
+				return
+			}
+		}
+		t.Fatalf("no list %s", name)
+	}
+	al.must("POST", "/collections", obj{"name": "Played before"}, nil, 201)
+	bo.must("POST", "/collections", obj{"name": "Secret of bob"}, nil, 201)
+	add(al, "Owned")
+	add(al, "Played before")
+	add(bo, "Secret of bob")
+	al.must("POST", "/items/"+mid+"/seen", obj{"state": "completed"}, nil, 200)
+	page := alice.get("/media/anime").Body
+	for _, want := range []string{`<span class="pill state">Completed</span>`, `<span class="pill">Owned</span>`, `<span class="pill">Played before</span>`} {
+		if strings.Count(page, want) != 1 {
+			t.Errorf("%d times %s", strings.Count(page, want), want)
+		}
+	}
+	mustNotContain(t, page, "Secret of bob")
+	mustNotContain(t, page, `<span class="pill">Completed</span>`) // the state already says so
+	var l struct {
+		Items []struct{ Collections []struct{ Name string } }
+	}
+	al.must("GET", "/media?lot=anime", nil, &l, 200)
+	if len(l.Items) != 1 || len(l.Items[0].Collections) != 2 {
+		t.Fatalf("api = %+v", l)
+	}
+}

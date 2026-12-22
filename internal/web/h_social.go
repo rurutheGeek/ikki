@@ -18,12 +18,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, u *store.User
 
 func (s *Server) activity(w http.ResponseWriter, r *http.Request, u *store.User) {
 	pg := max(atoi(r.URL.Query().Get("page"), 1), 1)
-	feed, _ := s.Store.RecentReviews(r.Context(), u.ID, pageSize+1, (pg-1)*pageSize)
-	hasNext := len(feed) > pageSize
-	if hasNext {
-		feed = feed[:pageSize]
-	}
-	s.render(w, r, "activity", map[string]any{"Feed": feed, "Page": pg, "HasNext": hasNext})
+	feed, _ := s.Store.RecentReviews(r.Context(), u.ID, pageSize, (pg-1)*pageSize)
+	total := s.Store.CountRecentReviews(r.Context(), u.ID)
+	s.render(w, r, "activity", map[string]any{"Feed": feed, "Page": pg, "Pages": (total + pageSize - 1) / pageSize})
 }
 
 func (s *Server) compare(w http.ResponseWriter, r *http.Request, u *store.User) {

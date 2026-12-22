@@ -29,7 +29,11 @@ type UserMediaItem struct {
 	TimesSeen int
 	Rating    *float64
 	LastSeen  string
+	Lists     []ListTag // the collections it is in, except those that repeat the state
 }
+
+// ListTag names a collection. System is set for the default ones.
+type ListTag struct{ ID, Name, System string }
 
 // UserMedia lists works a user interacted with.
 func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]UserMediaItem, int, error) {
@@ -114,7 +118,43 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 	for i := range items {
 		items[i].Metadata = ms[i]
 	}
+	if err := s.addListTags(ctx, userID, ids, items); err != nil {
+		return nil, 0, err
+	}
 	return items, total, nil
+}
+
+// addListTags fills in Lists. ids are the works of items, in the same order.
+func (s *Store) addListTags(ctx context.Context, userID string, ids []string, items []UserMediaItem) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	args := []any{userID, userID}
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT e.entity_id, c.id, c.name, coalesce(c.system_name,'') FROM collection_entity e JOIN collection c ON c.id = e.collection_id
+		WHERE (c.user_id = ? OR c.id IN (SELECT collection_id FROM collection_collaborator WHERE user_id = ?))
+		AND coalesce(c.system_name,'') NOT IN ('in_progress','completed')
+		AND e.entity_lot = 'metadata' AND e.entity_id IN (?`+strings.Repeat(",?", len(ids)-1)+`)
+		ORDER BY c.system_name IS NULL, c.created_on, c.id`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	byID := map[string][]ListTag{}
+	for rows.Next() {
+		var id string
+		var t ListTag
+		if err := rows.Scan(&id, &t.ID, &t.Name, &t.System); err != nil {
+			return err
+		}
+		byID[id] = append(byID[id], t)
+	}
+	for i, id := range ids {
+		items[i].Lists = byID[id]
+	}
+	return rows.Err()
 }
 
 // InProgress returns works the user is in the middle of, newest first.
