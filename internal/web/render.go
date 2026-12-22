@@ -85,7 +85,8 @@ func (s *Server) funcs() template.FuncMap {
 			}
 			return false
 		},
-		"lotEnabled":     func(u *store.User, l media.Lot) bool { return u == nil || u.Preferences.LotEnabled(l) },
+		"menu":           shownMenu,
+		"shownLots":      shownLots,
 		"minutes":        formatMinutes,
 		"hoursPart":      func(m int) string { return nonZero(m / 60) },
 		"minutesPart":    func(m int) string { return nonZero(m % 60) },

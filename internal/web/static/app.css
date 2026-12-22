@@ -51,7 +51,7 @@ h1 { font-size: 1.75rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.1rem; }
 
 /* shell */
 .shell { display: flex; min-height: 100vh; }
-.nav { width: 240px; flex-shrink: 0; background: var(--nav-bg); border-right: 1px solid var(--border); padding: 1rem .75rem;
+.nav { width: var(--nav-w, 240px); white-space: nowrap; overflow-x: hidden; flex-shrink: 0; background: var(--nav-bg); border-right: 1px solid var(--border); padding: 1rem .75rem;
   display: flex; flex-direction: column; gap: .15rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .nav .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.4rem; padding: .25rem .5rem 1rem; color: var(--text); }
 .nav .brand img { width: 32px; height: 32px; }
@@ -62,11 +62,24 @@ h1 { font-size: 1.75rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.1rem; }
 .nav .section { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-dim); padding: .9rem .6rem .25rem; }
 .nav .spacer { flex: 1; }
 .nav .sub { padding-left: .9rem; }
+.nav .icon { flex-shrink: 0; }
+.nav-handle { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 240px) - 1px); width: 6px; cursor: col-resize; touch-action: none; z-index: 45; }
+.nav-handle:hover, .nav-resizing .nav-handle { background: color-mix(in srgb, var(--primary) 45%, transparent); }
+.nav-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) { .nav-handle { width: 16px; left: calc(var(--nav-w, 240px) - 4px); } }
+.btn.nav-open { display: none; position: fixed; top: .6rem; left: .6rem; z-index: 44; background: var(--bg); }
+@media (min-width: 801px) {
+  .nav-closed .nav { display: none; }
+  .nav-closed .nav-handle { left: 0; }
+  .nav-closed .btn.nav-open { display: inline-flex; }
+  .nav-closed .container { padding-left: 3.75rem; }
+}
 .main { flex: 1; min-width: 0; }
 .topbar { display: none; }
 .container { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 @media (max-width: 800px) {
-  .nav { position: fixed; left: -260px; z-index: 50; transition: left .2s; box-shadow: var(--shadow); }
+  .nav { position: fixed; width: 240px; left: -260px; z-index: 50; transition: left .2s; box-shadow: var(--shadow); touch-action: pan-y; }
+  .nav-handle { display: none; }
   .nav.open { left: 0; }
   .topbar { display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 40; }
   .topbar .brand { font-weight: 700; color: var(--text); }

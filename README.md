@@ -75,6 +75,8 @@ API tokens for the [JSON API](docs/api.md).
 Genre and tag names are shown in Japanese too, and an admin can turn on
 [translation of descriptions into Japanese](docs/translation.md), done on the server
 by a small model (off by default; nothing is downloaded until it is turned on).
+The side menu is resized or closed by dragging its edge, opened and closed with
+Ctrl+B (⌘B), and each person chooses what it lists.
 
 <p align="center">
   <img src="docs/images/item-dark.png" alt="A work in the dark theme" width="49%">

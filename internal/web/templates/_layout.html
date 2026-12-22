@@ -8,6 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#228be6">
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+<script src="/static/nav.js?v={{.Version}}"></script>
 <script src="/static/app.js?v={{.Version}}" defer></script>
 <script src="/static/quick.js?v={{.Version}}" defer></script>
 </head>
@@ -16,22 +17,18 @@
 <div class="shell">
   <nav class="nav">
     <a class="brand" href="/"><img src="/static/icon.svg" alt="">ikki</a>
-    <a class="link {{if eq .Path "/"}}active{{end}}" href="/">{{icon "home"}} {{t .Lang "nav.dashboard"}}</a>
-    <a class="link {{if eq .Path "/activity"}}active{{end}}" href="/activity">{{icon "message"}} {{t .Lang "nav.activity"}}</a>
-    <div class="section">{{t .Lang "nav.media"}}</div>
-    {{$p := .}}{{range .Lots}}{{if lotEnabled $p.User .}}
-    <a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
+    {{$p := .}}{{range menu .User "top"}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}
+    {{with shownLots .User}}<div class="section">{{t $p.Lang "nav.media"}}</div>
+    {{range .}}<a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
     {{end}}{{end}}
-    <div class="section">{{t .Lang "nav.library"}}</div>
-    <a class="link {{if eq .Path "/collections"}}active{{end}}" href="/collections">{{icon "stack-2"}} {{t .Lang "nav.collections"}}</a>
-    <a class="link {{if eq .Path "/genres"}}active{{end}}" href="/genres">{{icon "category"}} {{t .Lang "nav.genres"}}</a>
-    <a class="link {{if eq .Path "/calendar"}}active{{end}}" href="/calendar">{{icon "calendar"}} {{t .Lang "nav.calendar"}}</a>
-    <a class="link {{if eq .Path "/statistics"}}active{{end}}" href="/statistics">{{icon "chart-bar"}} {{t .Lang "nav.statistics"}}</a>
-    <a class="link {{if eq .Path "/compare"}}active{{end}}" href="/compare">{{icon "arrows-diff"}} {{t .Lang "nav.compare"}}</a>
+    {{with menu .User "library"}}<div class="section">{{t $p.Lang "nav.library"}}</div>
+    {{range .}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}{{end}}
     <div class="spacer"></div>
     <a class="link {{if eq .Path "/settings"}}active{{end}}" href="/settings">{{icon "settings"}} {{t .Lang "nav.settings"}}</a>
     <form method="post" action="/auth/logout"><button class="link" type="submit">{{icon "logout"}} {{t .Lang "nav.logout"}} <span class="dim small">({{.User.Name}})</span></button></form>
   </nav>
+  <div class="nav-handle" aria-hidden="true"></div>
+  <button type="button" class="btn outline icon-only nav-open" data-nav aria-label="menu">{{icon "list-check"}}</button>
   <div class="main">
     <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "list-check"}}</button><a class="brand" href="/">ikki</a></div>
     <div class="container">
@@ -58,3 +55,5 @@
 {{end}}
 </body>
 </html>{{end}}
+
+{{define "navlink"}}<a class="link {{if eq .P.Path .Item.Href}}active{{end}}" href="{{.Item.Href}}">{{icon .Item.Icon}} {{t .P.Lang (printf "nav.%s" .Item.Key)}}</a>{{end}}

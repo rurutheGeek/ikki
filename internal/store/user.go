@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/auth"
@@ -33,6 +34,7 @@ type Preferences struct {
 	ShowSpoilers      bool              `json:"show_spoilers,omitempty"`
 	DisableNSFW       bool              `json:"disable_nsfw,omitempty"`
 	DisabledLots      []media.Lot       `json:"disabled_lots,omitempty"`
+	HiddenMenu        []string          `json:"hidden_menu,omitempty"` // other side menu entries
 	DashboardHidden   []string          `json:"dashboard_hidden,omitempty"`
 	DateFormat        string            `json:"date_format,omitempty"`
 	Notifications     NotificationPrefs `json:"notifications"`
@@ -58,6 +60,9 @@ func DefaultPreferences(lang string) Preferences {
 			NewReview: true, ReviewReply: true, ReminderDue: true},
 	}
 }
+
+// MenuShown reports whether a side menu entry is wanted.
+func (p Preferences) MenuShown(key string) bool { return !slices.Contains(p.HiddenMenu, key) }
 
 func (p Preferences) LotEnabled(l media.Lot) bool {
 	for _, d := range p.DisabledLots {

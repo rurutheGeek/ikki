@@ -1,12 +1,10 @@
-// Small helpers: navigation drawer, dialogs, tabs, spoilers, theme.
+// Small helpers: dialogs, tabs, spoilers, theme. The side menu is in nav.js.
 (function () {
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-open]");
     if (t) { e.preventDefault(); var d = document.getElementById(t.dataset.open); if (d) d.showModal(); return; }
     t = e.target.closest("[data-close]");
     if (t) { e.preventDefault(); t.closest("dialog").close(); return; }
-    t = e.target.closest("[data-nav]");
-    if (t) { e.preventDefault(); document.querySelector(".nav").classList.toggle("open"); return; }
     t = e.target.closest(".spoiler");
     if (t) { t.classList.add("shown"); return; }
     t = e.target.closest("[data-confirm]");

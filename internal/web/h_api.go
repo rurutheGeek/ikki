@@ -254,6 +254,7 @@ func (s *Server) apiMeUpdate(w http.ResponseWriter, r *http.Request, u *store.Us
 			ShowSpoilers      *bool                    `json:"show_spoilers"`
 			DisableNSFW       *bool                    `json:"disable_nsfw"`
 			DisabledLots      *[]media.Lot             `json:"disabled_lots"`
+			HiddenMenu        *[]string                `json:"hidden_menu"`
 			Notifications     *store.NotificationPrefs `json:"notifications"`
 		} `json:"preferences"`
 	}
@@ -315,6 +316,10 @@ func (s *Server) apiMeUpdate(w http.ResponseWriter, r *http.Request, u *store.Us
 					pr.DisabledLots = append(pr.DisabledLots, l)
 				}
 			}
+		}
+		if p.HiddenMenu != nil {
+			// keep only known entries: those not among the ones left visible
+			pr.HiddenMenu = hiddenMenu(hiddenMenu(*p.HiddenMenu))
 		}
 		if p.Notifications != nil {
 			pr.Notifications = *p.Notifications

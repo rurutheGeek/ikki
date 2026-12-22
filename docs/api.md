@@ -19,7 +19,7 @@ they see: other people's private reviews and collections stay hidden.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/me` | You, the kinds and sources this server has |
-| PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `notifications`). Only the fields sent change |
+| PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
 | GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
 | GET | `/translation` | Whether descriptions are translated into Japanese: `enabled`, `state`, `translated`, `pending` |

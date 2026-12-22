@@ -29,8 +29,12 @@
     </div>
     <label class="check"><input type="checkbox" name="show_spoilers" {{if $pr.ShowSpoilers}}checked{{end}}> {{t .Lang "settings.show_spoilers"}}</label>
     <label class="check"><input type="checkbox" name="disable_nsfw" {{if $pr.DisableNSFW}}checked{{end}}> {{t .Lang "settings.disable_nsfw"}}</label>
-    <div><label>{{t .Lang "settings.lots"}}</label>
-      <div class="grid2">{{range .Data.AllLots}}<label class="check"><input type="checkbox" name="lots" value="{{.}}" {{if $pr.LotEnabled .}}checked{{end}}> {{lotName $p.Lang .}}</label>{{end}}</div></div>
+    <div><label>{{t .Lang "settings.menu"}}</label>
+      <div class="grid2">
+        {{range .Data.MenuTop}}<label class="check"><input type="checkbox" name="menu" value="{{.Key}}" {{if $pr.MenuShown .Key}}checked{{end}}> {{t $p.Lang (printf "nav.%s" .Key)}}</label>{{end}}
+        {{range .Data.AllLots}}<label class="check"><input type="checkbox" name="lots" value="{{.}}" {{if $pr.LotEnabled .}}checked{{end}}> {{lotName $p.Lang .}}</label>{{end}}
+        {{range .Data.MenuLibrary}}<label class="check"><input type="checkbox" name="menu" value="{{.Key}}" {{if $pr.MenuShown .Key}}checked{{end}}> {{t $p.Lang (printf "nav.%s" .Key)}}</label>{{end}}
+      </div></div>
     <div><button class="btn">{{t .Lang "action.save"}}</button></div>
   </div>
 </div>

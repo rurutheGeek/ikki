@@ -13,6 +13,7 @@ import (
 
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
 	s.render(w, r, "settings", map[string]any{"Languages": i18n.Languages, "AllLots": media.Lots,
+		"MenuTop": menuGroups["top"], "MenuLibrary": menuGroups["library"],
 		"Scales": []store.ReviewScale{store.OutOfFive, store.OutOfTen, store.OutOfHundred, store.ThreePointSmiley}})
 }
 
@@ -45,6 +46,7 @@ func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *stor
 			p.DisabledLots = append(p.DisabledLots, l)
 		}
 	}
+	p.HiddenMenu = hiddenMenu(r.Form["menu"])
 	n := &p.Notifications
 	n.NewEpisode = r.FormValue("n_new_episode") == "on"
 	n.StatusChanged = r.FormValue("n_status_changed") == "on"
