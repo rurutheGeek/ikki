@@ -73,6 +73,7 @@
       <a class="btn outline" href="#reviews" data-tab="reviews" onclick="document.querySelector('.tabs a[data-tab=reviews]').click()">{{icon "star"}} {{if $d.Mine}}{{t .Lang "review.edit"}}{{else}}{{t .Lang "review.write"}}{{end}}</a>
       {{if ne $m.Source "custom"}}<form method="post" action="/item/{{$m.ID}}/refresh"><button class="btn subtle" title="{{t .Lang "action.refresh"}}">{{icon "refresh"}}</button></form>{{end}}
       {{with $m.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{sourceName $p.Lang $m.Source}}">{{icon "external-link"}}</a>{{end}}
+      {{if $d.InLibrary}}<form method="post" action="/item/{{$m.ID}}/delete"><button class="btn subtle" title="{{t .Lang "action.delete"}}" data-confirm="{{t .Lang "confirm.delete_item"}}">{{icon "trash"}}</button></form>{{end}}
     </div>
   </div>
 </div>

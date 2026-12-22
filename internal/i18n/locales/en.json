@@ -58,6 +58,7 @@
  "completion.extra": "Main + extras",
  "completion.main": "Main story",
  "confirm.delete": "Delete this?",
+ "confirm.delete_item": "Delete this work from your library? Your history, rating and review of it are deleted too.",
  "confirm.delete_user": "Delete this user and all their data?",
  "custom.chapters": "Chapters",
  "custom.comma_separated": "Separate with commas",

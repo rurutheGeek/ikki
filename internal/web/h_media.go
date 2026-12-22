@@ -206,7 +206,7 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
 		"Suggestions": sugg, "History": history, "Current": current, "Reviews": reviews, "Mine": mine,
 		"InCollections": inCols, "Collections": cols, "Avg": avg, "NRatings": nRatings,
-		"FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
+		"InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
 		"Translated": s.translatedDescription(ctx, r, m)})
 }
 
@@ -222,6 +222,21 @@ func (s *Server) itemRefresh(w http.ResponseWriter, r *http.Request, u *store.Us
 		setFlash(w, "flash.refreshed")
 	}
 	http.Redirect(w, r, "/item/"+m.ID, http.StatusSeeOther)
+}
+
+// itemDelete takes a work out of the user's own library.
+func (s *Server) itemDelete(w http.ResponseWriter, r *http.Request, u *store.User) {
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.Store.ForgetMetadata(r.Context(), u.ID, m.ID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	setFlash(w, "flash.deleted")
+	http.Redirect(w, r, "/media/"+string(m.Lot), http.StatusSeeOther)
 }
 
 func seenFromForm(r *http.Request) store.Seen {

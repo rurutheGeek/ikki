@@ -59,7 +59,7 @@ Ryot の表の考え方をそのまま使う。
 - `seen`：見た・読んだ・遊んだ記録。状態は in_progress / on_a_hold / dropped / completed。進み具合（%）、開始日・終了日、話数・巻数など。
 - `review`：評価。点数は 0〜100 で持ち、表示はユーザーごとの設定（星5・10点・100点・顔3段階）で換算する。本文、ネタバレ、公開・非公開。
 - `review_comment`：レビューへの返信。
-- `collection` / `collection_entity`：リスト。既定のリスト（見たい、進行中、完了、監視中、所持、リマインダー）は Ryot と同じ。共同編集者を持てる。
+- `collection` / `collection_entity`：リスト。既定のリスト（ウォッチリスト、進行中、完了、監視中、所持、リマインダー）は Ryot と同じ。共同編集者を持てる。
 - `integration`、`notification_platform`、`import_report`、`access_link`、`calendar_event`：後半の機能で使う。
 
 ## 画面（Ryot と同じ構成）

@@ -162,6 +162,48 @@ func (s *Store) TouchUserEntity(ctx context.Context, userID, lot, id string) {
 		ON CONFLICT(user_id, entity_lot, entity_id) DO UPDATE SET last_updated_on = excluded.last_updated_on`, userID, lot, id)
 }
 
+// InLibrary reports whether the work is in a user's media lists.
+func (s *Store) InLibrary(ctx context.Context, userID, metadataID string) bool {
+	var ok bool
+	s.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM user_to_entity WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ?)`,
+		userID, metadataID).Scan(&ok)
+	return ok
+}
+
+// ForgetMetadata takes a work out of a user's library: their history and
+// reviews of it, and its place in their collections. What other people
+// recorded stays. A work the user made by hand is deleted when nobody else
+// recorded anything about it.
+func (s *Store) ForgetMetadata(ctx context.Context, userID, metadataID string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `DELETE FROM user_to_entity WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ?`, userID, metadataID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return media.ErrNotFound
+	}
+	for _, q := range []string{
+		`DELETE FROM seen WHERE user_id = ? AND metadata_id = ?`,
+		`DELETE FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ?`,
+		`DELETE FROM collection_entity WHERE collection_id IN (SELECT id FROM collection WHERE user_id = ?) AND entity_lot = 'metadata' AND entity_id = ?`,
+		`DELETE FROM metadata WHERE source = 'custom' AND created_by_user_id = ? AND id = ?
+			AND NOT EXISTS (SELECT 1 FROM user_to_entity WHERE entity_lot = 'metadata' AND entity_id = metadata.id)
+			AND NOT EXISTS (SELECT 1 FROM seen WHERE metadata_id = metadata.id)
+			AND NOT EXISTS (SELECT 1 FROM review WHERE entity_lot = 'metadata' AND entity_id = metadata.id)
+			AND NOT EXISTS (SELECT 1 FROM collection_entity WHERE entity_lot = 'metadata' AND entity_id = metadata.id)`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, userID, metadataID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // ProgressFor computes percent progress from where the user is in a work.
 func ProgressFor(m *Metadata, e SeenExtra) float64 {
 	sp := m.Specifics

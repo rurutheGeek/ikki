@@ -90,6 +90,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("POST /api/v1/items/custom", s.apiCustomCreate)
 	h("GET /api/v1/items/{id}", s.apiItem)
 	h("PATCH /api/v1/items/{id}", s.apiCustomUpdate)
+	h("DELETE /api/v1/items/{id}", s.apiItemDelete)
 	h("POST /api/v1/items/{id}/refresh", s.apiRefresh)
 	h("GET /api/v1/media", s.apiMedia)
 	// history
@@ -563,6 +564,15 @@ func (s *Server) apiRefresh(w http.ResponseWriter, r *http.Request, u *store.Use
 		return
 	}
 	writeJSON(w, 200, toAPIItem(m))
+}
+
+// apiItemDelete takes a work out of the user's own library.
+func (s *Server) apiItemDelete(w http.ResponseWriter, r *http.Request, u *store.User) {
+	if err := s.Store.ForgetMetadata(r.Context(), u.ID, r.PathValue("id")); err != nil {
+		apiFail(w, err, "item")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) apiItem(w http.ResponseWriter, r *http.Request, u *store.User) {

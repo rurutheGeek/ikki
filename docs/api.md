@@ -34,6 +34,7 @@ they see: other people's private reviews and collections stay hidden.
 | POST | `/items/custom` | Make a work by hand. See below |
 | GET | `/items/{id}` | The work with genres, people, series, suggestions, your history, the reviews you can see, the collections it is in, the average rating and, while translation is on, `translations` (`{"ja": "..."}`) |
 | PATCH | `/items/{id}` | Change a work made by hand (its maker or an admin). Only the fields sent change |
+| DELETE | `/items/{id}` | Take the work out of your library: your history, reviews and collection entries of it. Other people's records stay. A work you made by hand is deleted when nobody else recorded anything about it |
 | POST | `/items/{id}/refresh` | Fetch the work again from its source |
 | GET | `/media?lot=anime[&state=in_progress][&q=][&sort=][&order=asc][&limit=][&offset=]` | Your works of one kind |
 

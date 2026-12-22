@@ -262,3 +262,79 @@ func TestRefreshKeepsRecords(t *testing.T) {
 		t.Fatalf("details not refreshed: %+v", m)
 	}
 }
+
+// RE-9: a work can be taken out of one's own library; other people's records stay.
+func TestForgetWork(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	ua := alice.signup("alice")
+	ub := bob.signup("bob")
+	al, bo := newAPI(t, a, alice), newAPI(t, a, bob)
+	count := func(q string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := a.st.DB.QueryRow(q, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	left := func(uid, mid string) int {
+		return count(`SELECT (SELECT count(*) FROM seen WHERE user_id = ?1 AND metadata_id = ?2)
+			+ (SELECT count(*) FROM review WHERE user_id = ?1 AND entity_id = ?2)
+			+ (SELECT count(*) FROM user_to_entity WHERE user_id = ?1 AND entity_id = ?2)
+			+ (SELECT count(*) FROM collection_entity e JOIN collection c ON c.id = e.collection_id WHERE c.user_id = ?1 AND e.entity_id = ?2)`, uid, mid)
+	}
+	record := func(x *api, mid string) {
+		t.Helper()
+		x.must("POST", "/items/"+mid+"/seen", obj{"state": "completed"}, nil, 200)
+		x.must("POST", "/reviews", obj{"entity_lot": "metadata", "entity_id": mid, "rating": 80, "text": "good"}, nil, 200)
+	}
+
+	// a work from a source, recorded by both
+	mid := alice.open("anime", "1")
+	if strings.Contains(alice.get("/item/"+mid).Body, "/item/"+mid+"/delete") {
+		t.Fatal("delete is offered for a work that is not in the library")
+	}
+	record(al, mid)
+	record(bo, mid)
+	bobs := left(ub.ID, mid)
+	if !strings.Contains(alice.get("/item/"+mid).Body, "/item/"+mid+"/delete") {
+		t.Fatal("no delete button")
+	}
+	if r := alice.post("/item/" + mid + "/delete"); r.Code != http.StatusSeeOther || r.Location != "/media/anime" {
+		t.Fatalf("delete = %d %s", r.Code, r.Location)
+	}
+	if n := left(ua.ID, mid); n != 0 {
+		t.Fatalf("%d records of alice left", n)
+	}
+	if n := left(ub.ID, mid); n != bobs || bobs < 4 {
+		t.Fatalf("bob had %d records, now %d", bobs, n)
+	}
+	if count(`SELECT count(*) FROM metadata WHERE id = ?`, mid) != 1 {
+		t.Fatal("the work of a source was deleted")
+	}
+	al.must("DELETE", "/items/"+mid, nil, nil, 404) // already gone
+
+	// a work made by hand goes away with its last record
+	custom := func() string {
+		var it struct{ ID string }
+		al.must("POST", "/items/custom", obj{"lot": "video_game", "title": "Tool"}, &it, 201)
+		return it.ID
+	}
+	own := custom()
+	al.must("DELETE", "/items/"+own, nil, nil, 204)
+	if count(`SELECT count(*) FROM metadata WHERE id = ?`, own) != 0 {
+		t.Fatal("the hand-made work stayed")
+	}
+	shared := custom()
+	record(bo, shared)
+	al.must("DELETE", "/items/"+shared, nil, nil, 204)
+	if count(`SELECT count(*) FROM metadata WHERE id = ?`, shared) != 1 || left(ub.ID, shared) < 4 {
+		t.Fatal("bob lost his records of alice's work")
+	}
+	// bob did not make it, so it stays when he lets go too
+	bo.must("DELETE", "/items/"+shared, nil, nil, 204)
+	if count(`SELECT count(*) FROM metadata WHERE id = ?`, shared) != 1 {
+		t.Fatal("bob deleted a work he did not make")
+	}
+}
