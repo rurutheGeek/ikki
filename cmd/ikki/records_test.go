@@ -491,3 +491,32 @@ func TestUpdateKeepsUnsentFields(t *testing.T) {
 	x.must("PATCH", "/seen/"+sid, obj{"state": "completed"}, nil, 200)
 	check("patch", "completed", 750)
 }
+
+// RE-16: a work on hold is not in progress.
+func TestOnHoldIsNotInProgress(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	mid := c.open("anime", "1")
+	title := ""
+	a.st.DB.QueryRow(`SELECT title FROM metadata WHERE id = ?`, mid).Scan(&title)
+	listed := func() (n int) {
+		a.st.DB.QueryRow(`SELECT count(*) FROM collection_entity e JOIN collection c ON c.id = e.collection_id
+			WHERE c.user_id = ? AND c.system_name = 'in_progress' AND e.entity_id = ?`, u.ID, mid).Scan(&n)
+		return
+	}
+	check := func(state string, want int) {
+		t.Helper()
+		c.post("/item/"+mid+"/quick", "do", "state", "value", state)
+		home, err := a.st.InProgress(t.Context(), u.ID, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(home) != want || listed() != want {
+			t.Fatalf("%s: home %d, list %d, want %d", state, len(home), listed(), want)
+		}
+	}
+	check("in_progress", 1)
+	check("on_a_hold", 0)
+	check("in_progress", 1)
+}

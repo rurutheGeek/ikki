@@ -164,7 +164,7 @@ func (s *Store) addListTags(ctx context.Context, userID string, ids []string, it
 func (s *Store) InProgress(ctx context.Context, userID string, limit int) ([]UserMediaItem, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT metadata_id, state, progress, last_updated_on FROM (
 		SELECT metadata_id, state, progress, last_updated_on, row_number() OVER (PARTITION BY metadata_id ORDER BY last_updated_on DESC) rn
-		FROM seen WHERE user_id = ?) WHERE rn = 1 AND state IN ('in_progress','on_a_hold') ORDER BY last_updated_on DESC LIMIT ?`, userID, limit)
+		FROM seen WHERE user_id = ?) WHERE rn = 1 AND state = 'in_progress' ORDER BY last_updated_on DESC LIMIT ?`, userID, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -143,13 +143,13 @@ func (s *Store) afterSeenChange(ctx context.Context, userID, metadataID string) 
 		return
 	}
 	switch media.SeenState(state) {
-	case media.InProgress, media.OnAHold:
+	case media.InProgress:
 		s.AddToCollection(ctx, userID, inProgress, "metadata", metadataID, nil)
 		s.RemoveFromCollection(ctx, completed, "metadata", metadataID)
 	case media.Completed:
 		s.AddToCollection(ctx, userID, completed, "metadata", metadataID, nil)
 		s.RemoveFromCollection(ctx, inProgress, "metadata", metadataID)
-	case media.Dropped:
+	case media.OnAHold, media.Dropped:
 		s.RemoveFromCollection(ctx, inProgress, "metadata", metadataID)
 	}
 	s.RemoveFromCollection(ctx, watchlist, "metadata", metadataID)
