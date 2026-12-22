@@ -40,6 +40,13 @@
     </div>
   </div>
 </div>
+<dialog id="dlg-confirm">
+  <p></p>
+  <div class="row end">
+    <button type="button" class="btn subtle" data-close autofocus>{{t .Lang "action.cancel"}}</button>
+    <button type="button" class="btn danger" data-ok>{{t .Lang "action.delete"}}</button>
+  </div>
+</dialog>
 <dialog id="quick" data-failed="{{t .Lang "quick.failed"}}">
   <div class="q-head"><strong class="q-title"></strong><button type="button" class="btn subtle icon-only" data-close aria-label="{{t .Lang "quick.close"}}">{{icon "x"}}</button></div>
   <div class="q-content"></div>

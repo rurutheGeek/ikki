@@ -10,7 +10,7 @@
     t = e.target.closest(".spoiler");
     if (t) { t.classList.add("shown"); return; }
     t = e.target.closest("[data-confirm]");
-    if (t && !confirm(t.dataset.confirm)) { e.preventDefault(); return; }
+    if (t) { e.preventDefault(); ask(t); return; }
     t = e.target.closest(".tabs a[data-tab]");
     if (t) {
       e.preventDefault();
@@ -27,10 +27,13 @@
     document.querySelectorAll(".tabpanel").forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + name); });
   }
   if (location.hash) showTab(location.hash.slice(1));
-  document.addEventListener("submit", function (e) {
-    var b = e.submitter;
-    if (b && b.dataset.confirm && !confirm(b.dataset.confirm)) e.preventDefault();
-  });
+  // ask on the page before a button that deletes, then send its form
+  function ask(button) {
+    var d = document.getElementById("dlg-confirm"), ok = d.querySelector("[data-ok]");
+    d.querySelector("p").textContent = button.dataset.confirm;
+    ok.onclick = function () { d.close(); button.form.requestSubmit(button); };
+    d.showModal();
+  }
   // hours with a decimal point are the whole time: empty the minutes to show it
   document.addEventListener("input", function (e) {
     if (e.target.name !== "hours" || !/[.．]/.test(e.target.value)) return;

@@ -1,5 +1,6 @@
 {
  "action.apply": "Apply",
+ "action.cancel": "Cancel",
  "action.create": "Create",
  "action.delete": "Delete",
  "action.edit": "Edit",

@@ -229,6 +229,9 @@ dialog#quick::backdrop { background: transparent; }
 /* dialogs */
 dialog { border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; background: var(--bg); color: var(--text); width: min(520px, 94vw); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog#dlg-confirm { width: min(360px, 94vw); }
+#dlg-confirm p { margin: 0 0 1.25rem; }
+#dlg-confirm .row { justify-content: flex-end; }
 dialog .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
 
 /* stats */
