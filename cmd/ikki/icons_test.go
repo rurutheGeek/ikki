@@ -25,5 +25,5 @@ func TestIconsAreServed(t *testing.T) {
 			t.Errorf("%s = %d", p, r.Code)
 		}
 	}
-	mustContain(t, c.get("/auth/login").Body, `rel="apple-touch-icon"`)
+	mustContain(t, c.get("/auth/signup").Body, `rel="apple-touch-icon"`)
 }
