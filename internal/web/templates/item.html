@@ -196,7 +196,7 @@
   <div><label>{{t $p.Lang "progress.watched_on"}}</label><input name="provider_watched_on" value="{{if $x}}{{$x.ProviderWatchedOn}}{{end}}" placeholder="Netflix, Steam..."></div>
   <div><label>{{t $p.Lang (printf "time_label.%s" $m.Lot)}}</label>
     <div class="duration">
-      <input type="number" name="hours" min="0" value="{{if $x}}{{hoursPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.hours_unit"}}</span>
+      <input type="text" name="hours" inputmode="decimal" pattern="[0-9０-９,，.．]*\s*(時間|hours|hour|hrs|h)?" value="{{if $x}}{{hoursPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.hours_unit"}}</span>
       <input type="number" name="minutes" min="0" value="{{if $x}}{{minutesPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.minutes_unit"}}</span>
     </div></div>
 </div>

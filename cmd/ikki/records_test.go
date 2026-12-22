@@ -398,7 +398,7 @@ func TestTimeSpentInput(t *testing.T) {
 		t.Fatalf("minutes = %d, want 750", n)
 	}
 	page := c.get("/item/" + mid).Body
-	mustContain(t, page, `name="hours" min="0" value="12"`)
+	mustContain(t, page, `value="12"><span>`)
 	mustContain(t, page, `name="minutes" min="0" value="30"`)
 }
 

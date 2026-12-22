@@ -3,8 +3,10 @@ package web
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -239,6 +241,34 @@ func (s *Server) itemDelete(w http.ResponseWriter, r *http.Request, u *store.Use
 	http.Redirect(w, r, "/media/"+string(m.Lot), http.StatusSeeOther)
 }
 
+// minutesFromInput adds up the two time fields. Hours may be written as game
+// launchers show them: "4.1", "4.1時間", "1,234.5 hours".
+func minutesFromInput(hours, minutes string) int {
+	h := strings.Map(func(r rune) rune {
+		switch {
+		case r >= '０' && r <= '９':
+			return r - '０' + '0'
+		case r == '．':
+			return '.'
+		case r == ',' || r == '，' || r == ' ' || r == '　':
+			return -1
+		}
+		return r
+	}, hours)
+	for _, unit := range []string{"時間", "hours", "hour", "hrs", "h"} {
+		if x, ok := strings.CutSuffix(h, unit); ok {
+			h = x
+			break
+		}
+	}
+	total := max(atoi(minutes, 0), 0)
+	// the comparison also turns away NaN, Inf and absurd numbers
+	if n, err := strconv.ParseFloat(h, 64); err == nil && n > 0 && n < 1e6 {
+		total += int(math.Round(n * 60))
+	}
+	return total
+}
+
 func seenFromForm(r *http.Request) store.Seen {
 	return store.Seen{
 		State:      media.SeenState(r.FormValue("state")),
@@ -251,7 +281,7 @@ func seenFromForm(r *http.Request) store.Seen {
 			PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0), Platform: strings.TrimSpace(r.FormValue("platform")),
 			Completion: r.FormValue("completion"),
 		},
-		ManualMinutes:     max(atoi(r.FormValue("hours"), 0), 0)*60 + max(atoi(r.FormValue("minutes"), 0), 0),
+		ManualMinutes:     minutesFromInput(r.FormValue("hours"), r.FormValue("minutes")),
 		ProviderWatchedOn: strings.TrimSpace(r.FormValue("provider_watched_on")),
 	}
 }
