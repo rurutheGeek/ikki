@@ -341,7 +341,7 @@
  "source.vndb": "VNDB",
  "source.youtube_music": "YouTube Music",
  "state.completed": "完了",
- "state.dropped": "やめた",
+ "state.dropped": "中止",
  "state.in_progress": "進行中",
  "state.on_a_hold": "中断",
  "state.unseen": "未着手",
