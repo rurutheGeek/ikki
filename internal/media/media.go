@@ -93,6 +93,7 @@ type SearchItem struct {
 	Source      Source `json:"source"`
 	Identifier  string `json:"identifier"`
 	Title       string `json:"title"`
+	TitleJa     string `json:"title_ja,omitempty"`
 	Image       string `json:"image,omitempty"`
 	PublishYear int    `json:"publish_year,omitempty"`
 }
@@ -133,6 +134,7 @@ type Details struct {
 	Source           Source            `json:"source"`
 	Identifier       string            `json:"identifier"`
 	Title            string            `json:"title"`
+	TitleJa          string            `json:"title_ja,omitempty"`
 	OriginalTitle    string            `json:"original_title,omitempty"`
 	Description      string            `json:"description,omitempty"`
 	PublishYear      int               `json:"publish_year,omitempty"`

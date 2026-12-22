@@ -37,6 +37,14 @@ type title struct {
 	Native  string `json:"native"`
 }
 
+// japanese is the native title of a work from Japan.
+func japanese(t title, country string) string {
+	if country == "JP" && media.HasCJK(t.Native) {
+		return t.Native
+	}
+	return ""
+}
+
 func (p *Provider) pick(t title) string {
 	var order []string
 	switch p.PreferredTitle {
@@ -84,7 +92,7 @@ const searchQuery = `query($search: String, $type: MediaType, $page: Int, $perPa
   Page(page: $page, perPage: $perPage) {
     pageInfo { total hasNextPage }
     media(search: $search, type: $type, sort: SEARCH_MATCH) {
-      id title { romaji english native } coverImage { large } startDate { year }
+      id title { romaji english native } countryOfOrigin coverImage { large } startDate { year }
     }
   }
 }`
@@ -98,10 +106,11 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, q string, page int
 				HasNextPage bool `json:"hasNextPage"`
 			} `json:"pageInfo"`
 			Media []struct {
-				ID         int                    `json:"id"`
-				Title      title                  `json:"title"`
-				CoverImage struct{ Large string } `json:"coverImage"`
-				StartDate  fuzzyDate              `json:"startDate"`
+				ID              int                    `json:"id"`
+				Title           title                  `json:"title"`
+				CountryOfOrigin string                 `json:"countryOfOrigin"`
+				CoverImage      struct{ Large string } `json:"coverImage"`
+				StartDate       fuzzyDate              `json:"startDate"`
 			} `json:"media"`
 		} `json:"Page"`
 	}](ctx, searchQuery, map[string]any{"search": q, "type": mediaType(lot), "page": page, "perPage": 20})
@@ -110,7 +119,7 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, q string, page int
 	}
 	for _, m := range data.Page.Media {
 		out.Items = append(out.Items, media.SearchItem{Lot: lot, Source: media.AniList, Identifier: strconv.Itoa(m.ID),
-			Title: p.pick(m.Title), Image: m.CoverImage.Large, PublishYear: m.StartDate.Year})
+			Title: p.pick(m.Title), TitleJa: japanese(m.Title, m.CountryOfOrigin), Image: m.CoverImage.Large, PublishYear: m.StartDate.Year})
 	}
 	out.Total = data.Page.PageInfo.Total
 	out.HasNext = data.Page.PageInfo.HasNextPage
@@ -127,7 +136,7 @@ const detailsQuery = `query($id: Int, $type: MediaType) {
     staff(perPage: 15, sort: [RELEVANCE]) { edges { role node { id name { full native } image { medium } } } }
     characters(perPage: 15, sort: [ROLE, RELEVANCE]) { edges { role node { name { full } } voiceActors(language: JAPANESE) { id name { full native } image { medium } } } }
     airingSchedule(notYetAired: true, perPage: 50) { nodes { episode airingAt } }
-    recommendations(perPage: 12, sort: [RATING_DESC]) { nodes { mediaRecommendation { id type title { romaji english native } coverImage { large } startDate { year } } } }
+    recommendations(perPage: 12, sort: [RATING_DESC]) { nodes { mediaRecommendation { id type countryOfOrigin title { romaji english native } coverImage { large } startDate { year } } } }
   }
 }`
 
@@ -198,11 +207,12 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 			Recommendations struct {
 				Nodes []struct {
 					MediaRecommendation *struct {
-						ID         int                    `json:"id"`
-						Type       string                 `json:"type"`
-						Title      title                  `json:"title"`
-						CoverImage struct{ Large string } `json:"coverImage"`
-						StartDate  fuzzyDate              `json:"startDate"`
+						ID              int                    `json:"id"`
+						Type            string                 `json:"type"`
+						Title           title                  `json:"title"`
+						CountryOfOrigin string                 `json:"countryOfOrigin"`
+						CoverImage      struct{ Large string } `json:"coverImage"`
+						StartDate       fuzzyDate              `json:"startDate"`
 					} `json:"mediaRecommendation"`
 				} `json:"nodes"`
 			} `json:"recommendations"`
@@ -213,6 +223,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	}
 	m := data.Media
 	d = media.Details{Lot: lot, Source: media.AniList, Identifier: identifier, Title: p.pick(m.Title),
+		TitleJa:     japanese(m.Title, m.CountryOfOrigin),
 		Description: common.StripHTML(m.Description), PublishYear: m.StartDate.Year,
 		PublishDate:      common.Date(m.StartDate.Year, m.StartDate.Month, m.StartDate.Day),
 		ProductionStatus: strings.ToLower(m.Status), ProviderRating: float64(m.AverageScore), IsNSFW: m.IsAdult,
@@ -283,7 +294,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 			l = media.Manga
 		}
 		d.Suggestions = append(d.Suggestions, media.SearchItem{Lot: l, Source: media.AniList, Identifier: strconv.Itoa(r.ID),
-			Title: p.pick(r.Title), Image: r.CoverImage.Large, PublishYear: r.StartDate.Year})
+			Title: p.pick(r.Title), TitleJa: japanese(r.Title, r.CountryOfOrigin), Image: r.CoverImage.Large, PublishYear: r.StartDate.Year})
 	}
 	return d, nil
 }
@@ -314,11 +325,12 @@ const studioQuery = `query($id: Int) {
 }`
 
 type workNode struct {
-	ID         int                    `json:"id"`
-	Type       string                 `json:"type"`
-	Title      title                  `json:"title"`
-	CoverImage struct{ Large string } `json:"coverImage"`
-	StartDate  fuzzyDate              `json:"startDate"`
+	ID              int                    `json:"id"`
+	Type            string                 `json:"type"`
+	Title           title                  `json:"title"`
+	CountryOfOrigin string                 `json:"countryOfOrigin"`
+	CoverImage      struct{ Large string } `json:"coverImage"`
+	StartDate       fuzzyDate              `json:"startDate"`
 }
 
 func (p *Provider) item(n workNode) media.SearchItem {

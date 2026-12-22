@@ -43,8 +43,8 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 	where := []string{"ue.user_id = ?", "ue.entity_lot = 'metadata'", "m.lot = ?"}
 	args := []any{userID, f.Lot}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		where = append(where, "(m.title LIKE ? OR m.original_title LIKE ?)")
-		args = append(args, "%"+q+"%", "%"+q+"%")
+		where = append(where, "(m.title LIKE ? OR m.original_title LIKE ? OR m.title_ja LIKE ?)")
+		args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
 	}
 	switch f.State {
 	case "unseen":
@@ -68,7 +68,7 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 		args = append(args, f.Collection)
 	}
 	order := map[string]string{
-		"title":        "m.title COLLATE NOCASE",
+		"title":        titleExpr(ctx) + " COLLATE NOCASE",
 		"release_date": "coalesce(m.publish_date, m.publish_year)",
 		"rating":       "rv.rating",
 		"times_seen":   "coalesce(sc.n,0)",

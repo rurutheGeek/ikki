@@ -20,7 +20,7 @@
   <a class="poster" href="{{if .ID}}/item/{{.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
     <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $d.Lot)}}</span>{{end}}
       {{if .State}}<span class="tl pill">{{stateName $p.Lang .State}}</span>{{end}}</div>
-    <div class="title">{{.Title}}</div>
+    <div class="title">{{if and (eq $p.Lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
     <div class="meta">{{if .PublishYear}}{{.PublishYear}}{{end}}</div>
   </a>
   {{end}}

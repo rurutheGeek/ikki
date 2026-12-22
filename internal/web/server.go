@@ -121,6 +121,7 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 				ctx = context.WithValue(ctx, userKey, u)
 			}
 		}
+		ctx = store.WithTitleLang(ctx, s.lang(r.WithContext(ctx)))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

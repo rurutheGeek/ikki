@@ -95,6 +95,33 @@ type game struct {
 	ReleaseDates      []releaseDate     `json:"release_dates"`
 	Games             []game            `json:"games"`
 	VersionParent     *int              `json:"version_parent"`
+	Localizations     []struct {
+		Name   string `json:"name"`
+		Region *struct {
+			Identifier string `json:"identifier"`
+		} `json:"region"`
+	} `json:"game_localizations"`
+	AlternativeNames []struct {
+		Name    string `json:"name"`
+		Comment string `json:"comment"`
+	} `json:"alternative_names"`
+}
+
+// japaneseTitle prefers the Japanese release's name, then an alternative name
+// that is evidently Japanese. Chinese names also use Han characters, so those
+// without kana need IGDB to say they are Japanese.
+func (g game) japaneseTitle() string {
+	for _, l := range g.Localizations {
+		if media.HasKana(l.Name) || (l.Region != nil && l.Region.Identifier == "ja-JP" && media.HasCJK(l.Name)) {
+			return l.Name
+		}
+	}
+	for _, a := range g.AlternativeNames {
+		if media.HasKana(a.Name) || (strings.HasPrefix(strings.ToLower(a.Comment), "japanese") && media.HasCJK(a.Name)) {
+			return a.Name
+		}
+	}
+	return ""
 }
 
 type timeToBeat struct {
@@ -168,7 +195,7 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, query string, page
 		page = 1
 	}
 	q := quote(strings.TrimSpace(query))
-	body := fmt.Sprintf(`fields id,name,cover.image_id,first_release_date;
+	body := fmt.Sprintf(`fields id,name,cover.image_id,first_release_date,game_localizations.name,game_localizations.region.identifier,alternative_names.name,alternative_names.comment;
 where version_parent = null;
 search "%s";
 limit %d;
@@ -176,7 +203,7 @@ offset %d;`, q, pageSize, (page-1)*pageSize)
 	if !isASCII(q) {
 		// IGDB's full-text search only covers the main (usually English) name;
 		// Japanese and other titles live in alternative names and localizations.
-		body = fmt.Sprintf(`fields id,name,cover.image_id,first_release_date;
+		body = fmt.Sprintf(`fields id,name,cover.image_id,first_release_date,game_localizations.name,game_localizations.region.identifier,alternative_names.name,alternative_names.comment;
 where version_parent = null & (name ~ *"%[1]s"* | alternative_names.name ~ *"%[1]s"* | game_localizations.name ~ *"%[1]s"*);
 sort total_rating_count desc;
 limit %[2]d;
@@ -192,6 +219,7 @@ offset %[3]d;`, q, pageSize, (page-1)*pageSize)
 			Source:      media.IGDB,
 			Identifier:  strconv.Itoa(g.ID),
 			Title:       g.Name,
+			TitleJa:     g.japaneseTitle(),
 			Image:       p.imageURL(g.Cover),
 			PublishYear: year(g.FirstReleaseDate),
 		})
@@ -204,6 +232,14 @@ offset %[3]d;`, q, pageSize, (page-1)*pageSize)
 }
 
 const gameFields = `fields
+    game_localizations.name,
+    game_localizations.region.identifier,
+    alternative_names.name,
+    alternative_names.comment,
+    similar_games.game_localizations.name,
+    similar_games.game_localizations.region.identifier,
+    similar_games.alternative_names.name,
+    similar_games.alternative_names.comment,
     id,
     name,
     summary,
@@ -250,6 +286,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 		Source:         media.IGDB,
 		Identifier:     identifier,
 		Title:          g.Name,
+		TitleJa:        g.japaneseTitle(),
 		Description:    common.StripHTML(g.Summary),
 		PublishYear:    year(g.FirstReleaseDate),
 		PublishDate:    unixDate(g.FirstReleaseDate),
@@ -301,6 +338,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 			Source:      media.IGDB,
 			Identifier:  strconv.Itoa(sg.ID),
 			Title:       sg.Name,
+			TitleJa:     sg.japaneseTitle(),
 			Image:       p.imageURL(sg.Cover),
 			PublishYear: year(sg.FirstReleaseDate),
 		})

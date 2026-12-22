@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"github.com/rurutheGeek/ikki/internal/store"
+	"html/template"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -421,4 +424,37 @@ func TestSortByTimeSpent(t *testing.T) {
 	page := c.get("/media/anime?sort=time_spent").Body
 	mustContain(t, page, `value="time_spent" selected`)
 	mustNotContain(t, page, `>Owned</option>`)
+}
+
+// RE-13: Japanese readers see the Japanese title and can search either name.
+// Others, and the export, keep the source's title.
+func TestJapaneseTitle(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	x := newAPI(t, a, c)
+	mid := c.open("anime", "1")
+	x.must("POST", "/items/"+mid+"/seen", obj{"state": "completed"}, nil, 200)
+	var en string
+	a.st.DB.QueryRow(`SELECT title FROM metadata WHERE id = ?`, mid).Scan(&en)
+	a.st.DB.Exec(`UPDATE metadata SET title_ja = 'よつばと！' WHERE id = ?`, mid)
+	mustNotContain(t, c.get("/media/anime").Body, "よつばと！")
+	a.st.DB.Exec(`UPDATE user SET preferences = json_set(preferences, '$.language', 'ja') WHERE id = ?`, u.ID)
+	for _, path := range []string{"/media/anime", "/item/" + mid, "/media/anime?q=" + url.QueryEscape("よつば"), "/media/anime?q=" + url.QueryEscape(en)} {
+		mustContain(t, c.get(path).Body, "よつばと！")
+	}
+	mustContain(t, c.get("/item/"+mid).Body, template.HTMLEscapeString(en))
+	var got struct {
+		Items []struct {
+			Item struct{ Title, OriginalTitle string }
+		}
+	}
+	x.must("GET", "/media?lot=anime", nil, &got, 200)
+	if got.Items[0].Item.Title != "よつばと！" {
+		t.Fatalf("api = %+v", got)
+	}
+	m, err := a.st.Metadata(store.WithTitleLang(t.Context(), "ja"), mid)
+	if err != nil || m.SourceTitle != en {
+		t.Fatalf("source title = %v %v", m, err)
+	}
 }

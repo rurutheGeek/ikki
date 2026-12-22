@@ -17,7 +17,9 @@ type Metadata struct {
 	Lot              media.Lot
 	Source           media.Source
 	Identifier       string
-	Title            string
+	Title            string // in the reader's language, see WithTitleLang
+	TitleJa          string
+	SourceTitle      string // the title as the source gave it
 	OriginalTitle    string
 	Description      string
 	PublishYear      int
@@ -46,14 +48,14 @@ func (m *Metadata) Image() string {
 const metadataCols = `id, lot, source, identifier, title, coalesce(original_title,''), coalesce(description,''),
 	coalesce(publish_year,0), coalesce(publish_date,''), coalesce(production_status,''), coalesce(provider_rating,0),
 	is_nsfw, is_partial, coalesce(original_language,''), coalesce(source_url,''), images, free_creators, specifics,
-	external_ids, coalesce(created_by_user_id,''), last_updated_on`
+	external_ids, coalesce(created_by_user_id,''), last_updated_on, coalesce(title_ja,'')`
 
-func scanMetadata(sc interface{ Scan(...any) error }) (*Metadata, error) {
+func scanMetadata(ctx context.Context, sc interface{ Scan(...any) error }) (*Metadata, error) {
 	var m Metadata
 	var images, creators, specifics, ext string
 	err := sc.Scan(&m.ID, &m.Lot, &m.Source, &m.Identifier, &m.Title, &m.OriginalTitle, &m.Description,
 		&m.PublishYear, &m.PublishDate, &m.ProductionStatus, &m.ProviderRating, &m.IsNSFW, &m.IsPartial,
-		&m.OriginalLanguage, &m.SourceURL, &images, &creators, &specifics, &ext, &m.CreatedByUserID, &m.LastUpdatedOn)
+		&m.OriginalLanguage, &m.SourceURL, &images, &creators, &specifics, &ext, &m.CreatedByUserID, &m.LastUpdatedOn, &m.TitleJa)
 	if err != nil {
 		return nil, err
 	}
@@ -61,11 +63,12 @@ func scanMetadata(sc interface{ Scan(...any) error }) (*Metadata, error) {
 	json.Unmarshal([]byte(creators), &m.FreeCreators)
 	json.Unmarshal([]byte(specifics), &m.Specifics)
 	json.Unmarshal([]byte(ext), &m.ExternalIDs)
+	m.localize(ctx)
 	return &m, nil
 }
 
 func (s *Store) Metadata(ctx context.Context, id string) (*Metadata, error) {
-	m, err := scanMetadata(s.DB.QueryRowContext(ctx, `SELECT `+metadataCols+` FROM metadata WHERE id = ?`, id))
+	m, err := scanMetadata(ctx, s.DB.QueryRowContext(ctx, `SELECT `+metadataCols+` FROM metadata WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, media.ErrNotFound
 	}
@@ -73,7 +76,7 @@ func (s *Store) Metadata(ctx context.Context, id string) (*Metadata, error) {
 }
 
 func (s *Store) MetadataBySource(ctx context.Context, src media.Source, lot media.Lot, identifier string) (*Metadata, error) {
-	m, err := scanMetadata(s.DB.QueryRowContext(ctx, `SELECT `+metadataCols+` FROM metadata WHERE source = ? AND lot = ? AND identifier = ?`, src, lot, identifier))
+	m, err := scanMetadata(ctx, s.DB.QueryRowContext(ctx, `SELECT `+metadataCols+` FROM metadata WHERE source = ? AND lot = ? AND identifier = ?`, src, lot, identifier))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, media.ErrNotFound
 	}
@@ -97,7 +100,7 @@ func (s *Store) MetadataMany(ctx context.Context, ids []string) ([]*Metadata, er
 	defer rows.Close()
 	byID := map[string]*Metadata{}
 	for rows.Next() {
-		m, err := scanMetadata(rows)
+		m, err := scanMetadata(ctx, rows)
 		if err != nil {
 			return nil, err
 		}
@@ -127,8 +130,8 @@ func (s *Store) EnsurePartial(ctx context.Context, it media.SearchItem) (string,
 	if it.PublishYear > 0 {
 		year = it.PublishYear
 	}
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images, is_partial)
-		VALUES (?,?,?,?,?,?,?,1) ON CONFLICT(source, lot, identifier) DO NOTHING`, id, it.Lot, it.Source, it.Identifier, it.Title, year, images)
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images, is_partial, title_ja)
+		VALUES (?,?,?,?,?,?,?,1,?) ON CONFLICT(source, lot, identifier) DO NOTHING`, id, it.Lot, it.Source, it.Identifier, it.Title, year, images, nullStr(it.TitleJa))
 	if err != nil {
 		return "", err
 	}
@@ -197,10 +200,10 @@ func saveDetailsTx(ctx context.Context, tx *sql.Tx, d media.Details, createdBy s
 	if d.ProviderRating > 0 {
 		rating = d.ProviderRating
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE metadata SET title=?, original_title=?, description=?, publish_year=?, publish_date=?,
+	_, err = tx.ExecContext(ctx, `UPDATE metadata SET title_ja=coalesce(?, title_ja), title=?, original_title=?, description=?, publish_year=?, publish_date=?,
 		production_status=?, provider_rating=?, is_nsfw=?, is_partial=0, original_language=?, source_url=?, images=?,
 		free_creators=?, specifics=?, external_ids=?, last_updated_on=? WHERE id=?`,
-		d.Title, nullStr(d.OriginalTitle), nullStr(d.Description), nullInt(d.PublishYear), nullStr(d.PublishDate),
+		nullStr(d.TitleJa), d.Title, nullStr(d.OriginalTitle), nullStr(d.Description), nullInt(d.PublishYear), nullStr(d.PublishDate),
 		nullStr(d.ProductionStatus), rating, d.IsNSFW, nullStr(d.OriginalLanguage), nullStr(d.SourceURL),
 		jsonStr(d.Images), jsonStr(d.FreeCreators), string(spec), string(ext), db.Now(), id)
 	if err != nil {
@@ -295,8 +298,8 @@ func saveDetailsTx(ctx context.Context, tx *sql.Tx, d media.Details, createdBy s
 			if it.Image != "" {
 				images = jsonStr([]string{it.Image})
 			}
-			_, err = tx.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images) VALUES (?,?,?,?,?,?,?)`,
-				sid, it.Lot, it.Source, it.Identifier, it.Title, nullInt(it.PublishYear), images)
+			_, err = tx.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images, title_ja) VALUES (?,?,?,?,?,?,?,?)`,
+				sid, it.Lot, it.Source, it.Identifier, it.Title, nullInt(it.PublishYear), images, nullStr(it.TitleJa))
 		}
 		if err != nil {
 			return "", err

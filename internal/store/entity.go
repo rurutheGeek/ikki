@@ -179,7 +179,7 @@ func (s *Store) GenreItems(ctx context.Context, id string, limit, offset int) (*
 	var total int
 	s.DB.QueryRowContext(ctx, `SELECT count(*) FROM metadata_to_genre WHERE genre_id = ?`, id).Scan(&total)
 	rows, err := s.DB.QueryContext(ctx, `SELECT mg.metadata_id FROM metadata_to_genre mg JOIN metadata m ON m.id = mg.metadata_id
-		WHERE mg.genre_id = ? ORDER BY m.title COLLATE NOCASE LIMIT ? OFFSET ?`, id, limit, offset)
+		WHERE mg.genre_id = ? ORDER BY `+titleExpr(ctx)+` COLLATE NOCASE LIMIT ? OFFSET ?`, id, limit, offset)
 	if err != nil {
 		return nil, nil, 0, err
 	}

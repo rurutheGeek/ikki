@@ -140,3 +140,5 @@ curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"lot":"manga","title":"外道外伝","creators":[{"name":"渡邊ダイスケ"}]}' \
   https://ikki.example.org/api/v1/items/custom
 ```
+
+Titles are in the token owner's language: Japanese users get the official Japanese title as `title` and the source's title as `original_title`.
