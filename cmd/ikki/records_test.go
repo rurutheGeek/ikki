@@ -381,3 +381,20 @@ func TestListTags(t *testing.T) {
 		t.Fatalf("api = %+v", l)
 	}
 }
+
+// RE-11: time spent is entered as hours and minutes and kept in minutes.
+func TestTimeSpentInput(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("alice")
+	mid := c.open("anime", "1")
+	c.post("/item/"+mid+"/seen", "state", "in_progress", "hours", "12", "minutes", "30")
+	var n int
+	a.st.DB.QueryRow(`SELECT manual_time_spent_minutes FROM seen WHERE user_id = ? AND metadata_id = ?`, u.ID, mid).Scan(&n)
+	if n != 750 {
+		t.Fatalf("minutes = %d, want 750", n)
+	}
+	page := c.get("/item/" + mid).Body
+	mustContain(t, page, `name="hours" min="0" value="12"`)
+	mustContain(t, page, `name="minutes" min="0" value="30"`)
+}

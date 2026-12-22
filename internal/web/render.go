@@ -87,6 +87,8 @@ func (s *Server) funcs() template.FuncMap {
 		},
 		"lotEnabled":     func(u *store.User, l media.Lot) bool { return u == nil || u.Preferences.LotEnabled(l) },
 		"minutes":        formatMinutes,
+		"hoursPart":      func(m int) string { return nonZero(m / 60) },
+		"minutesPart":    func(m int) string { return nonZero(m % 60) },
 		"reviewProgress": reviewProgress,
 		"list":           func(v ...string) []string { return v },
 		"first":          first,
@@ -379,6 +381,14 @@ func reviewProgress(lang string, p *store.ReviewProgress) string {
 		out = append(out, strings.Join(p.Platforms, ", "))
 	}
 	return strings.Join(out, " · ")
+}
+
+// nonZero leaves an input empty instead of showing 0.
+func nonZero(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
 }
 
 func formatMinutes(lang string, m int) string {

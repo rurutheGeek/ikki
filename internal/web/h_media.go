@@ -251,7 +251,7 @@ func seenFromForm(r *http.Request) store.Seen {
 			PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0), Platform: strings.TrimSpace(r.FormValue("platform")),
 			Completion: r.FormValue("completion"),
 		},
-		ManualMinutes:     atoi(r.FormValue("minutes"), 0),
+		ManualMinutes:     max(atoi(r.FormValue("hours"), 0), 0)*60 + max(atoi(r.FormValue("minutes"), 0), 0),
 		ProviderWatchedOn: strings.TrimSpace(r.FormValue("provider_watched_on")),
 	}
 }

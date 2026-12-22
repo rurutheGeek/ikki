@@ -194,6 +194,10 @@
     <select name="completion"><option value=""></option>{{range (list "main" "extra" "complete")}}<option value="{{.}}" {{if $x}}{{if eq . $x.Extra.Completion}}selected{{end}}{{end}}>{{t $p.Lang (printf "completion.%s" .)}}</option>{{end}}</select></div>
   {{end}}
   <div><label>{{t $p.Lang "progress.watched_on"}}</label><input name="provider_watched_on" value="{{if $x}}{{$x.ProviderWatchedOn}}{{end}}" placeholder="Netflix, Steam..."></div>
-  <div><label>{{t $p.Lang "progress.minutes"}}</label><input type="number" name="minutes" min="0" value="{{if $x}}{{if $x.ManualMinutes}}{{$x.ManualMinutes}}{{end}}{{end}}"></div>
+  <div><label>{{t $p.Lang "progress.time_spent"}}</label>
+    <div class="duration">
+      <input type="number" name="hours" min="0" value="{{if $x}}{{hoursPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.hours_unit"}}</span>
+      <input type="number" name="minutes" min="0" value="{{if $x}}{{minutesPart $x.ManualMinutes}}{{end}}"><span>{{t $p.Lang "progress.minutes_unit"}}</span>
+    </div></div>
 </div>
 {{end}}
