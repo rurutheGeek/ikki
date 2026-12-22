@@ -355,4 +355,38 @@ func TestOthersProgressHidden(t *testing.T) {
 	page := alice.get("/item/" + mid).Body
 	mustContain(t, page, "bobby")
 	mustContain(t, page, "halfway")
+	// PR-9: with a public review the reviewer's progress is part of it.
+	mustContain(t, page, "up to episode 14")
+}
+
+// PR-9: what a review shows of the reviewer's history, and to whom.
+func TestReviewShowsProgress(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	alice.signup("alice")
+	bob.signup("bobby")
+	al, bo := newAPI(t, a, alice), newAPI(t, a, bob)
+	mid := bob.open("manga", "m1")
+	bo.must("POST", "/items/"+mid+"/seen", obj{"state": "completed", "manual_time_spent_minutes": 60, "extra": obj{"platform": "Kindle"}}, nil, 200)
+	bo.must("POST", "/items/"+mid+"/seen", obj{"state": "dropped", "manual_time_spent_minutes": 45, "extra": obj{"volume": 6, "platform": "Paper"}}, nil, 200)
+	var rv struct{ ID string }
+	bo.must("POST", "/reviews", obj{"entity_lot": "metadata", "entity_id": mid, "rating": 80, "visibility": "private"}, &rv, 200)
+	for _, p := range []string{"/item/" + mid, "/", "/activity"} {
+		mustNotContain(t, alice.get(p).Body, "up to volume 6")
+	}
+	bo.must("POST", "/reviews", obj{"id": rv.ID, "entity_lot": "metadata", "entity_id": mid, "rating": 80, "visibility": "public"}, nil, 200)
+	for _, p := range []string{"/item/" + mid, "/"} {
+		mustContain(t, alice.get(p).Body, "Dropped · up to volume 6 · 1h 45m · Paper, Kindle")
+	}
+	var one struct {
+		Progress struct {
+			State     string
+			Minutes   int
+			Platforms []string
+		}
+	}
+	al.must("GET", "/reviews/"+rv.ID, nil, &one, 200)
+	if one.Progress.State != "dropped" || one.Progress.Minutes != 105 || len(one.Progress.Platforms) != 2 {
+		t.Fatalf("progress = %+v", one.Progress)
+	}
 }

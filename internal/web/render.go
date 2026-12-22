@@ -84,11 +84,12 @@ func (s *Server) funcs() template.FuncMap {
 			}
 			return false
 		},
-		"lotEnabled": func(u *store.User, l media.Lot) bool { return u == nil || u.Preferences.LotEnabled(l) },
-		"minutes":    formatMinutes,
-		"list":       func(v ...string) []string { return v },
-		"first":      first,
-		"mul20":      func(i int) float64 { return float64(i * 20) },
+		"lotEnabled":     func(u *store.User, l media.Lot) bool { return u == nil || u.Preferences.LotEnabled(l) },
+		"minutes":        formatMinutes,
+		"reviewProgress": reviewProgress,
+		"list":           func(v ...string) []string { return v },
+		"first":          first,
+		"mul20":          func(i int) float64 { return float64(i * 20) },
 		"pctOf": func(n, total int) string {
 			if total <= 0 {
 				return "0%"
@@ -320,6 +321,43 @@ func ago(lang, s string) string {
 		return i18n.T(lang, "time.days_ago", int(d.Hours()/24))
 	}
 	return t.Local().Format("2006-01-02")
+}
+
+// reviewProgress is the line under a reviewer's name: state, how far, time and platforms.
+func reviewProgress(lang string, p *store.ReviewProgress) string {
+	if p == nil {
+		return ""
+	}
+	out := []string{i18n.T(lang, "state."+string(p.State))}
+	if p.State != media.Completed {
+		x := p.Position
+		var at []string
+		if x.Season > 0 && x.Episode > 0 {
+			at = append(at, i18n.T(lang, "review.until_season_episode", x.Season, x.Episode))
+		} else if x.Episode > 0 {
+			at = append(at, i18n.T(lang, "review.until_episode", x.Episode))
+		}
+		if x.PodcastEpisode > 0 {
+			at = append(at, i18n.T(lang, "review.until_episode", x.PodcastEpisode))
+		}
+		if x.Volume > 0 {
+			at = append(at, i18n.T(lang, "review.until_volume", x.Volume))
+		}
+		if x.Chapter > 0 {
+			at = append(at, i18n.T(lang, "review.until_chapter", strconv.FormatFloat(x.Chapter, 'f', -1, 64)))
+		}
+		if len(at) == 0 && p.Progress > 0 {
+			at = append(at, fmt.Sprintf("%.0f%%", p.Progress))
+		}
+		out = append(out, at...)
+	}
+	if p.Minutes > 0 {
+		out = append(out, formatMinutes(lang, p.Minutes))
+	}
+	if len(p.Platforms) > 0 {
+		out = append(out, strings.Join(p.Platforms, ", "))
+	}
+	return strings.Join(out, " · ")
 }
 
 func formatMinutes(lang string, m int) string {

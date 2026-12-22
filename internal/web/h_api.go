@@ -176,24 +176,25 @@ type apiComment struct {
 }
 
 type apiReviewOut struct {
-	ID         string            `json:"id"`
-	User       string            `json:"user"`
-	UserID     string            `json:"user_id"`
-	EntityLot  string            `json:"entity_lot"`
-	EntityID   string            `json:"entity_id"`
-	Rating     *float64          `json:"rating"`
-	Text       string            `json:"text,omitempty"`
-	IsSpoiler  bool              `json:"is_spoiler"`
-	Visibility string            `json:"visibility"`
-	Extra      store.ReviewExtra `json:"extra"`
-	PostedOn   string            `json:"posted_on"`
-	UpdatedOn  string            `json:"updated_on,omitempty"`
-	Comments   []apiComment      `json:"comments,omitempty"`
+	ID         string                `json:"id"`
+	User       string                `json:"user"`
+	UserID     string                `json:"user_id"`
+	EntityLot  string                `json:"entity_lot"`
+	EntityID   string                `json:"entity_id"`
+	Rating     *float64              `json:"rating"`
+	Text       string                `json:"text,omitempty"`
+	IsSpoiler  bool                  `json:"is_spoiler"`
+	Visibility string                `json:"visibility"`
+	Extra      store.ReviewExtra     `json:"extra"`
+	PostedOn   string                `json:"posted_on"`
+	UpdatedOn  string                `json:"updated_on,omitempty"`
+	Comments   []apiComment          `json:"comments,omitempty"`
+	Progress   *store.ReviewProgress `json:"progress,omitempty"`
 }
 
 func toAPIReview(r *store.Review) apiReviewOut {
 	o := apiReviewOut{ID: r.ID, User: r.UserName, UserID: r.UserID, EntityLot: r.EntityLot, EntityID: r.EntityID, Rating: r.Rating,
-		Text: r.Text, IsSpoiler: r.IsSpoiler, Visibility: r.Visibility, Extra: r.Extra, PostedOn: r.PostedOn, UpdatedOn: r.UpdatedOn}
+		Text: r.Text, IsSpoiler: r.IsSpoiler, Visibility: r.Visibility, Extra: r.Extra, PostedOn: r.PostedOn, UpdatedOn: r.UpdatedOn, Progress: r.Progress}
 	for _, c := range r.Comments {
 		o.Comments = append(o.Comments, apiComment{ID: c.ID, User: c.UserName, UserID: c.UserID, Text: c.Text,
 			PostedOn: c.PostedOn, Likes: c.Likes, LikedByMe: c.LikedByMe})

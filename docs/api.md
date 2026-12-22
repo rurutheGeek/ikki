@@ -88,7 +88,7 @@ finish (completed). Completing a work also tells the integrations that push prog
 | Method | Path | Description |
 |---|---|---|
 | POST | `/reviews` | Create, or with `id` update, your review: `{"id"?, "entity_lot":"metadata", "entity_id", "rating":80, "text", "is_spoiler", "visibility":"public", "extra":{"season","episode","chapter","podcast_episode"}}`. A rating or a text is required; `visibility` defaults to your preference. `entity_lot` is `metadata`, `metadata_group`, `person` or `collection` |
-| GET | `/reviews/{id}` | One review with its replies and likes |
+| GET | `/reviews/{id}` | One review with its replies and likes. A review of a work also has `progress` when the reviewer has history of it: `{"state","progress","position":{"volume",...},"minutes","platforms"}`, here and wherever reviews are listed |
 | DELETE | `/reviews/{id}` | Delete your review |
 | POST | `/reviews/{id}/comments` | Reply: `{"text"}` |
 | DELETE | `/comments/{id}` | Delete your reply |

@@ -47,7 +47,7 @@
       <span class="avatar">{{initial $r.UserName}}</span>
       <div>
         <div><strong>{{$r.UserName}}</strong> {{if eq $r.Visibility "private"}}<span class="badge gray">{{icon "eye-off"}} {{t $p.Lang "review.private"}}</span>{{end}}</div>
-        <div class="dim small">{{ago $p.Lang $r.PostedOn}}{{if $r.Extra.Episode}} · {{if $r.Extra.Season}}S{{$r.Extra.Season}} {{end}}E{{$r.Extra.Episode}}{{end}}{{if $r.Extra.Chapter}} · {{t $p.Lang "progress.chapter"}} {{$r.Extra.Chapter}}{{end}}</div>
+        <div class="dim small">{{ago $p.Lang $r.PostedOn}}{{if $r.Extra.Episode}} · {{if $r.Extra.Season}}S{{$r.Extra.Season}} {{end}}E{{$r.Extra.Episode}}{{end}}{{if $r.Extra.Chapter}} · {{t $p.Lang "progress.chapter"}} {{$r.Extra.Chapter}}{{end}}{{with reviewProgress $p.Lang $r.Progress}} · {{.}}{{end}}</div>
       </div>
     </div>
     <div class="row">

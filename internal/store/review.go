@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/db"
@@ -31,6 +32,17 @@ type Review struct {
 	PostedOn   string
 	UpdatedOn  string
 	Comments   []*ReviewComment
+	Progress   *ReviewProgress // on works, when the reviewer has history of it
+}
+
+// ReviewProgress is how far the reviewer got with the work. It is shown to
+// everyone who can see the review; history without a review stays private.
+type ReviewProgress struct {
+	State     media.SeenState `json:"state"`
+	Progress  float64         `json:"progress"`
+	Position  SeenExtra       `json:"position"`            // of the latest entry
+	Minutes   int             `json:"minutes,omitempty"`   // of all entries
+	Platforms []string        `json:"platforms,omitempty"` // of all entries
 }
 
 type ReviewComment struct {
@@ -80,12 +92,42 @@ func (s *Store) EntityReviews(ctx context.Context, viewerID, entityLot, entityID
 	rows.Close()
 	for _, r := range out {
 		r.Comments, _ = s.ReviewComments(ctx, viewerID, r.ID)
+		r.Progress = s.reviewProgress(ctx, r)
 	}
 	return out, nil
 }
 
 func (s *Store) Review(ctx context.Context, id string) (*Review, error) {
 	return scanReview(s.DB.QueryRowContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id WHERE r.id = ?`, id))
+}
+
+// reviewProgress sums up a reviewer's history of a work, or returns nil.
+func (s *Store) reviewProgress(ctx context.Context, r *Review) *ReviewProgress {
+	if r.EntityLot != "metadata" {
+		return nil
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+seenCols+` FROM seen WHERE user_id = ? AND metadata_id = ?
+		ORDER BY last_updated_on DESC, created_on DESC`, r.UserID, r.EntityID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var p *ReviewProgress
+	for rows.Next() {
+		x, err := scanSeen(rows)
+		if err != nil {
+			return p
+		}
+		if p == nil {
+			p = &ReviewProgress{State: x.State, Progress: x.Progress, Position: x.Extra}
+			p.Position.Platform = ""
+		}
+		p.Minutes += x.ManualMinutes
+		if x.Extra.Platform != "" && !slices.Contains(p.Platforms, x.Extra.Platform) {
+			p.Platforms = append(p.Platforms, x.Extra.Platform)
+		}
+	}
+	return p
 }
 
 // CanSee reports whether viewer may see a review.
@@ -221,6 +263,7 @@ func (s *Store) RecentReviews(ctx context.Context, viewerID string, limit, offse
 	out := make([]ActivityItem, 0, len(revs))
 	for _, r := range revs {
 		if m := byID[r.EntityID]; m != nil {
+			r.Progress = s.reviewProgress(ctx, r)
 			out = append(out, ActivityItem{Review: r, Metadata: m})
 		}
 	}
