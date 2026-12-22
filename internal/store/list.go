@@ -15,7 +15,7 @@ type ListFilter struct {
 	Rated      string // "", rated, unrated
 	Genre      string // genre id
 	Collection string
-	Sort       string // last_updated | title | release_date | rating | times_seen | last_seen
+	Sort       string // last_updated | title | release_date | rating | times_seen | last_seen | time_spent
 	Desc       bool
 	Limit      int
 	Offset     int
@@ -73,6 +73,7 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 		"rating":       "rv.rating",
 		"times_seen":   "coalesce(sc.n,0)",
 		"last_seen":    "ls.last_updated_on",
+		"time_spent":   "ts.n",
 	}[f.Sort]
 	if order == "" {
 		order = "ue.last_updated_on"
@@ -88,8 +89,9 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 		LEFT JOIN (SELECT metadata_id, count(*) n FROM seen WHERE user_id = ? AND state = 'completed' GROUP BY metadata_id) sc ON sc.metadata_id = m.id
 		LEFT JOIN (SELECT entity_id, rating, row_number() OVER (PARTITION BY entity_id ORDER BY posted_on DESC) rn
 			FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND rating IS NOT NULL) rv ON rv.entity_id = m.id AND rv.rn = 1
+		LEFT JOIN (SELECT metadata_id, sum(manual_time_spent_minutes) n FROM seen WHERE user_id = ? GROUP BY metadata_id) ts ON ts.metadata_id = m.id
 		WHERE ` + strings.Join(where, " AND ")
-	fullArgs := append([]any{userID, userID, userID}, args...)
+	fullArgs := append([]any{userID, userID, userID, userID}, args...)
 	var total int
 	if err := s.DB.QueryRowContext(ctx, `SELECT count(*)`+from, fullArgs...).Scan(&total); err != nil {
 		return nil, 0, err

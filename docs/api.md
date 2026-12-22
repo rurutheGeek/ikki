@@ -36,7 +36,7 @@ they see: other people's private reviews and collections stay hidden.
 | PATCH | `/items/{id}` | Change a work made by hand (its maker or an admin). Only the fields sent change |
 | DELETE | `/items/{id}` | Take the work out of your library: your history, reviews and collection entries of it. Other people's records stay. A work you made by hand is deleted when nobody else recorded anything about it |
 | POST | `/items/{id}/refresh` | Fetch the work again from its source |
-| GET | `/media?lot=anime[&state=in_progress][&q=][&sort=][&order=asc][&limit=][&offset=]` | Your works of one kind, with the state, progress, rating and the `collections` each is in (not In Progress and Completed, which repeat the state) |
+| GET | `/media?lot=anime[&state=in_progress][&q=][&sort=last_updated\|title\|release_date\|rating\|times_seen\|last_seen\|time_spent][&order=asc][&limit=][&offset=]` | Your works of one kind, with the state, progress, rating and the `collections` each is in (not In Progress and Completed, which repeat the state) |
 
 A work made by hand:
 

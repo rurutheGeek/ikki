@@ -398,3 +398,27 @@ func TestTimeSpentInput(t *testing.T) {
 	mustContain(t, page, `name="hours" min="0" value="12"`)
 	mustContain(t, page, `name="minutes" min="0" value="30"`)
 }
+
+// RE-12: the list sorts by the user's total time, and the list filter offers
+// only lists that narrow anything down.
+func TestSortByTimeSpent(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	c.signup("alice")
+	x := newAPI(t, a, c)
+	short, long, none := c.open("anime", "1"), c.open("anime", "5"), c.open("anime", "6")
+	x.must("POST", "/items/"+short+"/seen", obj{"state": "completed", "manual_time_spent_minutes": 100}, nil, 200)
+	x.must("POST", "/items/"+long+"/seen", obj{"state": "completed", "manual_time_spent_minutes": 60}, nil, 200)
+	x.must("POST", "/items/"+long+"/seen", obj{"state": "completed", "manual_time_spent_minutes": 60}, nil, 200)
+	x.must("POST", "/items/"+none+"/seen", obj{"state": "completed"}, nil, 200)
+	var l struct {
+		Items []struct{ Item struct{ ID string } }
+	}
+	x.must("GET", "/media?lot=anime&sort=time_spent", nil, &l, 200)
+	if len(l.Items) != 3 || l.Items[0].Item.ID != long || l.Items[1].Item.ID != short || l.Items[2].Item.ID != none {
+		t.Fatalf("order = %+v", l.Items)
+	}
+	page := c.get("/media/anime?sort=time_spent").Body
+	mustContain(t, page, `value="time_spent" selected`)
+	mustNotContain(t, page, `>Owned</option>`)
+}
