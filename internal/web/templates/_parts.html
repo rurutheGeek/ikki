@@ -22,7 +22,7 @@
     {{range .Choices}}<button type="button" class="q-star {{if .On}}on{{end}} {{if $stars}}star{{end}}" data-do="rate" data-value="{{.Value}}" aria-pressed="{{.Current}}" aria-label="{{.Value}}">{{if $stars}}{{icon "star-filled"}}{{else}}{{.Label}}{{end}}</button>{{end}}
   </div>{{else}}<form class="q-rate"><input type="number" name="value" min="0" max="100" value="{{.Current}}" placeholder="0–100"><button class="btn sm">{{t $lang "action.save"}}</button></form>{{end}}
   <div class="q-state">
-    <button type="button" data-do="state" data-value="in_progress" aria-pressed="{{eq $state "in_progress"}}">{{t $lang (printf "action.start.%s" .M.Lot)}}</button>
+    <button type="button" data-do="state" data-value="in_progress" aria-pressed="{{eq $state "in_progress"}}">{{stateName $lang "in_progress"}}</button>
     {{range (list "completed" "on_a_hold" "dropped")}}<button type="button" data-do="state" data-value="{{.}}" aria-pressed="{{eq $state .}}">{{stateName $lang .}}</button>{{end}}
   </div>
   <textarea class="q-memo" name="memo" rows="3" maxlength="5000" placeholder="{{t $lang "memo.title"}}" aria-label="{{t $lang "memo.title"}}">{{.Memo}}</textarea>
