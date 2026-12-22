@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#228be6">
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
 <script src="/static/app.js?v={{.Version}}" defer></script>
+<script src="/static/quick.js?v={{.Version}}" defer></script>
 </head>
 <body>
 {{if .User}}
@@ -39,6 +40,12 @@
     </div>
   </div>
 </div>
+<dialog id="quick" data-failed="{{t .Lang "quick.failed"}}">
+  <div class="q-head"><strong class="q-title"></strong><button type="button" class="btn subtle icon-only" data-close aria-label="{{t .Lang "quick.close"}}">{{icon "x"}}</button></div>
+  <div class="q-content"></div>
+  <div class="q-status" role="status"><span></span><button type="button" hidden>{{t .Lang "quick.undo"}}</button></div>
+</dialog>
+<div id="quick-toast" role="status" hidden><span></span><button type="button" hidden>{{t .Lang "quick.undo"}}</button></div>
 {{else}}
 {{block "content" .}}{{end}}
 {{end}}

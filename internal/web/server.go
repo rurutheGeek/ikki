@@ -53,6 +53,7 @@ type Server struct {
 	Notify func(ctx context.Context, userID, kind, actor, entityID string)
 
 	logins    loginLimiter
+	undos     undoLog
 	pages     map[string]*template.Template
 	oidcState *oidcClient
 	once      sync.Once

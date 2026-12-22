@@ -1,0 +1,304 @@
+package web
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"strconv"
+	"sync"
+
+	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/i18n"
+	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/store"
+)
+
+// The quick menu records a rating, a state or a list from a card, without
+// leaving the page. Each action can be taken back once.
+
+type undoStep struct {
+	token, metadataID string
+	run               func(context.Context) error
+}
+
+// undoLog keeps the last action of each user. Losing it on restart is fine.
+type undoLog struct {
+	mu   sync.Mutex
+	last map[string]undoStep
+}
+
+func (l *undoLog) put(userID, metadataID string, run func(context.Context) error) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.last == nil {
+		l.last = map[string]undoStep{}
+	}
+	token := db.NewID("und")
+	l.last[userID] = undoStep{token, metadataID, run}
+	return token
+}
+
+func (l *undoLog) take(userID, metadataID, token string) func(context.Context) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	x, ok := l.last[userID]
+	if !ok || x.token != token || x.metadataID != metadataID {
+		return nil
+	}
+	delete(l.last, userID)
+	return x.run
+}
+
+type quickChoice struct {
+	Value, Label string
+	On, Current  bool
+}
+
+type quickList struct {
+	ID, Name, System string
+	On               bool
+}
+
+// quickRatings are the buttons for a scale; none for percentages, which are typed.
+func quickRatings(scale store.ReviewScale, current string) []quickChoice {
+	n, stars := 5, true
+	switch scale {
+	case store.OutOfHundred:
+		return nil
+	case store.OutOfTen:
+		n, stars = 10, false
+	case store.ThreePointSmiley:
+		n, stars = 3, false
+	}
+	cur, _ := strconv.ParseFloat(current, 64)
+	out := make([]quickChoice, 0, n)
+	for i := 1; i <= n; i++ {
+		c := quickChoice{Value: strconv.Itoa(i), Label: strconv.Itoa(i), Current: current != "" && cur == float64(i)}
+		c.On = c.Current
+		if stars {
+			c.On = float64(i) <= cur
+			c.Label = ""
+		}
+		if scale == store.ThreePointSmiley {
+			c.Label = []string{"😞", "😐", "😀"}[i-1]
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// quickLists are the lists the menu offers: not the ones that repeat the state.
+func (s *Server) quickLists(ctx context.Context, u *store.User, metadataID string) ([]quickList, error) {
+	cols, err := s.Store.Collections(ctx, u.ID)
+	if err != nil {
+		return nil, err
+	}
+	var out []quickList
+	for _, c := range cols {
+		if c.System != "" && c.System != "owned" && c.System != "watchlist" || !c.CanEdit(u.ID) {
+			continue
+		}
+		_, on := s.Store.ListEntry(ctx, c.ID, metadataID)
+		out = append(out, quickList{ID: c.ID, Name: c.Name, System: c.System, On: on})
+	}
+	return out, nil
+}
+
+// writeQuick sends the menu for a work and the marks its cards should now show.
+func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.User, m *store.Metadata, message, undo string) {
+	ctx := r.Context()
+	marks, err := s.Store.CardMarks(ctx, u.ID, m.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	lists, err := s.quickLists(ctx, u, m.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	lang, scale := s.lang(r), u.Preferences.ReviewScale
+	current := ratingInputValue(scale, marks.Rating)
+	data := map[string]any{"M": m, "Lang": lang, "Scale": scale, "State": marks.State, "Rating": marks.Rating,
+		"Choices": quickRatings(scale, current), "Current": current, "Lists": lists, "Message": message, "Undo": undo,
+		"Tags": marks.Lists, "Progress": marks.Progress}
+	s.loadTemplates()
+	var buf bytes.Buffer
+	if err := s.pages["media_list"].ExecuteTemplate(&buf, "quick_menu", data); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	buf.WriteTo(w)
+}
+
+func (s *Server) quickMenu(w http.ResponseWriter, r *http.Request, u *store.User) {
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	s.writeQuick(w, r, u, m, "", "")
+}
+
+func (s *Server) quickSave(w http.ResponseWriter, r *http.Request, u *store.User) {
+	ctx := r.Context()
+	m, err := s.Store.Metadata(ctx, r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	lang, value := s.lang(r), r.FormValue("value")
+	if r.FormValue("do") == "undo" {
+		run := s.undos.take(u.ID, m.ID, r.FormValue("token"))
+		if run == nil {
+			http.Error(w, "nothing to undo", http.StatusConflict)
+			return
+		}
+		if err := run(ctx); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		s.writeQuick(w, r, u, m, i18n.T(lang, "quick.undone"), "")
+		return
+	}
+	inLibrary := s.Store.InLibrary(ctx, u.ID, m.ID)
+	var undo func(context.Context) error
+	switch r.FormValue("do") {
+	case "rate":
+		undo, err = s.quickRate(ctx, u, m, value)
+	case "state":
+		undo, err = s.quickState(ctx, u, m, media.SeenState(value))
+	case "list":
+		undo, err = s.quickListToggle(ctx, u, m, value)
+	default:
+		err = errEmpty
+	}
+	if err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		s.Log.Warn("quick save", "item", m.ID, "err", err)
+		return
+	}
+	if undo == nil { // nothing changed
+		s.writeQuick(w, r, u, m, "", "")
+		return
+	}
+	token := s.undos.put(u.ID, m.ID, func(ctx context.Context) error {
+		if err := undo(ctx); err != nil {
+			return err
+		}
+		if !inLibrary {
+			return s.Store.Untrack(ctx, u.ID, m.ID)
+		}
+		return nil
+	})
+	s.writeQuick(w, r, u, m, i18n.T(lang, "flash.saved"), token)
+}
+
+// quickRate sets the rating and leaves the rest of the review alone. Choosing
+// the rating already set takes it off.
+func (s *Server) quickRate(ctx context.Context, u *store.User, m *store.Metadata, value string) (func(context.Context) error, error) {
+	old, err := s.Store.RatedReview(ctx, u.ID, m.ID)
+	if err != nil {
+		return nil, err
+	}
+	rating := RatingFromInput(u.Preferences.ReviewScale, value)
+	if old != nil && old.Rating != nil && value == ratingInputValue(u.Preferences.ReviewScale, old.Rating) {
+		rating = nil
+	} else if rating == nil {
+		return nil, errEmpty
+	}
+	if old == nil {
+		id, err := s.saveReview(ctx, u, store.Review{EntityID: m.ID, Rating: rating})
+		if err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context) error { return s.Store.DeleteReview(ctx, u.ID, id) }, nil
+	}
+	next := *old
+	next.Rating = rating
+	// a review with nothing left in it goes, unless people replied to it
+	if rating == nil && next.Text == "" {
+		comments, err := s.Store.ReviewComments(ctx, u.ID, old.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(comments) == 0 {
+			if err := s.Store.DeleteReview(ctx, u.ID, old.ID); err != nil {
+				return nil, err
+			}
+			again := *old
+			again.ID = ""
+			return func(ctx context.Context) error { _, err := s.Store.SaveReview(ctx, again); return err }, nil
+		}
+	}
+	if _, err := s.Store.SaveReview(ctx, next); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) error { _, err := s.Store.SaveReview(ctx, *old); return err }, nil
+}
+
+// quickState moves the latest history entry to a state. Starting a work that
+// was finished or dropped begins a new entry.
+func (s *Server) quickState(ctx context.Context, u *store.User, m *store.Metadata, state media.SeenState) (func(context.Context) error, error) {
+	if !validState(state) {
+		return nil, errEmpty
+	}
+	old := s.Store.LatestSeen(ctx, u.ID, m.ID)
+	if old != nil && old.State == state {
+		return nil, nil
+	}
+	watchlist, err := s.Store.SystemCollection(ctx, u.ID, "watchlist")
+	if err != nil {
+		return nil, err
+	}
+	noted, wanted := s.Store.ListEntry(ctx, watchlist, m.ID)
+	var back func(context.Context) error
+	over := old != nil && (old.State == media.Completed || old.State == media.Dropped)
+	if old == nil || over && state == media.InProgress {
+		id, err := s.addSeen(ctx, u, m, store.Seen{State: state}, state, true)
+		if err != nil {
+			return nil, err
+		}
+		back = func(ctx context.Context) error { return s.Store.DeleteSeen(ctx, u.ID, id) }
+	} else {
+		next := *old
+		next.State = state
+		if err := s.updateSeen(ctx, u, old, next, false); err != nil {
+			return nil, err
+		}
+		back = func(ctx context.Context) error { return s.Store.UpdateSeen(ctx, *old) }
+	}
+	return func(ctx context.Context) error {
+		if err := back(ctx); err != nil {
+			return err
+		}
+		if wanted { // recording history took it off the watchlist
+			return s.Store.AddToCollection(ctx, u.ID, watchlist, "metadata", m.ID, noted)
+		}
+		return nil
+	}, nil
+}
+
+func (s *Server) quickListToggle(ctx context.Context, u *store.User, m *store.Metadata, id string) (func(context.Context) error, error) {
+	c, err := s.Store.Collection(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !c.CanEdit(u.ID) {
+		return nil, errBadLot
+	}
+	if noted, on := s.Store.ListEntry(ctx, c.ID, m.ID); on {
+		if err := s.Store.RemoveFromCollection(ctx, c.ID, "metadata", m.ID); err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context) error {
+			return s.Store.AddToCollection(ctx, u.ID, c.ID, "metadata", m.ID, noted)
+		}, nil
+	}
+	if err := s.addToCollection(ctx, u, c, "metadata", m.ID, nil); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) error { return s.Store.RemoveFromCollection(ctx, c.ID, "metadata", m.ID) }, nil
+}

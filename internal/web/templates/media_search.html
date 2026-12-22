@@ -17,12 +17,12 @@
 {{if $d.Results}}
 <div class="posters">
   {{range $d.Results}}
-  <a class="poster" href="{{if .ID}}/item/{{.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
+  <div class="poster-wrap"><a class="poster" {{if .ID}}data-item="{{.ID}}"{{end}} href="{{if .ID}}/item/{{.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
     <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $d.Lot)}}</span>{{end}}
-      {{if .State}}<span class="tl pill">{{stateName $p.Lang .State}}</span>{{end}}</div>
+      <span class="marks">{{if .State}}<span class="tl pill">{{stateName $p.Lang .State}}</span>{{end}}</span></div>
     <div class="title">{{if and (eq $p.Lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
     <div class="meta">{{if .PublishYear}}{{.PublishYear}}{{end}}</div>
-  </a>
+  </a>{{if .ID}}{{template "quick_button" $p.Lang}}{{end}}</div>
   {{end}}
 </div>
 <div class="pager">

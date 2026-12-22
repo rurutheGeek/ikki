@@ -1,14 +1,37 @@
-{{define "poster"}}{{/* .M *store.Metadata, .Lang, .Badge, .Lists []store.ListTag, .Progress, .Rating, .Scale */}}{{$lang := .Lang}}
-<a class="poster" href="/item/{{.M.ID}}">
+{{define "poster"}}{{/* .M *store.Metadata, .Lang, .Badge, .Date, .Lists []store.ListTag, .Progress, .Rating, .Scale */}}
+<div class="poster-wrap">
+<a class="poster" href="/item/{{.M.ID}}" data-item="{{.M.ID}}">
   <div class="img">
     {{with .M.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .M.Lot)}}</span>{{end}}
-    {{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}
-    {{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}
-    {{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}
+    {{if .Date}}<span class="marks" data-keep><span class="tl pill">{{.Date}}</span></span>{{else}}<span class="marks">{{template "marks" .}}</span>{{end}}
   </div>
   <div class="title">{{.M.Title}}</div>
   <div class="meta">{{lotName .Lang .M.Lot}}{{if .M.PublishYear}} · {{.M.PublishYear}}{{end}}</div>
 </a>
+{{template "quick_button" .Lang}}
+</div>
+{{end}}
+
+{{define "marks"}}{{/* what a card shows of the user's records: .Lang, .Badge, .Lists, .Progress, .Rating, .Scale */}}{{$lang := .Lang}}{{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}{{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}
+
+{{define "quick_button"}}<button type="button" class="quick-btn" data-quick aria-label="{{t . "quick.menu"}}">{{icon "dots"}}</button>{{end}}
+
+{{define "quick_menu"}}{{/* what GET and POST /item/{id}/quick send */}}{{$lang := .Lang}}{{$state := .State}}
+<div class="q-body">
+  {{if .Choices}}<div class="q-rate">{{$stars := eq (print .Scale) "out_of_five"}}
+    {{range .Choices}}<button type="button" class="q-star {{if .On}}on{{end}} {{if $stars}}star{{end}}" data-do="rate" data-value="{{.Value}}" aria-pressed="{{.Current}}" aria-label="{{.Value}}">{{if $stars}}{{icon "star-filled"}}{{else}}{{.Label}}{{end}}</button>{{end}}
+  </div>{{else}}<form class="q-rate"><input type="number" name="value" min="0" max="100" value="{{.Current}}" placeholder="0–100"><button class="btn sm">{{t $lang "action.save"}}</button></form>{{end}}
+  <div class="q-state">
+    <button type="button" data-do="state" data-value="in_progress" aria-pressed="{{eq $state "in_progress"}}">{{t $lang (printf "action.start.%s" .M.Lot)}}</button>
+    {{range (list "completed" "on_a_hold" "dropped")}}<button type="button" data-do="state" data-value="{{.}}" aria-pressed="{{eq $state .}}">{{stateName $lang .}}</button>{{end}}
+  </div>
+  <div class="q-lists">
+    {{range .Lists}}<button type="button" data-do="list" data-value="{{.ID}}" aria-pressed="{{.On}}"><span class="tick">{{if .On}}{{icon "check"}}{{end}}</span><span class="name">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span></button>{{end}}
+  </div>
+  <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{t $lang "action.mark_seen"}}</a>
+</div>
+<template data-marks>{{template "marks" (dict "Lang" $lang "Badge" (and .State (stateName $lang .State)) "Lists" .Tags "Rating" .Rating "Scale" .Scale "Progress" (and (eq .State "in_progress") .Progress))}}</template>
+<div data-result data-message="{{.Message}}" data-undo="{{.Undo}}"></div>
 {{end}}
 
 {{define "stars"}}<span class="stars" title="{{.}}">{{range stars .}}{{if eq . "full"}}{{icon "star-filled"}}{{else if eq . "half"}}{{icon "star-half-filled"}}{{else}}<span class="empty">{{icon "star"}}</span>{{end}}{{end}}</span>{{end}}

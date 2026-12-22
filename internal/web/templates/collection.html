@@ -14,10 +14,10 @@
 <div class="posters">
   {{range .Data.Cards}}
   <div class="stack" style="gap:.3rem">
-    <a class="poster" href="{{.Href}}">
-      <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon "stack-2"}}</span>{{end}}</div>
+    <div class="poster-wrap"><a class="poster" href="{{.Href}}" {{if eq .Lot "metadata"}}data-item="{{.ID}}"{{end}}>
+      <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon "stack-2"}}</span>{{end}}<span class="marks"></span></div>
       <div class="title">{{.Title}}</div>
-    </a>
+    </a>{{if eq .Lot "metadata"}}{{template "quick_button" $p.Lang}}{{end}}</div>
     {{range $k, $v := .Info}}<div class="small"><span class="dim">{{$k}}:</span> {{$v}}</div>{{end}}
     {{if and .AddedBy (ne .AddedBy $c.OwnerName)}}<div class="small dim">+ {{.AddedBy}}</div>{{end}}
     <form method="post" action="/collections/{{$c.ID}}/remove"><input type="hidden" name="entity_lot" value="{{.Lot}}"><input type="hidden" name="entity_id" value="{{.ID}}"><input type="hidden" name="next" value="{{$next}}">
