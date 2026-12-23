@@ -1,6 +1,6 @@
 services:
   ikki:
-    image: ghcr.io/ruruthegeek/ikki:0.1.25
+    image: ghcr.io/ruruthegeek/ikki:0.1.26
     ports: ["8000:8000"]
     volumes: [data:/data]
 volumes:
