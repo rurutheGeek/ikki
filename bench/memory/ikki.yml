@@ -1,6 +1,7 @@
 services:
   ikki:
     image: ghcr.io/ruruthegeek/ikki:0.1.25
+    user: "0:0" # the image's own user cannot write to a new volume
     ports: ["8000:8000"]
     volumes: [data:/data]
 volumes:
