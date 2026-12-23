@@ -39,9 +39,22 @@ with a few users:
 | --- | --- |
 | Runs as | One static binary, or an 8 MB (compressed) container image |
 | Database | SQLite in one file — no PostgreSQL |
-| Memory | About 25 MB idle, about 35 MB after two people have used every page |
+| Memory | About 14 MiB idle ([compared with others](#memory)) |
 | Unused features | Imports, notifications and integrations start no background work until you set them up |
 | Moving from Ryot | Import Ryot's JSON export as is; export back in the same format |
+
+### Memory
+
+| Service | Containers | Memory when idle |
+| --- | --- | ---: |
+| **ikki** 0.1.26 | ikki | **14 MiB** |
+| [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 198 + PostgreSQL 55 | 253 MiB |
+| [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 + Redis 7 | 359 MiB |
+
+Measured on 2026-12-23 on GitHub Actions: each service in the setup its own project
+documents, newly installed and empty, two minutes after opening the first page. The
+figure is that of `docker stats`, the median of three runs. Memory grows with use in all
+of them. The script is in [bench/memory](bench/memory).
 
 ## Features
 
