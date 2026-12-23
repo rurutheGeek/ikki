@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"html"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -126,5 +128,51 @@ func TestQuickMenu(t *testing.T) {
 	bob.post(path, "do", "list", "value", list("owned"))
 	if count(`SELECT count(*) FROM collection_entity`) != before {
 		t.Fatal("bob changed alice's list")
+	}
+}
+
+// QM-7: the menu of a search result stores nothing until something is chosen.
+func TestQuickMenuOnNewSearchResult(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	c.signup("alice")
+	page := c.get("/media/anime/search?q=Frieren").Body
+	mustContain(t, page, `data-item=""`)
+	mustContain(t, page, "data-quick")
+	stored := func() (n int) {
+		a.st.DB.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM metadata`).Scan(&n)
+		return
+	}
+
+	path := "/open/quick?lot=anime&source=anilist&identifier=1&title=Frieren"
+	menu := c.get(path)
+	mustContain(t, menu.Body, `data-do="state"`)
+	mustContain(t, menu.Body, `data-item=""`)
+	for _, do := range []string{"undo", "", "delete"} {
+		if r := c.post(path, "do", do); r.Code != http.StatusBadRequest {
+			t.Fatalf("do=%q: %d", do, r.Code)
+		}
+	}
+	if r := a.client().post(path, "do", "state", "value", "completed"); r.Code == http.StatusOK {
+		t.Fatal("recorded without signing in")
+	}
+	if n := stored(); n != 0 {
+		t.Fatalf("%d works stored by opening the menu", n)
+	}
+
+	r := c.post(path, "do", "state", "value", "completed")
+	if r.Code != http.StatusOK || stored() != 1 {
+		t.Fatalf("choose = %d, %d stored", r.Code, stored())
+	}
+	id := regexpFind(r.Body, `data-item="met_[A-Za-z0-9]+"`)
+	id = strings.TrimSuffix(strings.TrimPrefix(id, `data-item="`), `"`)
+	m, err := a.st.Metadata(context.Background(), id)
+	if err != nil || m.IsPartial {
+		t.Fatalf("details not fetched: %q %v", id, err)
+	}
+	mustContain(t, c.get("/media/anime").Body, "Frieren")
+	mustContain(t, c.get("/media/anime/search?q=Frieren").Body, `data-item="`+id+`"`)
+	if r := c.get("/open/quick?lot=anime&source=nope&identifier=1"); r.Code != http.StatusBadRequest {
+		t.Fatalf("unknown source = %d", r.Code)
 	}
 }

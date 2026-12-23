@@ -104,17 +104,32 @@ func containsSource(list []media.Source, s media.Source) bool {
 
 // openItem turns a search result into a stored work and shows it.
 func (s *Server) openItem(w http.ResponseWriter, r *http.Request, u *store.User) {
+	it, ok := s.searchResult(w, r)
+	if !ok {
+		return
+	}
+	id, err := s.Store.EnsurePartial(r.Context(), it)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/item/"+id, http.StatusSeeOther)
+}
+
+// searchResult reads the search result named in the query, without storing it.
+// On failure it has answered the request.
+func (s *Server) searchResult(w http.ResponseWriter, r *http.Request) (media.SearchItem, bool) {
 	q := r.URL.Query()
 	lot, ok := media.ParseLot(q.Get("lot"))
 	if !ok || q.Get("identifier") == "" {
 		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
-		return
+		return media.SearchItem{}, false
 	}
 	src := media.Source(q.Get("source"))
 	if p, ok := s.Registry.Get(src); !ok || !slices.Contains(p.Lots(), lot) {
 		// only sources this server has, so the details can be checked
 		s.errorPage(w, r, http.StatusBadRequest, "error.bad_request")
-		return
+		return media.SearchItem{}, false
 	}
 	img := q.Get("image")
 	if !strings.HasPrefix(img, "https://") && !strings.HasPrefix(img, "http://") {
@@ -125,12 +140,7 @@ func (s *Server) openItem(w http.ResponseWriter, r *http.Request, u *store.User)
 	if it.Title == "" {
 		it.Title = it.Identifier
 	}
-	id, err := s.Store.EnsurePartial(r.Context(), it)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	http.Redirect(w, r, "/item/"+id, http.StatusSeeOther)
+	return it, true
 }
 
 // staleAfter is how long full details are kept before they are fetched again on view.

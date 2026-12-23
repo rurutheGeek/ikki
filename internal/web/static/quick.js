@@ -44,9 +44,15 @@
     dlg.style.left = Math.max(8, Math.min(at.x, window.innerWidth - r.width - 8)) + "px";
     dlg.style.top = Math.max(8, Math.min(at.y, window.innerHeight - r.height - 8)) + "px";
   }
+  // a search result that nothing was chosen on yet has no ID, and its menu
+  // comes from the address it opens
+  function urlOf(el) {
+    var id = el.dataset.item;
+    return id ? "/item/" + encodeURIComponent(id) + "/quick" : el.getAttribute("href").replace(/^\/open\?/, "/open/quick?");
+  }
   function open(el, x, y, byTouch) {
     flush();
-    item = el.dataset.item;
+    item = el;
     at = { x: x, y: y };
     armed = !byTouch;
     var t = el.querySelector(".title");
@@ -64,7 +70,7 @@
     if (!quiet) { busy = true; pending++; content.classList.add("busy"); }
     queue = queue.then(function () {
       var options = form ? { method: "POST", body: new URLSearchParams(form), keepalive: quiet } : {};
-      return fetch("/item/" + encodeURIComponent(target) + "/quick", options)
+      return fetch(urlOf(target), options)
         .then(function (r) {
           if (r.redirected) { location.reload(); throw new Error("signed out"); }
           if (!r.ok) throw new Error(r.status);
@@ -94,10 +100,17 @@
   function show(target, html, saved, quiet) {
     var box = document.createElement("div");
     box.innerHTML = html;
+    var body = box.querySelector(".q-body");
+    var id = body && body.dataset.item;
+    if (id && !target.dataset.item) { // the first choice stored it
+      target.dataset.item = id;
+      target.href = "/item/" + id;
+    }
     var marks = box.querySelector("template[data-marks]");
     if (saved && marks) {
       document.querySelectorAll(card).forEach(function (el) {
-        var m = el.dataset.item === target && el.querySelector(".marks:not([data-keep])");
+        var same = el === target || (id && el.dataset.item === id);
+        var m = same && el.querySelector(".marks:not([data-keep])");
         if (m) m.innerHTML = marks.innerHTML;
       });
     }
@@ -109,7 +122,6 @@
     if (quiet) { if (!dlg.open) showToast(); return; }
     var f = document.activeElement, again = f && content.contains(f) && f.dataset.do ?
       '[data-do="' + f.dataset.do + '"][data-value="' + f.dataset.value + '"]' : null;
-    var body = box.querySelector(".q-body");
     // never throw away what is being typed
     var typed = content.querySelector("textarea"), typing = typed && typed === document.activeElement;
     var keep = typed && typed.value !== typed.defaultValue;

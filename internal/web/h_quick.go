@@ -142,13 +142,64 @@ func (s *Server) quickMenu(w http.ResponseWriter, r *http.Request, u *store.User
 	s.writeQuick(w, r, u, m, "", "")
 }
 
+// newResultMenu is the menu of a search result. Opening it stores nothing.
+func (s *Server) newResultMenu(w http.ResponseWriter, r *http.Request, u *store.User) {
+	it, ok := s.searchResult(w, r)
+	if !ok {
+		return
+	}
+	m, err := s.Store.MetadataBySource(r.Context(), it.Source, it.Lot, it.Identifier)
+	if err != nil { // not stored: a work without an ID has no records
+		m = &store.Metadata{Lot: it.Lot, Source: it.Source, Identifier: it.Identifier, Title: it.Title}
+	}
+	s.writeQuick(w, r, u, m, "", "")
+}
+
+// newResultSave is the first thing chosen on a search result: the work is
+// stored, with its details (finishing needs to know how long it is), and the
+// choice recorded.
+func (s *Server) newResultSave(w http.ResponseWriter, r *http.Request, u *store.User) {
+	it, ok := s.searchResult(w, r)
+	if !ok {
+		return
+	}
+	switch r.FormValue("do") {
+	case "rate", "state", "list", "memo":
+	default: // nothing to undo on a work that was not stored
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	id, err := s.Store.EnsurePartial(r.Context(), it)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	m, err := s.Store.Metadata(r.Context(), id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if fetched, err := s.ensureDetails(r.Context(), m, false); err != nil {
+		s.Log.Warn("details not fetched", "id", id, "err", err) // the item page tries again
+	} else {
+		m = fetched
+	}
+	s.applyQuick(w, r, u, m)
+}
+
 func (s *Server) quickSave(w http.ResponseWriter, r *http.Request, u *store.User) {
-	ctx := r.Context()
-	m, err := s.Store.Metadata(ctx, r.PathValue("id"))
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	s.applyQuick(w, r, u, m)
+}
+
+// applyQuick records what was chosen in the menu of a stored work.
+func (s *Server) applyQuick(w http.ResponseWriter, r *http.Request, u *store.User, m *store.Metadata) {
+	ctx := r.Context()
+	var err error
 	lang, value := s.lang(r), r.FormValue("value")
 	if r.FormValue("do") == "undo" {
 		run := s.undos.take(u.ID, m.ID, r.FormValue("token"))

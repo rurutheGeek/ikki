@@ -17,7 +17,7 @@
 {{define "quick_button"}}<button type="button" class="quick-btn" data-quick aria-label="{{t . "quick.menu"}}">{{icon "dots"}}</button>{{end}}
 
 {{define "quick_menu"}}{{/* what GET and POST /item/{id}/quick send */}}{{$lang := .Lang}}{{$state := .State}}
-<div class="q-body">
+<div class="q-body" data-item="{{.M.ID}}">
   {{if .Choices}}<div class="q-rate">{{$stars := eq (print .Scale) "out_of_five"}}
     {{range .Choices}}<button type="button" class="q-star {{if .On}}on{{end}} {{if $stars}}star{{end}}" data-do="rate" data-value="{{.Value}}" aria-pressed="{{.Current}}" aria-label="{{.Value}}">{{if $stars}}{{icon "star-filled"}}{{else}}{{.Label}}{{end}}</button>{{end}}
   </div>{{else}}<form class="q-rate"><input type="number" name="value" min="0" max="100" value="{{.Current}}" placeholder="0–100"><button class="btn sm">{{t $lang "action.save"}}</button></form>{{end}}

@@ -27,6 +27,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /media/{lot}/create", s.requireUser(s.customPage))
 	mux.HandleFunc("POST /media/{lot}/create", s.requireUser(s.customPost))
 	mux.HandleFunc("GET /open", s.requireUser(s.openItem))
+	mux.HandleFunc("GET /open/quick", s.requireUser(s.newResultMenu))
+	mux.HandleFunc("POST /open/quick", s.requireUser(s.newResultSave))
 	mux.HandleFunc("GET /item/{id}", s.requireUser(s.itemPage))
 	mux.HandleFunc("POST /item/{id}/refresh", s.requireUser(s.itemRefresh))
 	mux.HandleFunc("POST /item/{id}/delete", s.requireUser(s.itemDelete))
