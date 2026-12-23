@@ -21,8 +21,21 @@ jobs:
       - run: go test ./...
       - run: CGO_ENABLED=1 go test -race ./...
 
+  # The commands of the README, run against the image of this commit.
+  quickstart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ikki:ci
+      - run: .github/quickstart.sh ikki:ci
+
   image:
-    needs: test
+    needs: [test, quickstart]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

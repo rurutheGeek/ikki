@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -60,9 +61,28 @@ func openStore(ctx context.Context, cfg config.Config) (*store.Store, error) {
 	}
 	d, err := db.Open(ctx, filepath.Join(cfg.DataDir, "ikki.db"))
 	if err != nil {
+		if werr := checkWritable(cfg.DataDir); werr != nil {
+			return nil, werr
+		}
 		return nil, err
 	}
 	return &store.Store{DB: d}, nil
+}
+
+// checkWritable says who has to own the data directory when it cannot be
+// written to; SQLite only reports "unable to open database file".
+func checkWritable(dir string) error {
+	f, err := os.CreateTemp(dir, ".write-*")
+	if err == nil {
+		f.Close()
+		os.Remove(f.Name())
+		return nil
+	}
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	return fmt.Errorf("the data directory %s is not writable by user %d: run \"chown -R %d:%d\" on it, or use a named Docker volume",
+		dir, os.Getuid(), os.Getuid(), os.Getgid())
 }
 
 func serve(log *slog.Logger) error {

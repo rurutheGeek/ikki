@@ -90,13 +90,15 @@ services:
     image: ghcr.io/ruruthegeek/ikki:main
     restart: unless-stopped
     ports: ["8000:8000"]
-    volumes: ["./data:/data"]
+    volumes: ["data:/data"]
     environment:
       IKKI_BASE_URL: http://localhost:8000
       IKKI_DEFAULT_LANGUAGE: ja
       # IKKI_TMDB_ACCESS_TOKEN: ...   # 映画とドラマ
       # IKKI_IGDB_CLIENT_ID: ...      # ゲーム
       # IKKI_IGDB_CLIENT_SECRET: ...
+volumes:
+  data:
 ```
 
 ```sh
@@ -108,6 +110,7 @@ http://localhost:8000 を開いて登録します。**最初のアカウント�
 ID プロバイダ（SSO）でログインしてもらいます。
 
 イメージは root 以外のユーザーで動き、データはすべて `/data/ikki.db` に入ります。
+自分で決めたフォルダに置くときは [Data directory](docs/configuration.md#data-directory)（英語）を見てください。
 `linux/amd64` と `linux/arm64` のイメージがあります。
 
 ### Docker を使わずに
@@ -151,10 +154,11 @@ Ryot で全部を書き出します（取り込みと書き出しの設定のペ
 
 ```sh
 docker compose exec ikki /ikki backup /data/backup.db
+docker compose cp ikki:/data/backup.db .
 ```
 
-バックアップはふつうの SQLite のファイルです。戻すときは ikki を止めて、`ikki.db` と置き換えます。
-ikki を止めてデータのフォルダを写す方法でもかまいません。
+バックアップはふつうの SQLite のファイルです。戻し方は
+[Restoring a backup](docs/configuration.md#restoring-a-backup)（英語）にあります。
 
 更新は、新しいイメージを取ってきて起動し直すだけです。データベースの変更は起動時に入ります。
 

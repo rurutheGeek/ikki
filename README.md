@@ -98,12 +98,14 @@ services:
     image: ghcr.io/ruruthegeek/ikki:main
     restart: unless-stopped
     ports: ["8000:8000"]
-    volumes: ["./data:/data"]
+    volumes: ["data:/data"]
     environment:
       IKKI_BASE_URL: http://localhost:8000
       # IKKI_TMDB_ACCESS_TOKEN: ...   # movies and shows
       # IKKI_IGDB_CLIENT_ID: ...      # video games
       # IKKI_IGDB_CLIENT_SECRET: ...
+volumes:
+  data:
 ```
 
 ```sh
@@ -115,6 +117,8 @@ Then set `IKKI_DISABLE_SIGNUP=true` and add your friends under **Settings → Us
 or let them sign in through your identity provider.
 
 The image runs as a non-root user and stores everything in `/data/ikki.db`.
+To keep the data in a folder of your own, see
+[Data directory](docs/configuration.md#data-directory).
 Images are built for `linux/amd64` and `linux/arm64`.
 
 ### Without Docker
@@ -157,10 +161,11 @@ Back up while the server runs:
 
 ```sh
 docker compose exec ikki /ikki backup /data/backup.db
+docker compose cp ikki:/data/backup.db .
 ```
 
-The backup is a normal SQLite file; to restore, stop ikki and put it in place of `ikki.db`.
-Copying the data directory while ikki is stopped works too.
+The backup is a normal SQLite file. To restore it, see
+[Restoring a backup](docs/configuration.md#restoring-a-backup).
 
 To upgrade, pull the new image and restart. Database changes are applied on start.
 

@@ -18,6 +18,33 @@ for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
 | `IKKI_SECURE_COOKIES` | `true` when the base URL is https | Mark cookies Secure |
 | `GOMEMLIMIT` | `64MiB` | Soft memory limit for the Go runtime |
 
+## Data directory
+
+The image runs as user 65532. A named volume, as in the README, works as it is.
+To use a folder of your own, give it to that user first; Docker would otherwise
+create it for root and ikki could not write to it:
+
+```sh
+mkdir data
+sudo chown 65532:65532 data
+```
+
+Then mount it with `volumes: ["./data:/data"]`.
+
+### Restoring a backup
+
+With `backup.db` in the current directory:
+
+```sh
+docker compose stop ikki
+docker run --rm --volumes-from "$(docker compose ps -aq ikki)" -v "$PWD:/from:ro" alpine sh -c \
+  'rm -f /data/ikki.db-wal /data/ikki.db-shm && cp /from/backup.db /data/ikki.db && chown 65532:65532 /data/ikki.db'
+docker compose start ikki
+```
+
+Without Docker, stop ikki, delete `ikki.db-wal` and `ikki.db-shm` if they are
+there, and put the backup in place of `ikki.db`.
+
 ## Passkeys and authenticator apps
 
 With name and password logins, everyone can protect their account under
