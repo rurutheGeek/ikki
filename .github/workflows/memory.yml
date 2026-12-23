@@ -1,0 +1,15 @@
+# Measures the memory figures of the README. Run it by hand.
+name: memory
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: bench/memory/run.sh

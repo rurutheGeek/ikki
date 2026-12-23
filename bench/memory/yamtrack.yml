@@ -1,0 +1,16 @@
+# The docker-compose.yml of Yamtrack's repository (SQLite), with a pinned version.
+services:
+  yamtrack:
+    image: ghcr.io/fuzzygrim/yamtrack:0.26.3
+    depends_on: [redis]
+    ports: ["8000:8000"]
+    environment:
+      - SECRET=longstring
+      - REDIS_URL=redis://redis:6379
+    volumes: [db:/yamtrack/db]
+  redis:
+    image: redis:8-alpine
+    volumes: [redis:/data]
+volumes:
+  db:
+  redis:
