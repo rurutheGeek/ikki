@@ -18,9 +18,9 @@
     <select name="lot" id="ntf-lot" onchange="document.querySelectorAll('.ntf-fields').forEach(function(e){e.hidden=e.dataset.lot!==document.getElementById('ntf-lot').value})">
       {{range .Data.Kinds}}<option value="{{.Lot}}">{{t $p.Lang (printf "notify.platform.%s" .Lot)}}</option>{{end}}
     </select></div>
-  {{range $i, $k := .Data.Kinds}}<div class="ntf-fields grid2" data-lot="{{$k.Lot}}" {{if $i}}hidden{{end}}>
+  <div class="stacked">{{range $i, $k := .Data.Kinds}}<div class="ntf-fields grid2" data-lot="{{$k.Lot}}" {{if $i}}hidden{{end}}>
     {{range $k.Fields}}<div><label>{{t $p.Lang (printf "notify.field.%s" .)}}</label><input name="{{$k.Lot}}_{{.}}" {{if or (eq . "smtp_password") (eq . "token") (eq . "bot_token") (eq . "api_token")}}type="password"{{end}}></div>{{end}}
-  </div>{{end}}
+  </div>{{end}}</div>
   <div><label>{{t .Lang "collection.description"}}</label><input name="description"></div>
   <div><button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button></div>
 </form>

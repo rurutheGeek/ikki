@@ -2,7 +2,6 @@
 {{define "content"}}
 {{$d := .Data}}
 <h1>{{t .Lang "media.create_custom"}} <span class="badge">{{lotName .Lang $d.Lot}}</span></h1>
-{{with $d.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}
 <form method="post" class="card" style="max-width:640px">
   <div class="field"><label>{{t .Lang "custom.title"}}</label><input name="title" required maxlength="500"></div>
   <div class="field"><label>{{t .Lang "custom.description"}}</label><textarea name="description"></textarea></div>
@@ -22,5 +21,6 @@
     {{if eq $d.Lot "video_game"}}<div class="field"><label>{{t .Lang "custom.platforms"}}</label><input name="platforms" placeholder="{{t .Lang "custom.comma_separated"}}"></div>{{end}}
   </div>
   <button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button>
+  {{with $d.Error}}<div class="error mt">{{t $.Lang .}}</div>{{end}}
 </form>
 {{end}}

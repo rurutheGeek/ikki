@@ -1,0 +1,21 @@
+{{define "title"}}{{.Data.Who.Name}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}{{$f := $d.Filter}}{{$self := eq $d.Who.ID .User.ID}}{{$base := printf "/user/%s?" $d.Who.ID}}
+<h1>{{t .Lang "nav.activity"}}</h1>
+{{template "people_chips" (dict "P" $p "Current" $d.Who.ID)}}
+<div class="row between mb">
+  <nav class="chips">
+    <a class="chip {{if not $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}">{{t .Lang "filter.every_kind"}}</a>
+    {{range $d.Lots}}<a class="chip {{if eq . $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}&lot={{.}}">{{lotName $p.Lang .}}</a>{{end}}
+  </nav>
+  <nav class="chips">
+    {{if not $self}}<a class="chip {{if $f.Unrecorded}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "new" "page"}}{{if not $f.Unrecorded}}&new=1{{end}}">{{t .Lang "filter.unrecorded"}}</a>{{end}}
+    <a class="chip {{if $f.ByRating}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "sort" "page"}}{{if not $f.ByRating}}&sort=rating{{end}}">{{t .Lang "sort.best"}}</a>
+    {{if not $self}}<a class="chip" href="/compare?user={{$d.Who.ID}}">{{icon "arrows-diff"}} {{t .Lang "nav.compare"}}</a>{{end}}
+  </nav>
+</div>
+<p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
+{{if $d.Items}}<div class="posters">{{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
+{{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "%s%s&" $base (queryWithout $d.Query "page")))}}
+{{else}}<p class="dim">{{t .Lang "review.none"}}</p>{{end}}
+{{end}}

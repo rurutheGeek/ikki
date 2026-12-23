@@ -1,0 +1,22 @@
+{{define "title"}}{{t .Lang "media.search"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}
+<h1>{{t .Lang "media.search"}}</h1>
+<form method="get" action="/search" class="card row mb">
+  <input type="search" name="q" value="{{$d.Q}}" placeholder="{{t .Lang "media.search_placeholder"}}" aria-label="{{t .Lang "media.search"}}" class="grow" style="width:auto;min-width:160px" required {{if not $d.Q}}autofocus{{end}}>
+  <button class="btn">{{icon "search"}} {{t .Lang "media.search"}}</button>
+</form>
+{{if $d.Q}}
+<section class="mb"><h2>{{t .Lang "media.my_list"}} <span class="dim small">{{t .Lang "media.count" $d.Total}}</span></h2>
+{{if $d.Items}}<div class="hscroll">{{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>{{end}}</section>
+<div data-search="{{$d.Q}}" data-lots="{{range $i, $l := $d.Lots}}{{if $i}},{{end}}{{$l}}{{end}}">
+  <p class="dim" data-pending>{{t .Lang "search.searching"}}</p>
+  <p class="dim" data-none hidden>{{t .Lang "media.no_results"}}</p>
+</div>
+{{end}}
+{{end}}
+
+{{define "search_part"}}{{$lang := .Lang}}{{$scale := .Scale}}
+<section class="mb"><div class="row between"><h2>{{icon (lotIcon .Lot)}} {{lotName .Lang .Lot}}</h2><a class="small" href="/media/{{.Lot}}/search?q={{.Q}}">{{t .Lang "action.see_all"}}</a></div>
+{{if .Failed}}<p class="dim">{{t .Lang "search.failed"}}</p>{{else}}<div class="hscroll">{{range .Results}}{{template "result" (dict "R" . "Lang" $lang "Scale" $scale)}}{{end}}</div>{{end}}</section>
+{{end}}

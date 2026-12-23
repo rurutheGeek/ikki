@@ -5,17 +5,18 @@
 <div class="card mb row between"><div><strong>{{t .Lang "export.title"}}</strong></div>
   <a class="btn" href="/settings/export">{{t .Lang "export.download"}}</a></div>
 <h2>{{t .Lang "import.title"}}</h2>
-{{if .Data.Running}}<div class="flash">{{t .Lang "import.running"}}</div>{{end}}
 <form method="post" action="/settings/imports" enctype="multipart/form-data" class="card stack mb" style="max-width:640px">
   <div><label>{{t .Lang "import.source"}}</label>
     <select name="source" id="import-source" onchange="document.querySelectorAll('.imp-fields').forEach(function(e){var on=e.dataset.src===document.getElementById('import-source').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
       {{range .Data.Converters}}<option value="{{.Name}}">{{t $p.Lang (printf "import.source.%s" .Name)}}</option>{{end}}
     </select></div>
+  <div class="stacked">
   {{range $i, $c := .Data.Converters}}
   <div class="imp-fields stack" data-src="{{$c.Name}}" {{if $i}}hidden{{end}}>
     {{range $c.Fields}}<div><label>{{t $p.Lang .Label}}</label><input name="{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}></div>{{end}}
   </div>
   {{end}}
+  </div>
   <div><button class="btn" {{if .Data.Running}}disabled{{end}}>{{t .Lang "import.start"}}</button></div>
 </form>
 {{if .Data.Reports}}

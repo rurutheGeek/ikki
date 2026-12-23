@@ -12,7 +12,6 @@
       </div>
       {{if not .FromEnv}}<a class="small" href="{{.Link}}" target="_blank" rel="noopener noreferrer">{{t $p.Lang "sources.get_key"}}</a>{{end}}
     </div>
-    {{if eq $d.Failed .ID}}<div class="error">{{t $p.Lang "sources.rejected"}}<div class="small">{{$d.Detail}}</div></div>{{end}}
     {{if not .FromEnv}}
     <form method="post" action="/settings/sources" class="stack">
       <input type="hidden" name="service" value="{{.ID}}">
@@ -21,6 +20,7 @@
         {{if .Set}}<button class="btn sm danger outline" name="action" value="delete" formnovalidate data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}} {{t $p.Lang "action.delete"}}</button>{{end}}</div>
     </form>
     {{end}}
+    {{if eq $d.Failed .ID}}<div class="error">{{t $p.Lang "sources.rejected"}}<div class="small">{{$d.Detail}}</div></div>{{end}}
   </div>
 {{end}}
 </div>

@@ -1,19 +1,19 @@
 {{define "title"}}{{t .Lang "nav.dashboard"}} · ikki{{end}}
 {{define "content"}}
-{{$p := .}}{{$scale := .User.Preferences.ReviewScale}}
+{{$p := .}}
 <h1>{{t .Lang "nav.dashboard"}}</h1>
 
 {{if .Data.InProgress}}
 <h2 class="mt">{{t .Lang "dashboard.in_progress"}}</h2>
 <div class="hscroll">
-  {{range .Data.InProgress}}{{if .Metadata}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" .Progress "Badge" (stateName $p.Lang .State) "Memo" .Memo)}}{{end}}{{end}}
+  {{range .Data.InProgress}}{{template "card" (dict "It" . "P" $p "Step" true)}}{{end}}
 </div>
 {{end}}
 
 {{if .Data.Upcoming}}
 <h2 class="mt">{{t .Lang "dashboard.upcoming"}}</h2>
 <div class="hscroll">
-  {{range .Data.Upcoming}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Date" (date .Date))}}{{end}}
+  {{range .Data.Upcoming}}{{template "card" (dict "It" . "P" $p "Date" (date .Date))}}{{end}}
 </div>
 {{end}}
 

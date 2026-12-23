@@ -81,6 +81,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("GET /api/v1/me", s.apiMe)
 	h("PATCH /api/v1/me", s.apiMeUpdate)
 	h("GET /api/v1/users", s.apiUsers)
+	h("GET /api/v1/users/{id}/ratings", s.apiUserRatings)
 	h("GET /api/v1/dashboard", s.apiDashboard)
 	h("GET /api/v1/source-keys", s.apiSourceKeys)
 	h("PUT /api/v1/source-keys/{id}", s.apiSourceKeySave)
@@ -97,6 +98,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("POST /api/v1/items/{id}/refresh", s.apiRefresh)
 	h("GET /api/v1/media", s.apiMedia)
 	h("PUT /api/v1/items/{id}/memo", s.apiMemo)
+	h("POST /api/v1/items/{id}/next", s.apiNext)
 	// history
 	h("POST /api/v1/items/{id}/seen", s.apiSeen)
 	h("PATCH /api/v1/seen/{id}", s.apiSeenUpdate)
@@ -354,11 +356,41 @@ func (s *Server) apiUsers(w http.ResponseWriter, r *http.Request, u *store.User)
 	writeJSON(w, 200, out)
 }
 
+// apiUserRatings lists the works somebody reviewed, as far as the caller may see.
+func (s *Server) apiUserRatings(w http.ResponseWriter, r *http.Request, u *store.User) {
+	ctx, q := r.Context(), r.URL.Query()
+	who, err := s.Store.User(ctx, r.PathValue("id"))
+	if err != nil {
+		apiErr(w, 404, "not found")
+		return
+	}
+	lot, ok := media.ParseLot(q.Get("lot"))
+	if !ok && q.Get("lot") != "" {
+		apiErr(w, 400, "unknown lot")
+		return
+	}
+	limit, offset := pageOf(r, 50, 500)
+	works, total, err := s.Store.RatedWorks(ctx, u.ID, who.ID, store.RatedFilter{Lot: lot, Unrecorded: q.Get("unrecorded") == "true",
+		ByRating: q.Get("sort") == "rating", Limit: limit, Offset: offset})
+	if err != nil {
+		apiFail(w, err, "ratings")
+		return
+	}
+	out := []map[string]any{}
+	for _, x := range works {
+		out = append(out, map[string]any{"item": toAPIItem(x.Metadata), "rating": x.Rating, "posted_on": x.PostedOn})
+	}
+	writeJSON(w, 200, map[string]any{"total": total, "items": out})
+}
+
 func apiUserMedia(xs []store.UserMediaItem) []map[string]any {
 	out := []map[string]any{}
 	for _, it := range xs {
 		x := map[string]any{"item": toAPIItem(it.Metadata), "state": it.State, "progress": it.Progress,
 			"times_seen": it.TimesSeen, "rating": it.Rating, "last_seen": it.LastSeen}
+		if len(it.Metadata.Others) > 0 {
+			x["others"] = it.Metadata.Others
+		}
 		if it.Memo != "" {
 			x["memo"] = it.Memo
 		}
@@ -378,6 +410,7 @@ func (s *Server) apiDashboard(w http.ResponseWriter, r *http.Request, u *store.U
 	ctx := r.Context()
 	inProg, _ := s.Store.InProgress(ctx, u.ID, 50)
 	s.Store.AddMemos(ctx, u.ID, inProg)
+	s.addOthers(ctx, u, inProg)
 	upcoming, _ := s.Store.Upcoming(ctx, u.ID, 50)
 	sums, _ := s.Store.Summaries(ctx, u.ID)
 	up := []map[string]any{}
@@ -646,8 +679,8 @@ func (s *Server) apiItem(w http.ResponseWriter, r *http.Request, u *store.User) 
 func (s *Server) apiMedia(w http.ResponseWriter, r *http.Request, u *store.User) {
 	q := r.URL.Query()
 	lot, ok := media.ParseLot(q.Get("lot"))
-	if !ok {
-		apiErr(w, 400, "lot is required")
+	if !ok && q.Get("lot") != "" {
+		apiErr(w, 400, "unknown lot")
 		return
 	}
 	limit, offset := pageOf(r, 50, 500)
@@ -658,6 +691,7 @@ func (s *Server) apiMedia(w http.ResponseWriter, r *http.Request, u *store.User)
 		return
 	}
 	s.Store.AddMemos(r.Context(), u.ID, items)
+	s.addOthers(r.Context(), u, items)
 	writeJSON(w, 200, map[string]any{"total": total, "items": apiUserMedia(items)})
 }
 
@@ -735,6 +769,34 @@ func (s *Server) apiSeenDelete(w http.ResponseWriter, r *http.Request, u *store.
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// apiNext moves on by one episode, chapter or volume and answers the entry.
+func (s *Server) apiNext(w http.ResponseWriter, r *http.Request, u *store.User) {
+	ctx := r.Context()
+	m, err := s.Store.Metadata(ctx, r.PathValue("id"))
+	if err != nil {
+		apiErr(w, 404, "not found")
+		return
+	}
+	in := struct {
+		Counter string `json:"counter"`
+	}{}
+	if r.ContentLength != 0 && !decode(w, r, &in) {
+		return
+	}
+	if old := s.Store.LatestSeen(ctx, u.ID, m.ID); old != nil && old.State == media.Completed {
+		apiErr(w, 409, "already completed")
+		return
+	}
+	if _, err := s.quickNext(ctx, u, m, in.Counter); errors.Is(err, errEmpty) {
+		apiErr(w, 400, "this work has no such counter")
+		return
+	} else if err != nil {
+		apiFail(w, err, "history")
+		return
+	}
+	writeJSON(w, 200, s.Store.LatestSeen(ctx, u.ID, m.ID))
 }
 
 // apiMemo replaces the caller's private note about a work ("" removes it).

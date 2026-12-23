@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/db"
@@ -9,7 +10,7 @@ import (
 )
 
 type ListFilter struct {
-	Lot        media.Lot
+	Lot        media.Lot // "" for every kind
 	Query      string
 	State      string // "", in_progress, on_a_hold, dropped, completed, unseen
 	Rated      string // "", rated, unrated
@@ -31,6 +32,8 @@ type UserMediaItem struct {
 	LastSeen  string
 	Lists     []ListTag // the collections it is in, except those that repeat the state
 	Memo      string    // private; only filled by AddMemos and CardMarks
+	Position  SeenExtra // of the latest entry; only filled by InProgress and CardMarks
+	Minutes   int       // of the latest entry; only filled by InProgress and CardMarks
 }
 
 // ListTag names a collection. System is set for the default ones.
@@ -41,8 +44,12 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 	if f.Limit <= 0 {
 		f.Limit = 30
 	}
-	where := []string{"ue.user_id = ?", "ue.entity_lot = 'metadata'", "m.lot = ?"}
-	args := []any{userID, f.Lot}
+	where := []string{"ue.user_id = ?", "ue.entity_lot = 'metadata'"}
+	args := []any{userID}
+	if f.Lot != "" {
+		where = append(where, "m.lot = ?")
+		args = append(args, f.Lot)
+	}
 	if q := strings.TrimSpace(f.Query); q != "" {
 		where = append(where, "(m.title LIKE ? OR m.original_title LIKE ? OR m.title_ja LIKE ?)")
 		args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
@@ -162,8 +169,8 @@ func (s *Store) addListTags(ctx context.Context, userID string, ids []string, it
 
 // InProgress returns works the user is in the middle of, newest first.
 func (s *Store) InProgress(ctx context.Context, userID string, limit int) ([]UserMediaItem, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT metadata_id, state, progress, last_updated_on FROM (
-		SELECT metadata_id, state, progress, last_updated_on, row_number() OVER (PARTITION BY metadata_id ORDER BY last_updated_on DESC) rn
+	rows, err := s.DB.QueryContext(ctx, `SELECT metadata_id, state, progress, last_updated_on, extra, coalesce(manual_time_spent_minutes,0) FROM (
+		SELECT metadata_id, state, progress, last_updated_on, extra, manual_time_spent_minutes, row_number() OVER (PARTITION BY metadata_id ORDER BY last_updated_on DESC) rn
 		FROM seen WHERE user_id = ?) WHERE rn = 1 AND state = 'in_progress' ORDER BY last_updated_on DESC LIMIT ?`, userID, limit)
 	if err != nil {
 		return nil, err
@@ -172,8 +179,9 @@ func (s *Store) InProgress(ctx context.Context, userID string, limit int) ([]Use
 	var ids []string
 	for rows.Next() {
 		var it UserMediaItem
-		var id string
-		rows.Scan(&id, &it.State, &it.Progress, &it.LastSeen)
+		var id, extra string
+		rows.Scan(&id, &it.State, &it.Progress, &it.LastSeen, &extra, &it.Minutes)
+		json.Unmarshal([]byte(extra), &it.Position)
 		ids = append(ids, id)
 		items = append(items, it)
 	}

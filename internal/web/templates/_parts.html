@@ -1,18 +1,38 @@
-{{define "poster"}}{{/* .M *store.Metadata, .Lang, .Badge, .Date, .Lists []store.ListTag, .Progress, .Rating, .Scale */}}
+{{define "card"}}{{/* a work: .It store.UserMediaItem, .P page, .Date instead of the marks, .Step for how far the user is */}}
+{{$m := .It.Metadata}}{{$lang := .P.Lang}}{{$scale := .P.User.Preferences.ReviewScale}}
 <div class="poster-wrap">
-<a class="poster" href="/item/{{.M.ID}}" data-item="{{.M.ID}}">
+<a class="poster" href="/item/{{$m.ID}}" data-item="{{$m.ID}}">
   <div class="img">
-    {{with .M.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .M.Lot)}}</span>{{end}}
-    {{if .Date}}<span class="marks" data-keep><span class="tl pill">{{.Date}}</span></span>{{else}}<span class="marks">{{template "marks" .}}</span>{{end}}
+    {{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $m.Lot)}}</span>{{end}}
+    {{if .Date}}<span class="marks" data-keep><span class="tl pill">{{.Date}}</span></span>{{else}}<span class="marks">{{template "marks" (dict "It" .It "Lang" $lang "Scale" $scale)}}</span>{{end}}
   </div>
-  <div class="title">{{.M.Title}}</div>
-  <div class="meta">{{lotName .Lang .M.Lot}}{{if .M.PublishYear}} · {{.M.PublishYear}}{{end}}</div>
+  <div class="title">{{$m.Title}}</div>
+  <div class="meta">{{lotName $lang $m.Lot}}{{if $m.PublishYear}} · {{$m.PublishYear}}{{end}}</div>
 </a>
-{{template "quick_button" .Lang}}
+{{template "quick_button" $lang}}
+{{if .Step}}<div class="step"><span class="at" data-step>{{cardPosition $lang .It}}</span>{{if counts $m.Lot}}<button type="button" class="btn outline sm" data-next aria-label="{{t $lang "progress.next"}}" title="{{t $lang "progress.next"}}">+1</button>{{end}}</div>{{end}}
 </div>
 {{end}}
 
-{{define "marks"}}{{/* what a card shows of the user's records: .Lang, .Badge, .Lists, .Progress, .Rating, .Scale, .Memo */}}{{$lang := .Lang}}{{if or .Badge .Lists}}<span class="tl tags">{{with .Badge}}<span class="pill state">{{.}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{if .Memo}}<span class="bl pill" title="{{.Memo}}">{{icon "note"}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating .Scale .Rating}}</span>{{end}}{{if .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}
+{{define "marks"}}{{/* what a card shows of the records of the user and the ratings of others: .It store.UserMediaItem, .Lang, .Scale */}}{{$lang := .Lang}}{{$scale := .Scale}}{{with .It}}{{if or .State .Lists}}<span class="tl tags">{{with .State}}<span class="pill state">{{stateName $lang .}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{with .Metadata}}{{template "others" (dict "Others" .Others "Scale" $scale)}}{{end}}{{if .Memo}}<span class="bl pill" title="{{.Memo}}">{{icon "note"}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating $scale .Rating}}</span>{{end}}{{if and (eq .State "in_progress") .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}{{end}}
+
+{{define "others"}}{{$scale := .Scale}}{{$o := .Others}}{{with $o}}<span class="others pill" title="{{range $i, $x := .}}{{if $i}}, {{end}}{{.UserName}} {{rating $scale .Rating}}{{end}}">{{if eq (len .) 1}}{{with index . 0}}<span class="avatar">{{initial .UserName}}</span> {{rating $scale .Rating}}{{end}}{{else}}{{icon "users"}} {{rating $scale (average .)}}{{end}}</span>{{end}}{{end}}
+
+{{define "result"}}{{/* a search result: .R searchRow, .Lang, .Scale */}}{{$lang := .Lang}}{{$scale := .Scale}}{{with .R}}
+<div class="poster-wrap"><a class="poster" data-item="{{with .Item}}{{.Metadata.ID}}{{end}}" href="{{if .Item}}/item/{{.Item.Metadata.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
+  <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .Lot)}}</span>{{end}}
+    <span class="marks">{{with .Item}}{{template "marks" (dict "It" . "Lang" $lang "Scale" $scale)}}{{end}}</span></div>
+  <div class="title">{{if and (eq $lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
+  <div class="meta">{{if .PublishYear}}{{.PublishYear}}{{end}}</div>
+</a>{{template "quick_button" $lang}}</div>
+{{end}}{{end}}
+
+{{define "people_chips"}}{{/* everyone's reviews, or one person's: .P page, .Current user ID */}}{{$c := .Current}}
+<nav class="chips">
+  <a class="chip {{if not $c}}on{{end}}" href="/activity">{{t .P.Lang "filter.everyone"}}</a>
+  {{range .P.Users}}<a class="chip {{if eq .ID $c}}on{{end}}" href="/user/{{.ID}}">{{.Name}}</a>{{end}}
+</nav>
+{{end}}
 
 {{define "quick_button"}}<button type="button" class="quick-btn" data-quick aria-label="{{t . "quick.menu"}}">{{icon "dots"}}</button>{{end}}
 
@@ -31,7 +51,8 @@
   </div>
   <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{t $lang "action.mark_seen"}}</a>
 </div>
-<template data-marks>{{template "marks" (dict "Lang" $lang "Badge" (and .State (stateName $lang .State)) "Lists" .Tags "Rating" .Rating "Scale" .Scale "Progress" (and (eq .State "in_progress") .Progress) "Memo" .Memo)}}</template>
+<template data-marks>{{template "marks" (dict "It" .Item "Lang" $lang "Scale" .Scale)}}</template>
+<template data-at>{{cardPosition $lang .Item}}</template>
 <div data-result data-message="{{.Message}}" data-undo="{{.Undo}}"></div>
 {{end}}
 
@@ -68,9 +89,9 @@
 <div class="review">
   <div class="row between">
     <div class="who">
-      <span class="avatar">{{initial $r.UserName}}</span>
+      <a class="avatar" href="/user/{{$r.UserID}}" tabindex="-1" aria-hidden="true">{{initial $r.UserName}}</a>
       <div>
-        <div><strong>{{$r.UserName}}</strong> {{if eq $r.Visibility "private"}}<span class="badge gray">{{icon "eye-off"}} {{t $p.Lang "review.private"}}</span>{{end}}</div>
+        <div><a class="name" href="/user/{{$r.UserID}}">{{$r.UserName}}</a> {{if eq $r.Visibility "private"}}<span class="badge gray">{{icon "eye-off"}} {{t $p.Lang "review.private"}}</span>{{end}}</div>
         <div class="dim small">{{ago $p.Lang $r.PostedOn}}{{if $r.Extra.Episode}} · {{if $r.Extra.Season}}S{{$r.Extra.Season}} {{end}}E{{$r.Extra.Episode}}{{end}}{{if $r.Extra.Chapter}} · {{t $p.Lang "progress.chapter"}} {{$r.Extra.Chapter}}{{end}}{{with reviewProgress $p.Lang $r.Progress}} · {{.}}{{end}}</div>
       </div>
     </div>
@@ -105,13 +126,15 @@
 </div>
 {{end}}
 
-{{define "review_form"}}{{/* .P page, .Lot entity lot, .ID entity id, .Mine *store.Review, .Next, .M *Metadata(optional) */}}
+{{define "review_form"}}{{/* .P page, .Lot entity lot, .ID entity id, .Mine *store.Review, .Next, .Own when the rating is set elsewhere */}}
 {{$p := .P}}
 <form method="post" action="/review" class="stack">
   <input type="hidden" name="entity_lot" value="{{.Lot}}"><input type="hidden" name="entity_id" value="{{.ID}}">
   <input type="hidden" name="next" value="{{.Next}}">
+  {{if .Own}}<input type="hidden" name="own" value="1">{{else}}
   {{with .Mine}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
   <div>{{template "rating_input" (dict "Scale" $p.User.Preferences.ReviewScale "Value" (reviewRating .Mine) "Lang" $p.Lang)}}</div>
+  {{end}}
   <textarea name="text" maxlength="10000" placeholder="{{t $p.Lang "review.text_placeholder"}}">{{with .Mine}}{{.Text}}{{end}}</textarea>
   <div class="row">
     <label class="check"><input type="checkbox" name="is_spoiler" {{with .Mine}}{{if .IsSpoiler}}checked{{end}}{{end}}> {{t $p.Lang "review.spoiler"}}</label>

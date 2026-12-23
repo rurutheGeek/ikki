@@ -2,6 +2,7 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "nav.activity"}}</h1>
+{{template "people_chips" (dict "P" $p "Current" "")}}
 {{if .Data.Feed}}
 <div class="stack mt">{{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" (printf "/activity?page=%d" $p.Data.Page))}}{{end}}</div>
 {{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" "/activity?")}}

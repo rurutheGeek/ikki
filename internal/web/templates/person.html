@@ -16,7 +16,7 @@
   </div>
 </div>
 <h2 class="mt">{{t .Lang "person.works"}}</h2>
-<div class="posters">{{range .Data.Works}}<div>{{template "poster" (dict "M" .Metadata "Lang" $p.Lang)}}<div class="small dim">{{.Role}}{{with .Character}} · {{.}}{{end}}</div></div>{{end}}</div>
+<div class="posters">{{range .Data.Works}}<div>{{template "card" (dict "It" .Item "P" $p)}}<div class="small dim">{{.Role}}{{with .Character}} · {{.}}{{end}}</div></div>{{end}}</div>
 <h2 class="mt">{{t .Lang "tab.reviews"}}</h2>
 {{$mine := ""}}{{range .Data.Reviews}}{{if eq .UserID $p.User.ID}}{{$mine = .}}{{end}}{{end}}
 <div class="card mb">{{template "review_form" (dict "P" $p "Lot" "person" "ID" $x.ID "Mine" $mine "Next" $next)}}</div>

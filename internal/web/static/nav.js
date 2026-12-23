@@ -29,6 +29,14 @@
     e.preventDefault();
     if (!e.repeat) toggle();
   });
+  // "/" goes to the search box
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || !menu() || document.querySelector("dialog[open]")) return;
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    var box = Array.prototype.find.call(document.querySelectorAll("[data-find]"), function (i) { return i.offsetParent; });
+    if (box) box.focus(); else location.href = "/search";
+  });
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-nav]")) { e.preventDefault(); toggle(); return; }
     // on a phone, a tap outside puts the drawer away and does nothing else

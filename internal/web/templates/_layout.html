@@ -18,6 +18,7 @@
 <div class="shell">
   <nav class="nav">
     <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</a>
+    <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form>
     {{$p := .}}{{range menu .User "top"}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}
     {{with shownLots .User}}<div class="section">{{t $p.Lang "nav.media"}}</div>
     {{range .}}<a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
@@ -31,9 +32,9 @@
   <div class="nav-handle" aria-hidden="true"></div>
   <button type="button" class="btn outline icon-only nav-open" data-nav aria-label="menu">{{icon "list-check"}}</button>
   <div class="main">
-    <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "list-check"}}</button><a class="brand" href="/">ikki</a></div>
+    <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "list-check"}}</button><a class="brand" href="/">ikki</a>
+      <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form></div>
     <div class="container">
-      {{if .Flash}}<div class="flash">{{t .Lang .Flash}}</div>{{end}}
       {{block "content" .}}{{end}}
     </div>
   </div>
@@ -50,7 +51,7 @@
   <div class="q-content"></div>
   <div class="q-status" role="status"><span></span><button type="button" hidden>{{t .Lang "quick.undo"}}</button></div>
 </dialog>
-<div id="quick-toast" role="status" hidden><span></span><button type="button" hidden>{{t .Lang "quick.undo"}}</button></div>
+<div id="quick-toast" role="status" {{if not .Flash}}hidden{{end}}><span>{{with .Flash}}{{t $.Lang .}}{{end}}</span><button type="button" hidden>{{t .Lang "quick.undo"}}</button></div>
 {{else}}
 {{block "content" .}}{{end}}
 {{end}}

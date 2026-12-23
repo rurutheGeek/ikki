@@ -10,11 +10,14 @@ import (
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, u *store.User) {
 	ctx := r.Context()
 	inProg, _ := s.Store.InProgress(ctx, u.ID, 12)
-	s.Store.AddMemos(ctx, u.ID, inProg)
+	works := make([]*store.Metadata, len(inProg))
+	for i := range inProg {
+		works[i] = inProg[i].Metadata
+	}
 	upcoming, _ := s.Store.Upcoming(ctx, u.ID, 12)
 	feed, _ := s.Store.RecentReviews(ctx, u.ID, 10, 0)
 	sums, _ := s.Store.Summaries(ctx, u.ID)
-	s.render(w, r, "dashboard", map[string]any{"InProgress": inProg, "Upcoming": upcoming, "Feed": feed, "Summaries": sums})
+	s.render(w, r, "dashboard", map[string]any{"InProgress": s.cards(ctx, u, works), "Upcoming": upcoming, "Feed": feed, "Summaries": sums})
 }
 
 func (s *Server) activity(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -49,6 +52,14 @@ func (s *Server) reviewSave(w http.ResponseWriter, r *http.Request, u *store.Use
 		Text:   r.FormValue("text"), IsSpoiler: r.FormValue("is_spoiler") == "on", Visibility: r.FormValue("visibility"),
 		Extra: store.ReviewExtra{Season: atoi(r.FormValue("season"), 0), Episode: atoi(r.FormValue("episode"), 0),
 			Chapter: atof(r.FormValue("chapter")), PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0)},
+	}
+	if r.FormValue("own") != "" { // the text on a work's page; the stars are set on their own
+		if old, err := s.Store.RatedReview(r.Context(), u.ID, rv.EntityID); err != nil {
+			s.serverError(w, r, err)
+			return
+		} else if old != nil {
+			rv.ID, rv.Rating, rv.Extra = old.ID, old.Rating, old.Extra
+		}
 	}
 	_, err := s.saveReview(r.Context(), u, rv)
 	switch {

@@ -3,11 +3,11 @@
 <div class="auth">
   <div class="brand"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</div>
   <div class="card">
-    {{with .Data.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}
     <form method="post" action="/auth/code">
       <input type="hidden" name="next" value="{{.Data.Next}}">
       <div class="field"><label for="code">{{t .Lang "auth.code"}}</label><input id="code" name="code" required autofocus autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="20"></div>
       <button class="btn full">{{t .Lang "auth.login"}}</button>
+      <div class="error-room">{{with .Data.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}</div>
     </form>
     <p class="small dim" style="text-align:center;margin-top:1rem"><a href="/auth/login">{{t .Lang "action.cancel"}}</a></p>
   </div>

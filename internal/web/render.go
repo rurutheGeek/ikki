@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -91,9 +92,19 @@ func (s *Server) funcs() template.FuncMap {
 		"hoursPart":      func(m int) string { return nonZero(m / 60) },
 		"minutesPart":    func(m int) string { return nonZero(m % 60) },
 		"reviewProgress": reviewProgress,
-		"list":           func(v ...string) []string { return v },
-		"first":          first,
-		"mul20":          func(i int) float64 { return float64(i * 20) },
+		"cardPosition":   cardPosition,
+		"counts":         func(l media.Lot) bool { return store.Counter(l, store.SeenExtra{}) != "" },
+		"average": func(xs []store.OtherRating) float64 {
+			sum := 0.0
+			for _, x := range xs {
+				sum += x.Rating
+			}
+			return sum / float64(max(len(xs), 1))
+		},
+		"long":  func(s string) bool { return len([]rune(s)) > 220 || strings.Count(s, "\n") > 4 },
+		"list":  func(v ...string) []string { return v },
+		"first": first,
+		"mul20": func(i int) float64 { return float64(i * 20) },
 		"pctOf": func(n, total int) string {
 			if total <= 0 {
 				return "0%"
@@ -118,10 +129,10 @@ func (s *Server) funcs() template.FuncMap {
 			}
 			return x.Extra
 		},
-		"queryWithout": func(q url.Values, key string) string {
+		"queryWithout": func(q url.Values, keys ...string) string {
 			c := url.Values{}
 			for k, v := range q {
-				if k != key {
+				if !slices.Contains(keys, k) {
 					c[k] = v
 				}
 			}
@@ -347,6 +358,39 @@ func pageNumbers(page, pages int) []int {
 	return out
 }
 
+func positionParts(lang string, x store.SeenExtra) []string {
+	var at []string
+	if x.Season > 0 && x.Episode > 0 {
+		at = append(at, i18n.T(lang, "review.until_season_episode", x.Season, x.Episode))
+	} else if x.Episode > 0 {
+		at = append(at, i18n.T(lang, "review.until_episode", x.Episode))
+	}
+	if x.PodcastEpisode > 0 {
+		at = append(at, i18n.T(lang, "review.until_episode", x.PodcastEpisode))
+	}
+	if x.Volume > 0 {
+		at = append(at, i18n.T(lang, "review.until_volume", x.Volume))
+	}
+	if x.Chapter > 0 {
+		at = append(at, i18n.T(lang, "review.until_chapter", strconv.FormatFloat(x.Chapter, 'f', -1, 64)))
+	}
+	return at
+}
+
+// cardPosition is how far the user is, on a card of the home page.
+func cardPosition(lang string, it store.UserMediaItem) string {
+	if at := positionParts(lang, it.Position); len(at) > 0 {
+		return strings.Join(at, " ")
+	}
+	if it.Minutes > 0 {
+		return formatMinutes(lang, it.Minutes)
+	}
+	if it.Progress > 0 {
+		return fmt.Sprintf("%.0f%%", it.Progress)
+	}
+	return ""
+}
+
 // reviewProgress is the line under a reviewer's name: state, how far, time and platforms.
 func reviewProgress(lang string, p *store.ReviewProgress) string {
 	if p == nil {
@@ -354,22 +398,7 @@ func reviewProgress(lang string, p *store.ReviewProgress) string {
 	}
 	out := []string{i18n.T(lang, "state."+string(p.State))}
 	if p.State != media.Completed {
-		x := p.Position
-		var at []string
-		if x.Season > 0 && x.Episode > 0 {
-			at = append(at, i18n.T(lang, "review.until_season_episode", x.Season, x.Episode))
-		} else if x.Episode > 0 {
-			at = append(at, i18n.T(lang, "review.until_episode", x.Episode))
-		}
-		if x.PodcastEpisode > 0 {
-			at = append(at, i18n.T(lang, "review.until_episode", x.PodcastEpisode))
-		}
-		if x.Volume > 0 {
-			at = append(at, i18n.T(lang, "review.until_volume", x.Volume))
-		}
-		if x.Chapter > 0 {
-			at = append(at, i18n.T(lang, "review.until_chapter", strconv.FormatFloat(x.Chapter, 'f', -1, 64)))
-		}
+		at := positionParts(lang, p.Position)
 		if len(at) == 0 && p.Progress > 0 {
 			at = append(at, fmt.Sprintf("%.0f%%", p.Progress))
 		}

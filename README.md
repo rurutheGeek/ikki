@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/reviews.png" alt="Reviews of a work by two people, with a reply" width="860">
+  <img src="docs/images/item.png" alt="A work with your records and a friend's rating" width="860">
 </p>
 
 ## Why ikki
@@ -61,18 +61,21 @@ of them. The script is in [bench/memory](bench/memory).
 **Tracking**
 - Anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels
 - Progress by episode, chapter, volume or season; every watch-through or re-read is its own entry with dates
+- “+1” on the home page for the next episode, chapter or volume; rating and state in one press on a work's page or a right-click on any card
 - Collections (watchlist, in progress, completed, owned, reminders and your own), shared with collaborators
 - Calendar of upcoming episodes, statistics, and pages for genres, people and series
 
 **Together**
 - Reviews everyone on the server can read, with replies and likes — or keep one private
 - Ratings out of 5, 10, 100 or a 3-point smiley; each person picks their own scale
+- Friends' ratings on every card, and a page for each person: what they reviewed, best first, or only what you have no record of
 - An activity feed and a page that compares your ratings with a friend's
 - Read-only share links for people without an account
 
 **Sources** — search AniList, MyAnimeList, MangaUpdates, IGDB, Giant Bomb, TMDB, TVDB,
 Open Library, Google Books, Hardcover, Audible, iTunes, Listen Notes, Spotify,
 MusicBrainz, YouTube Music, Metron and VNDB, or add a work by hand.
+One search box (`/`) looks through your own works and every kind at once.
 Sources that need a key are turned on by setting it, either under
 **Settings → Sources** or with an environment variable.
 
@@ -97,7 +100,7 @@ The side menu is resized or closed by dragging its edge, opened and closed with
 Ctrl+B (⌘B), and each person chooses what it lists.
 
 <p align="center">
-  <img src="docs/images/item-dark.png" alt="A work in the dark theme" width="49%">
+  <img src="docs/images/person.png" alt="What a friend reviewed, in the dark theme" width="49%">
   <img src="docs/images/compare.png" alt="Comparing ratings with a friend" width="49%">
 </p>
 

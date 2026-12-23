@@ -36,6 +36,7 @@ type Metadata struct {
 	ExternalIDs      map[string]string
 	CreatedByUserID  string
 	LastUpdatedOn    string
+	Others           []OtherRating // only filled by AddOthers
 }
 
 func (m *Metadata) Image() string {

@@ -24,7 +24,39 @@
     if (!found) return;
     document.querySelectorAll(".tabpanel").forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + name); });
   }
+  document.querySelectorAll("dialog[data-now]").forEach(function (d) { d.showModal(); });
   if (location.hash) showTab(location.hash.slice(1));
+  window.addEventListener("hashchange", function () { showTab(location.hash.slice(1)); });
+  // a long description opens and closes
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-unclamp]");
+    if (!b) return;
+    b.previousElementSibling.classList.toggle("clamp");
+    var words = b.textContent;
+    b.textContent = b.dataset.less;
+    b.dataset.less = words;
+  });
+  // the search of everything: ask for all kinds at once, but add the rows from
+  // the top down, so that nothing already on the page moves
+  var found = document.querySelector("[data-search]");
+  if (found) (function () {
+    var pending = found.querySelector("[data-pending]"), some = false;
+    var parts = found.dataset.lots.split(",").filter(Boolean).map(function (lot) {
+      return fetch("/search/" + lot + "?q=" + encodeURIComponent(found.dataset.search)).then(function (r) {
+        return r.status === 200 ? r.text() : "";
+      }).catch(function () { return ""; });
+    });
+    parts.reduce(function (before, part) {
+      return before.then(function () { return part; }).then(function (html) {
+        if (!html) return;
+        some = true;
+        pending.insertAdjacentHTML("beforebegin", html);
+      });
+    }, Promise.resolve()).then(function () {
+      pending.hidden = true;
+      found.querySelector("[data-none]").hidden = some;
+    });
+  })();
   // ask on the page before a button that deletes, then send its form
   function ask(button) {
     var d = document.getElementById("dlg-confirm"), ok = d.querySelector("[data-ok]");

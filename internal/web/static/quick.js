@@ -115,6 +115,11 @@
       });
     }
     var result = box.querySelector("[data-result]");
+    var where = box.querySelector("template[data-at]");
+    if (saved && where) document.querySelectorAll(".poster-wrap").forEach(function (w) {
+      var c = w.querySelector(card), at = w.querySelector("[data-step]");
+      if (at && c && id && c.dataset.item === id) at.textContent = where.content.textContent;
+    });
     if (saved && result && result.dataset.message && (target === item || !dlg.open)) say(result.dataset.message, result.dataset.undo, target);
     if (target !== item) { if (!dlg.open && saved) showToast(); return; }
     // a saved memo changes nothing in the menu, and redrawing it could swallow
@@ -148,6 +153,7 @@
   });
   lines.forEach(function (l) {
     l.querySelector("button").addEventListener("click", function () {
+      if (undo && undo.run) { undo.run(undo.token); return; }
       if (undo && !busy) request(undo.item, { do: "undo", token: undo.token });
     });
   });
@@ -187,7 +193,16 @@
     swallow = pointer === "touch";
     open(el, e.clientX, e.clientY, pointer === "touch");
   });
+  // the page of a work reports with the same message
+  window.ikkiSay = function (message, token, run) {
+    say(message || dlg.dataset.failed, token || null, null);
+    if (undo) undo.run = run;
+    showToast();
+  };
+  showToast(); // a message the page came with
   document.addEventListener("click", function (e) {
+    var step = e.target.closest("[data-next]");
+    if (step) { request(cardOf(step.closest(".poster-wrap").querySelector(card)), { do: "next" }); return; }
     var b = e.target.closest("[data-quick]");
     if (b) {
       var r = b.getBoundingClientRect();

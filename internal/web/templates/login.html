@@ -3,18 +3,18 @@
 <div class="auth">
   <div class="brand"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</div>
   <div class="card">
-    {{with .Data.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}
     {{if .Data.LocalAuth}}
     <form method="post" action="/auth/login">
       <input type="hidden" name="next" value="{{.Data.Next}}">
       <div class="field"><label for="name">{{t .Lang "auth.name"}}</label><input id="name" name="name" value="{{.Data.Name}}" required autofocus autocomplete="username"></div>
       <div class="field"><label for="password">{{t .Lang "auth.password"}}</label><input id="password" type="password" name="password" required autocomplete="current-password"></div>
       <button class="btn full">{{t .Lang "auth.login"}}</button>
+      <div class="error-room">{{with .Data.Error}}<div class="error">{{t $.Lang .}}</div>{{end}}</div>
     </form>
     {{end}}
     {{if .Data.Passkey}}
-    <div class="error mt" data-passkey-error hidden data-failed="{{t .Lang "security.passkey_failed"}}" data-exists="{{t .Lang "security.passkey_exists"}}"></div>
     <button type="button" class="btn outline full mt" data-passkey-login data-next="{{.Data.Next}}" hidden>{{t .Lang "auth.passkey_login"}}</button>
+    <div class="error mt" data-passkey-error hidden data-failed="{{t .Lang "security.passkey_failed"}}" data-exists="{{t .Lang "security.passkey_exists"}}"></div>
     <script src="/static/passkey.js" defer></script>
     {{end}}
     {{if .Data.OIDC}}<a class="btn outline full mt" href="/auth/oidc?next={{.Data.Next}}">{{.Data.OIDCLabel}}</a>{{end}}

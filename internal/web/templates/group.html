@@ -7,7 +7,7 @@
   {{with $g.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
 </div>
 {{with $g.Description}}<p class="desc">{{.}}</p>{{end}}
-<div class="posters">{{range .Data.Items}}{{template "poster" (dict "M" . "Lang" $p.Lang)}}{{end}}</div>
+<div class="posters">{{range .Data.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
 <h2 class="mt">{{t .Lang "tab.reviews"}}</h2>
 {{$mine := ""}}{{range .Data.Reviews}}{{if eq .UserID $p.User.ID}}{{$mine = .}}{{end}}{{end}}
 <div class="card mb">{{template "review_form" (dict "P" $p "Lot" "metadata_group" "ID" $g.ID "Mine" $mine "Next" $next)}}</div>

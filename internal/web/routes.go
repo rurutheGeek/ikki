@@ -17,6 +17,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	// dashboard and feeds
 	mux.HandleFunc("GET /{$}", s.requireUser(s.dashboard))
 	mux.HandleFunc("GET /activity", s.requireUser(s.activity))
+	mux.HandleFunc("GET /user/{id}", s.requireUser(s.userPage))
+	mux.HandleFunc("GET /search", s.requireUser(s.searchPage))
+	mux.HandleFunc("GET /search/{lot}", s.requireUser(s.searchPart))
 	mux.HandleFunc("GET /compare", s.requireUser(s.compare))
 	mux.HandleFunc("GET /calendar", s.requireUser(s.calendarPage))
 	mux.HandleFunc("GET /statistics", s.requireUser(s.statisticsPage))

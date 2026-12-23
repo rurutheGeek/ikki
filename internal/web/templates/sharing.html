@@ -2,7 +2,7 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "settings.sharing"}}</h1>
-{{with .Data.NewToken}}<div class="flash"><div class="small">{{t $.Lang "sharing.copy_now"}}</div><code style="word-break:break-all">{{.}}</code></div>{{end}}
+{{with .Data.NewToken}}<dialog data-now><div class="head"><h3>{{t $.Lang "sharing.copy_now"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div><code style="word-break:break-all">{{.}}</code></dialog>{{end}}
 <h2>{{t .Lang "sharing.links"}}</h2>
 {{range .Data.Links}}<div class="card row between mb"><div><strong>{{.Name}}</strong> {{if .IsRevoked}}<span class="badge red">{{t $p.Lang "sharing.revoked"}}</span>{{end}}
   <div class="dim small">{{datetime .CreatedOn}} · {{t $p.Lang "sharing.used" .TimesUsed}}{{with .ExpiresOn}} · {{t $p.Lang "sharing.expires"}} {{date .}}{{end}}</div></div>

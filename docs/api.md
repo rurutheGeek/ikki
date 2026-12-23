@@ -21,6 +21,7 @@ they see: other people's private reviews and collections stay hidden.
 | GET | `/me` | You, the kinds and sources this server has |
 | PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
+| GET | `/users/{id}/ratings[?lot=anime][&unrecorded=true][&sort=rating][&limit=][&offset=]` | The works somebody reviewed (`item`, `rating`, `posted_on`), newest first or best first. Private reviews are only in your own. `unrecorded=true` leaves out the works you have history or a rating of |
 | GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
 | GET | `/translation` | Whether descriptions are translated into Japanese: `enabled`, `state`, `translated`, `pending` |
 | PATCH | `/translation` | Turn translation on or off: `{"enabled": true}` (admins). `409` when `IKKI_TRANSLATION` fixes it |
@@ -36,7 +37,7 @@ they see: other people's private reviews and collections stay hidden.
 | PATCH | `/items/{id}` | Change a work made by hand (its maker or an admin). Only the fields sent change |
 | DELETE | `/items/{id}` | Take the work out of your library: your history, reviews and collection entries of it. Other people's records stay. A work you made by hand is deleted when nobody else recorded anything about it |
 | POST | `/items/{id}/refresh` | Fetch the work again from its source |
-| GET | `/media?lot=anime[&state=in_progress][&q=][&sort=last_updated\|title\|release_date\|rating\|times_seen\|last_seen\|time_spent][&order=asc][&limit=][&offset=]` | Your works of one kind, with the state, progress, rating and the `collections` each is in (not In Progress and Completed, which repeat the state) |
+| GET | `/media[?lot=anime][&state=in_progress][&q=][&sort=last_updated\|title\|release_date\|rating\|times_seen\|last_seen\|time_spent][&order=asc][&limit=][&offset=]` | Your works (of one kind with `lot`), with the state, progress, rating, the public ratings of `others` (`user_id`, `user`, `rating` out of 100) and the `collections` each is in (not In Progress and Completed, which repeat the state) |
 
 A work made by hand:
 
@@ -146,6 +147,7 @@ Titles are in the token owner's language: Japanese users get the official Japane
 | Method | Path | |
 |---|---|---|
 | PUT | `/items/{id}/memo` | `{"text": "..."}` replaces your private memo about a work (up to 5000 characters, `""` removes it). `GET /items/{id}` and `GET /media` include `memo`; nobody else can see it |
+| POST | `/items/{id}/next` | Moves on by one episode (to the next season after the last one), chapter or volume and answers the history entry; at the end it is completed. `{"counter": "chapter"}` chooses between `chapter` and `volume` of a manga. `409` when it is already completed |
 
 | Method | Path | |
 |---|---|---|

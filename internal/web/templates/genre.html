@@ -3,6 +3,6 @@
 {{$p := .}}
 <h1>{{genreName .Lang .Data.G.Name}}</h1>
 <p class="dim small">{{t .Lang "media.count" .Data.Total}}</p>
-<div class="posters">{{range .Data.Items}}{{template "poster" (dict "M" . "Lang" $p.Lang)}}{{end}}</div>
+<div class="posters">{{range .Data.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
 {{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" (printf "/genres/%s?" .Data.G.ID))}}
 {{end}}

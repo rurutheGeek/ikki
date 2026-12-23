@@ -7,7 +7,7 @@
   <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{minutes .Lang $s.TotalMinutes}}</div></div>
   <div class="card stat"><div class="dim small">{{t .Lang "stats.reviews"}}</div><div class="n">{{$s.Reviews}}</div></div>
   {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div><div class="dim small">{{stateName $p.Lang "completed"}} {{.Completed}}</div>
-    <div class="dim small">{{if .Minutes}}{{minutes $p.Lang .Minutes}} {{end}}{{if .Episodes}}· {{t $p.Lang "item.episodes" .Episodes}} {{end}}{{if .Chapters}}· {{t $p.Lang "item.chapters" .Chapters}} {{end}}{{if .Pages}}· {{t $p.Lang "item.pages" .Pages}}{{end}}</div></div>{{end}}
+    <div class="dim small parts">{{if .Minutes}}<span>{{minutes $p.Lang .Minutes}}</span>{{end}}{{if .Episodes}}<span>{{t $p.Lang "item.episodes" .Episodes}}</span>{{end}}{{if .Chapters}}<span>{{t $p.Lang "item.chapters" .Chapters}}</span>{{end}}{{if .Pages}}<span>{{t $p.Lang "item.pages" .Pages}}</span>{{end}}</div></div>{{end}}
 </div>
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">
   <div class="card"><h3>{{t .Lang "stats.ratings"}}</h3><div class="bars">
@@ -16,6 +16,6 @@
   <div class="card"><h3>{{t .Lang "stats.by_year"}}</h3><div class="bars">
     {{range $s.ByYear}}<div class="barrow"><span>{{.Year}}</span><div class="track"><div class="fill" style="width:{{pctOf .Count $.Data.MaxYear}}"></div></div><span class="small">{{.Count}}</span></div>{{end}}
   </div></div>
-  <div class="card"><h3>{{t .Lang "stats.genres"}}</h3><div class="row">{{range $s.TopGenres}}<a class="badge gray" href="/genres/{{.ID}}">{{.Name}} · {{.Count}}</a>{{end}}</div></div>
+  <div class="card"><h3>{{t .Lang "stats.genres"}}</h3><div class="row">{{range $s.TopGenres}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $p.Lang .Name}} · {{.Count}}</a>{{end}}</div></div>
 </div>
 {{end}}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 	"sync"
 
@@ -105,8 +106,16 @@ func (s *Server) quickLists(ctx context.Context, u *store.User, metadataID strin
 }
 
 // writeQuick sends the menu for a work and the marks its cards should now show.
+// The page of a work asks for itself instead, to show everything that changed.
 func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.User, m *store.Metadata, message, undo string) {
 	ctx := r.Context()
+	if r.FormValue("view") == "item" {
+		w.Header().Set("X-Ikki-Message", url.PathEscape(message))
+		w.Header().Set("X-Ikki-Undo", undo)
+		w.Header().Set("Cache-Control", "no-store")
+		s.itemPage(w, r, u)
+		return
+	}
 	marks, err := s.Store.CardMarks(ctx, u.ID, m.ID)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -117,11 +126,18 @@ func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.serverError(w, r, err)
 		return
 	}
+	if m.ID != "" {
+		if err := s.Store.AddOthers(ctx, u.ID, []*store.Metadata{m}); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	marks.Metadata = m
 	lang, scale := s.lang(r), u.Preferences.ReviewScale
 	current := ratingInputValue(scale, marks.Rating)
 	data := map[string]any{"M": m, "Lang": lang, "Scale": scale, "State": marks.State, "Rating": marks.Rating,
 		"Choices": quickRatings(scale, current), "Current": current, "Lists": lists, "Message": message, "Undo": undo,
-		"Tags": marks.Lists, "Progress": marks.Progress, "Memo": marks.Memo}
+		"Tags": marks.Lists, "Progress": marks.Progress, "Memo": marks.Memo, "Item": marks}
 	s.loadTemplates()
 	var buf bytes.Buffer
 	if err := s.pages["media_list"].ExecuteTemplate(&buf, "quick_menu", data); err != nil {
@@ -221,6 +237,10 @@ func (s *Server) applyQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 		undo, err = s.quickRate(ctx, u, m, value)
 	case "state":
 		undo, err = s.quickState(ctx, u, m, media.SeenState(value))
+	case "next":
+		undo, err = s.quickNext(ctx, u, m, value)
+	case "progress":
+		undo, err = s.quickProgress(ctx, u, m, r)
 	case "list":
 		undo, err = s.quickListToggle(ctx, u, m, value)
 	case "memo":
@@ -302,23 +322,78 @@ func (s *Server) quickState(ctx context.Context, u *store.User, m *store.Metadat
 	if old != nil && old.State == state {
 		return nil, nil
 	}
+	over := old != nil && (old.State == media.Completed || old.State == media.Dropped)
+	if old == nil || over && state == media.InProgress {
+		return s.quickSeen(ctx, u, m, nil, store.Seen{State: state}, false)
+	}
+	next := *old
+	next.State = state
+	return s.quickSeen(ctx, u, m, old, next, false)
+}
+
+// quickNext moves on by one episode, chapter or volume; at the end the work is
+// completed. value names the counter when the work has more than one.
+func (s *Server) quickNext(ctx context.Context, u *store.User, m *store.Metadata, value string) (func(context.Context) error, error) {
+	old := s.Store.LatestSeen(ctx, u.ID, m.ID)
+	var next store.Seen
+	if old != nil {
+		if old.State == media.Completed {
+			return nil, errEmpty // there is nothing after the end
+		}
+		next = *old
+	}
+	if value == "" {
+		value = store.Counter(m.Lot, next.Extra)
+	}
+	at, ok := store.Next(m, next.Extra, value)
+	if !ok {
+		return nil, errEmpty
+	}
+	next.Extra, next.State = at, media.InProgress
+	return s.quickSeen(ctx, u, m, old, next, false)
+}
+
+// quickProgress sets where the user is, as typed. What the form does not send
+// is left alone.
+func (s *Server) quickProgress(ctx context.Context, u *store.User, m *store.Metadata, r *http.Request) (func(context.Context) error, error) {
+	old := s.Store.LatestSeen(ctx, u.ID, m.ID)
+	next := seenFromForm(r)
+	next.State = media.InProgress
+	was := store.Seen{}
+	if old != nil {
+		was = *old
+		next.State, next.StartedOn, next.FinishedOn = old.State, old.StartedOn, old.FinishedOn
+	}
+	keepUnsent(&next, &was, r.PostForm)
+	given := r.PostForm.Has("progress")
+	if !given {
+		next.Progress = was.Progress
+	}
+	if next.Extra == was.Extra && next.ManualMinutes == was.ManualMinutes && next.Progress == was.Progress {
+		return nil, nil
+	}
+	return s.quickSeen(ctx, u, m, old, next, given)
+}
+
+// quickSeen stores next in place of old, or as a new entry when old is nil.
+func (s *Server) quickSeen(ctx context.Context, u *store.User, m *store.Metadata, old *store.Seen, next store.Seen, progressGiven bool) (func(context.Context) error, error) {
 	watchlist, err := s.Store.SystemCollection(ctx, u.ID, "watchlist")
 	if err != nil {
 		return nil, err
 	}
 	noted, wanted := s.Store.ListEntry(ctx, watchlist, m.ID)
+	if next.State == media.InProgress && store.AtEnd(m, next.Extra) && (old == nil || old.Extra != next.Extra) {
+		next.State = media.Completed
+	}
 	var back func(context.Context) error
-	over := old != nil && (old.State == media.Completed || old.State == media.Dropped)
-	if old == nil || over && state == media.InProgress {
-		id, err := s.addSeen(ctx, u, m, store.Seen{State: state}, state, true)
+	if old == nil {
+		id, err := s.addSeen(ctx, u, m, next, next.State, true)
 		if err != nil {
 			return nil, err
 		}
 		back = func(ctx context.Context) error { return s.Store.DeleteSeen(ctx, u.ID, id) }
 	} else {
-		next := *old
-		next.State = state
-		if err := s.updateSeen(ctx, u, old, next, false); err != nil {
+		if err := s.updateSeen(ctx, u, old, next, progressGiven); err != nil {
 			return nil, err
 		}
 		back = func(ctx context.Context) error { return s.Store.UpdateSeen(ctx, *old) }

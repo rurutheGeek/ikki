@@ -1,6 +1,6 @@
 {{define "title"}}{{lotName .Lang .Data.Lot}} · ikki{{end}}
 {{define "content"}}
-{{$p := .}}{{$d := .Data}}{{$scale := .User.Preferences.ReviewScale}}
+{{$p := .}}{{$d := .Data}}
 <div class="row between mb">
   <h1 style="margin:0">{{icon (lotIcon $d.Lot)}} {{lotName .Lang $d.Lot}}</h1>
   <div class="row">
@@ -32,10 +32,10 @@
   </select>
   <button class="btn outline">{{icon "search"}}</button>
 </form>
-<p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
+<p class="dim small">{{t .Lang "media.count" $d.Total}}{{with $d.Filter.Query}} · <a href="/search?q={{.}}">{{t $p.Lang "search.for" .}}</a>{{end}}</p>
 {{if $d.Items}}
 <div class="posters">
-  {{range $d.Items}}{{template "poster" (dict "M" .Metadata "Lang" $p.Lang "Progress" (and (eq .State "in_progress") .Progress) "Badge" (and .State (stateName $p.Lang .State)) "Lists" .Lists "Memo" .Memo "Rating" .Rating "Scale" $scale)}}{{end}}
+  {{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}
 </div>
 {{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "/media/%s?%s&" $d.Lot (queryWithout $d.Query "page")))}}
 {{else}}

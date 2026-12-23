@@ -16,14 +16,7 @@
 {{with $d.Error}}<div class="error">{{.}}</div>{{end}}
 {{if $d.Results}}
 <div class="posters">
-  {{range $d.Results}}
-  <div class="poster-wrap"><a class="poster" data-item="{{.ID}}" href="{{if .ID}}/item/{{.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
-    <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $d.Lot)}}</span>{{end}}
-      <span class="marks">{{if .State}}<span class="tl pill">{{stateName $p.Lang .State}}</span>{{end}}</span></div>
-    <div class="title">{{if and (eq $p.Lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
-    <div class="meta">{{if .PublishYear}}{{.PublishYear}}{{end}}</div>
-  </a>{{template "quick_button" $p.Lang}}</div>
-  {{end}}
+  {{range $d.Results}}{{template "result" (dict "R" . "Lang" $p.Lang "Scale" $p.User.Preferences.ReviewScale)}}{{end}}
 </div>
 <div class="pager">
   {{if gt $d.Page 1}}<a class="btn subtle" href="?q={{$d.Q}}&source={{$d.Source}}&page={{sub $d.Page 1}}">{{icon "chevron-left"}}</a>{{end}}

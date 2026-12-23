@@ -19,6 +19,26 @@ import (
 
 const pageSize = 30
 
+// addOthers fills in what other people rated the works of a list.
+func (s *Server) addOthers(ctx context.Context, u *store.User, items []store.UserMediaItem) {
+	works := make([]*store.Metadata, len(items))
+	for i := range items {
+		works[i] = items[i].Metadata
+	}
+	if err := s.Store.AddOthers(ctx, u.ID, works); err != nil {
+		s.Log.Error("ratings of others", "err", err)
+	}
+}
+
+// cards are works as the user's cards show them.
+func (s *Server) cards(ctx context.Context, u *store.User, works []*store.Metadata) []store.UserMediaItem {
+	items, err := s.Store.Cards(ctx, u.ID, works)
+	if err != nil {
+		s.Log.Error("cards", "err", err)
+	}
+	return items
+}
+
 func (s *Server) lotFromPath(w http.ResponseWriter, r *http.Request) (media.Lot, bool) {
 	l, ok := media.ParseLot(r.PathValue("lot"))
 	if !ok {
@@ -42,6 +62,7 @@ func (s *Server) mediaList(w http.ResponseWriter, r *http.Request, u *store.User
 		return
 	}
 	s.Store.AddMemos(r.Context(), u.ID, items)
+	s.addOthers(r.Context(), u, items)
 	cols, _ := s.Store.Collections(r.Context(), u.ID)
 	s.render(w, r, "media_list", map[string]any{"Lot": lot, "Items": items, "Total": total, "Page": pg,
 		"Pages": (total + pageSize - 1) / pageSize, "Filter": f, "Collections": cols, "Query": q})
@@ -70,27 +91,31 @@ func (s *Server) mediaSearch(w http.ResponseWriter, r *http.Request, u *store.Us
 			s.Log.Warn("search failed", "source", src, "err", err)
 			data["Error"] = err.Error()
 		}
-		type row struct {
-			media.SearchItem
-			ID    string
-			State string
-		}
-		var rows []row
-		for _, it := range res.Items {
-			it.Lot, it.Source = lot, src
-			rw := row{SearchItem: it}
-			if m, err := s.Store.MetadataBySource(r.Context(), src, lot, it.Identifier); err == nil {
-				rw.ID = m.ID
-				if x := s.Store.LatestSeen(r.Context(), u.ID, m.ID); x != nil {
-					rw.State = string(x.State)
-				}
-			}
-			rows = append(rows, rw)
-		}
-		data["Results"] = rows
+		data["Results"] = s.searchRows(r.Context(), u, lot, src, res.Items)
 		data["HasNext"] = res.HasNext
 	}
 	s.render(w, r, "media_search", data)
+}
+
+// searchRow is a search result, with the user's marks when the work is stored.
+type searchRow struct {
+	media.SearchItem
+	Item *store.UserMediaItem
+}
+
+func (s *Server) searchRows(ctx context.Context, u *store.User, lot media.Lot, src media.Source, found []media.SearchItem) []searchRow {
+	rows := make([]searchRow, 0, len(found))
+	for _, it := range found {
+		it.Lot, it.Source = lot, src
+		row := searchRow{SearchItem: it}
+		if m, err := s.Store.MetadataBySource(ctx, src, lot, it.Identifier); err == nil {
+			if c := s.cards(ctx, u, []*store.Metadata{m}); len(c) == 1 {
+				row.Item = &c[0]
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 func containsSource(list []media.Source, s media.Source) bool {
@@ -203,23 +228,18 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	sugg, _ := s.Store.Suggestions(ctx, m.ID)
 	history, _ := s.Store.History(ctx, u.ID, m.ID)
 	reviews, _ := s.Store.EntityReviews(ctx, u.ID, "metadata", m.ID)
-	inCols, _ := s.Store.EntityCollections(ctx, u.ID, "metadata", m.ID)
 	cols, _ := s.Store.Collections(ctx, u.ID)
 	avg, nRatings := s.Store.AverageRating(ctx, u.ID, "metadata", m.ID)
-	var mine *store.Review
-	for _, rv := range reviews {
-		if rv.UserID == u.ID {
-			mine = rv
-			break
-		}
-	}
-	var current *store.Seen
-	if len(history) > 0 && (history[0].State == media.InProgress || history[0].State == media.OnAHold) {
-		current = history[0]
-	}
+	mine, _ := s.Store.RatedReview(ctx, u.ID, m.ID)
+	s.Store.AddOthers(ctx, u.ID, []*store.Metadata{m})
+	lists, _ := s.quickLists(ctx, u, m.ID)
+	marks, _ := s.Store.CardMarks(ctx, u.ID, m.ID)
+	scale := u.Preferences.ReviewScale
+	rating := ratingInputValue(scale, marks.Rating)
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
-		"Suggestions": sugg, "History": history, "Current": current, "Reviews": reviews, "Mine": mine,
-		"InCollections": inCols, "Collections": cols, "Memo": s.Store.Memo(ctx, u.ID, m.ID), "Avg": avg, "NRatings": nRatings,
+		"Suggestions": s.cards(ctx, u, sugg), "History": history, "Reviews": reviews, "Mine": mine,
+		"Marks": marks, "Choices": quickRatings(scale, rating), "Rating": rating, "Lists": lists,
+		"Collections": cols, "Memo": marks.Memo, "Avg": avg, "NRatings": nRatings,
 		"InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
 		"Translated": s.translatedDescription(ctx, r, m)})
 }

@@ -67,6 +67,7 @@ type entityCard struct {
 	Href    string
 	Info    map[string]string
 	AddedBy string
+	Item    *store.UserMediaItem // of works
 }
 
 func (s *Server) cardFor(ctx context.Context, lot, id string) *entityCard {
@@ -121,6 +122,11 @@ func (s *Server) collectionPage(w http.ResponseWriter, r *http.Request, u *store
 		if card := s.cardFor(r.Context(), e.EntityLot, e.EntityID); card != nil {
 			card.Info = e.Information
 			card.AddedBy = e.AddedBy
+			if m, err := s.Store.Metadata(r.Context(), e.EntityID); e.EntityLot == "metadata" && err == nil {
+				if c := s.cards(r.Context(), u, []*store.Metadata{m}); len(c) == 1 {
+					card.Item = &c[0]
+				}
+			}
 			cards = append(cards, card)
 		}
 	}
@@ -198,7 +204,7 @@ func (s *Server) genrePage(w http.ResponseWriter, r *http.Request, u *store.User
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "genre", map[string]any{"G": g, "Items": items, "Total": total, "Page": pg, "Pages": (total + pageSize - 1) / pageSize})
+	s.render(w, r, "genre", map[string]any{"G": g, "Items": s.cards(r.Context(), u, items), "Total": total, "Page": pg, "Pages": (total + pageSize - 1) / pageSize})
 }
 
 func (s *Server) groupPage(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -219,7 +225,7 @@ func (s *Server) groupPage(w http.ResponseWriter, r *http.Request, u *store.User
 	items, _ := s.Store.GroupItems(ctx, g.ID)
 	reviews, _ := s.Store.EntityReviews(ctx, u.ID, "metadata_group", g.ID)
 	cols, _ := s.Store.Collections(ctx, u.ID)
-	s.render(w, r, "group", map[string]any{"G": g, "Items": items, "Reviews": reviews, "Collections": cols})
+	s.render(w, r, "group", map[string]any{"G": g, "Items": s.cards(ctx, u, items), "Reviews": reviews, "Collections": cols})
 }
 
 func (s *Server) personPage(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -237,7 +243,19 @@ func (s *Server) personPage(w http.ResponseWriter, r *http.Request, u *store.Use
 			}
 		}
 	}
-	works, _ := s.Store.PersonWorks(ctx, p.ID)
+	credits, _ := s.Store.PersonWorks(ctx, p.ID)
+	ms := make([]*store.Metadata, len(credits))
+	for i := range credits {
+		ms[i] = credits[i].Metadata
+	}
+	type work struct {
+		store.PersonWork
+		Item store.UserMediaItem
+	}
+	var works []work
+	for i, it := range s.cards(ctx, u, ms) {
+		works = append(works, work{credits[i], it})
+	}
 	reviews, _ := s.Store.EntityReviews(ctx, u.ID, "person", p.ID)
 	cols, _ := s.Store.Collections(ctx, u.ID)
 	s.render(w, r, "person", map[string]any{"P": p, "Works": works, "Reviews": reviews, "Collections": cols})

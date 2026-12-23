@@ -10,7 +10,7 @@ import (
 func (s *Store) CardMarks(ctx context.Context, userID, metadataID string) (UserMediaItem, error) {
 	var it UserMediaItem
 	if x := s.LatestSeen(ctx, userID, metadataID); x != nil {
-		it.State, it.Progress = string(x.State), x.Progress
+		it.State, it.Progress, it.Position, it.Minutes = string(x.State), x.Progress, x.Extra, x.ManualMinutes
 	}
 	s.DB.QueryRowContext(ctx, `SELECT rating FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND entity_id = ? AND rating IS NOT NULL
 		ORDER BY posted_on DESC LIMIT 1`, userID, metadataID).Scan(&it.Rating)

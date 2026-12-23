@@ -4,17 +4,16 @@
 <h1>{{t .Lang "settings.security"}}</h1>
 <div class="stack" style="max-width:640px">
 {{with $v.Codes}}
-  <div class="card stack" id="codes">
-    <h3>{{t $p.Lang "security.recovery"}}</h3>
+  <dialog data-now id="codes">
+    <div class="head"><h3>{{t $p.Lang "security.recovery"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
     <pre class="codes">{{range .}}{{.}}
 {{end}}</pre>
     <p class="small">{{t $p.Lang "security.codes_once"}}</p>
-  </div>
+  </dialog>
 {{end}}
 {{if $u.HasPassword}}
   <div class="card stack" id="totp">
     <div class="row"><h3 style="margin:0">{{t .Lang "security.totp"}}</h3>{{if $d.TOTP}}<span class="badge green">{{t .Lang "security.on"}}</span>{{end}}</div>
-    {{with $v.Error}}<div class="error">{{t $p.Lang .}}</div>{{end}}
     {{if $v.Setup.Secret}}
       <img class="qr" src="{{$v.Setup.QR}}" alt="QR">
       <div><label>{{t .Lang "security.secret"}}</label><code class="secret">{{$v.Setup.Secret}}</code></div>
@@ -38,6 +37,7 @@
         <div><button class="btn" name="action" value="totp_start">{{t .Lang "security.setup"}}</button></div>
       </form>
     {{end}}
+    {{with $v.Error}}<div class="error">{{t $p.Lang .}}</div>{{end}}
   </div>
 {{end}}
 {{if or $d.CanPasskey $d.Passkeys}}
