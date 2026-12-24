@@ -80,17 +80,15 @@ Sources that need a key are turned on by setting it, either under
 **Settings → Sources** or with an environment variable.
 
 **Accounts**
-- Several people on one server, or single sign-on with OpenID Connect
+- Several people on one server, with name and password or OpenID Connect (Authentik, Keycloak, …)
 - Passkeys, and authenticator-app codes with recovery codes, for password logins
+- API tokens for the [JSON API](docs/api.md)
 
 **Connections**
 - Import from Ryot, AniList, MyAnimeList, Trakt, IMDb, Goodreads, The StoryGraph, IGDB and Grouvee
 - Reading progress from [Kavita](https://www.kavitareader.com/) and plays from [Navidrome](https://www.navidrome.org/)
-- Webhooks from Jellyfin, Emby, Plex and Kodi; adding to Radarr and Sonarr
+- Experimental: webhooks from Jellyfin, Emby, Plex and Kodi; adding to Radarr and Sonarr
 - Notifications through Discord, ntfy, Gotify, Apprise, Pushbullet, Pushover, Pushsafer, Telegram and email
-
-**Accounts** — name and password, or OpenID Connect (Authentik, Keycloak, …);
-API tokens for the [JSON API](docs/api.md).
 
 **Interface** — English and Japanese, light and dark, installable as an app (PWA).
 Genre and tag names are shown in Japanese too, and an admin can turn on
@@ -111,7 +109,7 @@ With Docker Compose:
 ```yaml
 services:
   ikki:
-    image: ghcr.io/ruruthegeek/ikki:main
+    image: ghcr.io/ruruthegeek/ikki:latest
     restart: unless-stopped
     ports: ["8000:8000"]
     volumes: ["data:/data"]
@@ -183,7 +181,16 @@ docker compose cp ikki:/data/backup.db .
 The backup is a normal SQLite file. To restore it, see
 [Restoring a backup](docs/configuration.md#restoring-a-backup).
 
-To upgrade, pull the new image and restart. Database changes are applied on start.
+To upgrade, pull the new image and restart; [CHANGELOG.md](CHANGELOG.md) lists what changed.
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Database changes are applied on start, after the database was copied to
+`/data/ikki-before-NNNN.db`. To go back, see
+[Going back to an older version](docs/configuration.md#going-back-to-an-older-version).
 
 ## Development
 

@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/rurutheGeek/ikki/internal/auth"
 	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/db"
 	"github.com/rurutheGeek/ikki/internal/providers"
@@ -24,9 +26,14 @@ import (
 	"github.com/rurutheGeek/ikki/internal/web"
 )
 
+// version is set by the image build. A binary built with "go build" knows it
+// from the source it was built from.
 var version = "dev"
 
 func main() {
+	if info, ok := debug.ReadBuildInfo(); ok && version == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		version = info.Main.Version
+	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	cmd := "serve"
 	args := os.Args[1:]
@@ -46,7 +53,7 @@ func main() {
 	case "health":
 		err = healthCmd()
 	default:
-		fmt.Fprintf(os.Stderr, "usage: ikki [serve | user create -name N -password P [-admin] | backup FILE | health | version]\n")
+		fmt.Fprintf(os.Stderr, "usage: ikki [serve | user create|reset-password|reset-protection | backup FILE | health | version]\n")
 		os.Exit(2)
 	}
 	if err != nil {
@@ -118,20 +125,30 @@ func serve(log *slog.Logger) error {
 	return nil
 }
 
+const userUsage = `usage: ikki user create -name N -password P [-admin]
+       ikki user reset-password -name N -password P
+       ikki user reset-protection -name N`
+
 func userCmd(args []string) error {
-	if len(args) > 0 && args[0] == "reset-protection" {
-		return resetProtection(args[1:])
+	if len(args) == 0 {
+		return errors.New(userUsage)
 	}
-	if len(args) == 0 || args[0] != "create" {
-		return errors.New("usage: ikki user create -name N -password P [-admin]\n       ikki user reset-protection -name N")
-	}
-	fs := flag.NewFlagSet("user create", flag.ExitOnError)
+	fs := flag.NewFlagSet("user "+args[0], flag.ExitOnError)
 	name := fs.String("name", "", "user name")
-	pw := fs.String("password", "", "password (min 8 chars)")
-	admin := fs.Bool("admin", false, "make admin")
+	pw, admin := new(string), new(bool)
+	switch args[0] {
+	case "create":
+		admin = fs.Bool("admin", false, "make admin")
+		fallthrough
+	case "reset-password":
+		pw = fs.String("password", "", "password (min 8 chars)")
+	case "reset-protection":
+	default:
+		return errors.New(userUsage)
+	}
 	fs.Parse(args[1:])
-	if *name == "" || len(*pw) < 8 {
-		return errors.New("name and a password of 8+ characters are required")
+	if *name == "" || (args[0] != "reset-protection" && len(*pw) < 8) {
+		return errors.New("a name is required, and a password has 8 or more characters\n" + userUsage)
 	}
 	cfg := config.Load()
 	ctx := context.Background()
@@ -140,32 +157,61 @@ func userCmd(args []string) error {
 		return err
 	}
 	defer st.DB.Close()
-	u, err := st.CreateUser(ctx, *name, *pw, "", cfg.DefaultLang)
+	switch args[0] {
+	case "create":
+		return createUser(ctx, st, *name, *pw, *admin, cfg.DefaultLang)
+	case "reset-password":
+		return resetPassword(ctx, st, *name, *pw)
+	}
+	return resetProtection(ctx, st, *name)
+}
+
+func createUser(ctx context.Context, st *store.Store, name, password string, admin bool, lang string) error {
+	u, err := st.CreateUser(ctx, name, password, "", lang)
 	if err != nil {
 		return err
 	}
-	if *admin {
-		st.SetUserAdmin(ctx, u.ID, true)
+	if admin {
+		if err := st.SetUserAdmin(ctx, u.ID, true); err != nil {
+			return err
+		}
 	}
 	fmt.Println("created", u.Name, u.ID)
 	return nil
 }
 
-// resetProtection is the way back in for someone who lost both the
-// authenticator app and the recovery codes, the only administrator included.
-func resetProtection(args []string) error {
-	fs := flag.NewFlagSet("user reset-protection", flag.ExitOnError)
-	name := fs.String("name", "", "user name")
-	fs.Parse(args)
-	ctx := context.Background()
-	st, err := openStore(ctx, config.Load())
+func findUser(ctx context.Context, st *store.Store, name string) (*store.User, error) {
+	u, err := st.UserByName(ctx, name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("there is no user named %q", name)
+	}
+	return u, err
+}
+
+// resetPassword is the way back in for an administrator who forgot the
+// password and has no other administrator to ask. Like a reset on the users
+// page, it logs the account out everywhere.
+func resetPassword(ctx context.Context, st *store.Store, name, password string) error {
+	u, err := findUser(ctx, st, name)
 	if err != nil {
 		return err
 	}
-	defer st.DB.Close()
-	u, err := st.UserByName(ctx, *name)
+	if err := st.SetPassword(ctx, u.ID, password); err != nil {
+		return err
+	}
+	if err := auth.DeleteOtherSessions(ctx, st.DB, u.ID, ""); err != nil {
+		return err
+	}
+	fmt.Println("changed the password of", u.Name)
+	return nil
+}
+
+// resetProtection is the way back in for someone who lost both the
+// authenticator app and the recovery codes, the only administrator included.
+func resetProtection(ctx context.Context, st *store.Store, name string) error {
+	u, err := findUser(ctx, st, name)
 	if err != nil {
-		return fmt.Errorf("user %q: %w", *name, err)
+		return err
 	}
 	if err := st.ResetProtection(ctx, u.ID); err != nil {
 		return err
@@ -189,9 +235,8 @@ func backupCmd(args []string) error {
 	return backupTo(ctx, st, filepath.Join(cfg.DataDir, "ikki.db"), args[0])
 }
 
-// backupTo copies the live database to file while the server keeps running.
-// It writes a temporary file first, so a failed backup never removes the
-// previous one, and it refuses to write over the database itself.
+// backupTo copies the live database to file while the server keeps running. It
+// refuses to write over the database itself.
 func backupTo(ctx context.Context, st *store.Store, dbPath, file string) error {
 	src, err1 := filepath.Abs(dbPath)
 	dst, err2 := filepath.Abs(file)
@@ -201,13 +246,7 @@ func backupTo(ctx context.Context, st *store.Store, dbPath, file string) error {
 	if src == dst || strings.HasPrefix(dst, src+"-") { // the database, its -wal or -shm
 		return errors.New("the backup must not be the database file itself")
 	}
-	tmp := dst + ".tmp"
-	os.Remove(tmp)
-	if _, err := st.DB.ExecContext(ctx, `VACUUM INTO ?`, tmp); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return os.Rename(tmp, dst)
+	return db.Backup(ctx, st.DB, dst)
 }
 
 // healthCmd exits 0 when the local server answers /healthz (for container health checks).

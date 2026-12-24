@@ -38,6 +38,9 @@ per second). The first run looks at the last 30 days.
 
 ikki shows a webhook URL for each. Keep it private.
 
+**Experimental:** Jellyfin, Emby, Plex and Kodi are tested with sample payloads, not yet
+with running servers. Please [report](https://github.com/rurutheGeek/ikki/issues) what does not work.
+
 | Service | Setup |
 |---|---|
 | Jellyfin | Webhook plugin, "Generic Destination", notification types Playback Stop / Progress, send all properties |
@@ -51,6 +54,8 @@ Movies and shows need a TMDB (or TVDB) id in the payload.
 ## Sending
 
 ### Radarr and Sonarr
+
+**Experimental:** tested with a stand-in for their API, not yet with running servers.
 
 When you add a movie (Radarr) or show (Sonarr) to a collection, ikki adds it there.
 Find the quality profile id, root folder and tag ids in the network requests of the

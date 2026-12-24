@@ -7,8 +7,12 @@ import (
 	"database/sql"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -35,32 +39,55 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 	if err := d.PingContext(ctx); err != nil {
 		return nil, err
 	}
-	if err := migrate(ctx, d); err != nil {
+	known, err := fs.Sub(migrations, "migrations")
+	if err == nil {
+		err = migrate(ctx, d, known, path)
+	}
+	if err != nil {
 		d.Close()
 		return nil, err
 	}
 	return d, nil
 }
 
-func migrate(ctx context.Context, d *sql.DB) error {
+// ErrNewer means that a newer ikki has already changed this database.
+var ErrNewer = errors.New("this database was last used by a newer version of ikki")
+
+// migrate applies the migrations in known (*.sql, in the order of their names)
+// that the database at path does not have yet. A database that is already in
+// use is copied first, see BackupName.
+func migrate(ctx context.Context, d *sql.DB, known fs.FS, path string) error {
 	if _, err := d.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migration (name TEXT PRIMARY KEY, applied_on TEXT NOT NULL)`); err != nil {
 		return err
 	}
-	names, err := fs.Glob(migrations, "migrations/*.sql")
+	names, err := fs.Glob(known, "*.sql")
 	if err != nil {
 		return err
 	}
 	sort.Strings(names)
-	for _, name := range names {
-		base := strings.TrimPrefix(name, "migrations/")
-		var n int
-		if err := d.QueryRowContext(ctx, `SELECT count(*) FROM schema_migration WHERE name = ?`, base).Scan(&n); err != nil {
-			return err
+	applied, err := appliedMigrations(ctx, d)
+	if err != nil {
+		return err
+	}
+	// An older ikki does not know what the unknown changes mean and could
+	// write rows that the newer one cannot read, so it must not start.
+	for _, name := range applied {
+		if !slices.Contains(names, name) {
+			return fmt.Errorf("%w (it has %s): run that version or a newer one, or restore a backup made before the update", ErrNewer, name)
 		}
-		if n > 0 {
-			continue
+	}
+	pending := slices.DeleteFunc(names, func(name string) bool { return slices.Contains(applied, name) })
+	if len(pending) == 0 {
+		return nil
+	}
+	if len(applied) > 0 {
+		file := filepath.Join(filepath.Dir(path), BackupName(pending[0]))
+		if err := Backup(ctx, d, file); err != nil {
+			return fmt.Errorf("the database was not updated, because the copy %s could not be made first: %w", file, err)
 		}
-		body, err := migrations.ReadFile(name)
+	}
+	for _, name := range pending {
+		body, err := fs.ReadFile(known, name)
 		if err != nil {
 			return err
 		}
@@ -70,9 +97,9 @@ func migrate(ctx context.Context, d *sql.DB) error {
 		}
 		if _, err := tx.ExecContext(ctx, string(body)); err != nil {
 			tx.Rollback()
-			return fmt.Errorf("migration %s: %w", base, err)
+			return fmt.Errorf("migration %s: %w", name, err)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migration(name, applied_on) VALUES (?, ?)`, base, Now()); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migration(name, applied_on) VALUES (?, ?)`, name, Now()); err != nil {
 			tx.Rollback()
 			return err
 		}
@@ -81,6 +108,46 @@ func migrate(ctx context.Context, d *sql.DB) error {
 		}
 	}
 	return nil
+}
+
+func appliedMigrations(ctx context.Context, d *sql.DB) ([]string, error) {
+	rows, err := d.QueryContext(ctx, `SELECT name FROM schema_migration ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		out = append(out, name)
+	}
+	return out, rows.Err()
+}
+
+// BackupName is the file, next to the database, that holds the copy made
+// before the given migration: ikki-before-0007.db for 0007_something.sql.
+func BackupName(migration string) string {
+	number, _, _ := strings.Cut(migration, "_")
+	return "ikki-before-" + number + ".db"
+}
+
+// Backup writes a consistent copy of the database to file, also while others
+// write. It writes a temporary file first, so a failed backup never removes
+// the previous one.
+func Backup(ctx context.Context, d *sql.DB, file string) error {
+	tmp := file + ".tmp"
+	os.Remove(tmp)
+	_, err := d.ExecContext(ctx, `VACUUM INTO ?`, tmp)
+	if err == nil {
+		err = os.Rename(tmp, file)
+	}
+	if err != nil {
+		os.Remove(tmp)
+	}
+	return err
 }
 
 // NewID returns a random id with a short type prefix, like Ryot's ids.

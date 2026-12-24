@@ -1,0 +1,36 @@
+name: Bug report / 不具合の報告
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ikki version / 版
+      description: At the bottom of Settings, or `ikki version` / 設定のページの一番下
+      placeholder: v0.1.28
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it runs / 動かし方
+      options: [Docker, Binary]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected / 起きたことと、本来の動き
+      description: Steps to see it again. English or Japanese. / 再現の手順。日本語でも英語でも。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / ログ
+      description: "`docker compose logs ikki`. Remove names, tokens and addresses first. / 名前・トークン・アドレスは消してください。"
+      render: text
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device / ブラウザと端末

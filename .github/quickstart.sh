@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Follows the README and docs/configuration.md with the given image: the compose
 # file starts as written, a backup can be taken and restored, and a folder that
-# belongs to root is refused with an error that says what to do.
+# belongs to root is refused with an error that says what to do. Last, a server
+# of an old version is updated.
 # Usage: .github/quickstart.sh IMAGE   (needs Docker with compose, curl)
 set -euo pipefail
 image=$1
@@ -50,5 +51,18 @@ docker compose logs | grep -q 'not writable by user 65532' || fail "no helpful e
 docker compose down -v
 sudo chown 65532:65532 data
 up
+docker compose down -v
+
+echo "== an update from 0.1.2"
+sed -i 's#\./data:/data#data:/data#' compose.yml
+docker compose run --rm ikki version # makes the volume; 0.1.2 could not
+sed -i "s#image: .*#image: ghcr.io/ruruthegeek/ikki:0.1.2#" compose.yml
+up
+user before
+sed -i "s#image: .*#image: $image#" compose.yml
+up
+if user before; then fail "the update lost a user"; fi
+docker compose cp ikki:/data/ikki-before-0002.db . || fail "no copy was made before the update"
+docker compose exec -T ikki /ikki user reset-password -name before -password quickstart-new || fail "no password reset"
 docker compose down -v
 echo OK

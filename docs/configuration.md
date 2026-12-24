@@ -45,6 +45,22 @@ docker compose start ikki
 Without Docker, stop ikki, delete `ikki.db-wal` and `ikki.db-shm` if they are
 there, and put the backup in place of `ikki.db`.
 
+### Going back to an older version
+
+An update that changes the database first copies it to `ikki-before-NNNN.db` in the
+data directory, where `NNNN` is the number of the change. If the copy cannot be made,
+ikki stops and the database stays as it was.
+
+ikki 0.1.28 and later do not start on a database that a newer version has changed. To go
+back, take the copy out, set the older version in the compose file, and restore the copy
+as above. Records made after the update are not in it.
+
+```sh
+docker compose cp ikki:/data/ikki-before-NNNN.db backup.db
+```
+
+ikki never deletes these copies. Once the new version works for you, you can.
+
 ## Passkeys and authenticator apps
 
 With name and password logins, everyone can protect their account under
@@ -59,6 +75,17 @@ With name and password logins, everyone can protect their account under
   password. Browsers only offer this when `IKKI_BASE_URL` is `https://` with a
   host name (or `http://localhost`); a bare IP address does not work. Passkeys
   belong to that host name, so changing it means registering them again.
+
+If someone forgets the password, an administrator sets a new one under
+**Settings → Users**. For the administrator themselves:
+
+```sh
+ikki user reset-password -name alice -password 'a new password'
+# in Docker: docker compose exec ikki /ikki user reset-password -name alice -password 'a new password'
+```
+
+This logs the account out everywhere. After five wrong passwords the name is locked
+for 15 minutes; restarting ikki lifts that.
 
 If someone loses both the app and the codes, an administrator removes the
 protection under **Settings → Users**. For the administrator themselves:
@@ -124,6 +151,8 @@ Works that no source has can be added by hand from any media page.
 ```
 ikki serve                                   # default
 ikki user create -name NAME -password PASS [-admin]
+ikki user reset-password -name NAME -password PASS
+ikki user reset-protection -name NAME        # remove the authenticator app and passkeys
 ikki backup /path/to/backup.db               # consistent copy while the server runs
 ikki health                                  # exit 0 if the local server answers
 ikki version

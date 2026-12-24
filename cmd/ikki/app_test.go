@@ -100,8 +100,14 @@ type app struct {
 
 func newApp(t *testing.T, edit ...func(*config.Config)) *app {
 	t.Helper()
+	return openApp(t, filepath.Join(t.TempDir(), "ikki.db"), edit...)
+}
+
+// openApp starts the server on the database at path.
+func openApp(t *testing.T, path string, edit ...func(*config.Config)) *app {
+	t.Helper()
 	ctx := context.Background()
-	d, err := db.Open(ctx, filepath.Join(t.TempDir(), "ikki.db"))
+	d, err := db.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

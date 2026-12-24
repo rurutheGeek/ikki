@@ -79,7 +79,7 @@ MusicBrainz、YouTube Music、Metron、VNDB。手で作品を足すこともで�
 **ほかのサービスとのつながり**
 - 取り込み：Ryot、AniList、MyAnimeList、Trakt、IMDb、Goodreads、The StoryGraph、IGDB、Grouvee
 - [Kavita](https://www.kavitareader.com/) の読書の進み具合と、[Navidrome](https://www.navidrome.org/) の再生を取り込む
-- Jellyfin・Emby・Plex・Kodi の Webhook を受ける。Radarr・Sonarr へ追加する
+- 試験的：Jellyfin・Emby・Plex・Kodi の Webhook を受ける。Radarr・Sonarr へ追加する
 - 通知：Discord、ntfy、Gotify、Apprise、Pushbullet、Pushover、Pushsafer、Telegram、メール
 
 **アカウント**：名前とパスワード、または OpenID Connect（Authentik、Keycloak など）。
@@ -102,7 +102,7 @@ Docker Compose で動かします。
 ```yaml
 services:
   ikki:
-    image: ghcr.io/ruruthegeek/ikki:main
+    image: ghcr.io/ruruthegeek/ikki:latest
     restart: unless-stopped
     ports: ["8000:8000"]
     volumes: ["data:/data"]
@@ -175,7 +175,15 @@ docker compose cp ikki:/data/backup.db .
 バックアップはふつうの SQLite のファイルです。戻し方は
 [Restoring a backup](docs/configuration.md#restoring-a-backup)（英語）にあります。
 
-更新は、新しいイメージを取ってきて起動し直すだけです。データベースの変更は起動時に入ります。
+更新は、新しいイメージを取ってきて起動し直すだけです。変わったことは [CHANGELOG.md](CHANGELOG.md)（英語）にあります。
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+データベースの変更は、`/data/ikki-before-NNNN.db` に控えを取ってから、起動時に入ります。前の版に戻すときは
+[Going back to an older version](docs/configuration.md#going-back-to-an-older-version)（英語）を見てください。
 
 ## 開発
 
