@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/rurutheGeek/ikki/internal/plugins/jsrun"
 )
@@ -16,7 +15,7 @@ const name = "ikki-plugin-test"
 // Main runs the tests, or server.js when the binary was started for that.
 func Main(m *testing.M) {
 	if filepath.Base(os.Args[0]) == name {
-		jsrun.MaxTurn = 2 * time.Second
+		jsrun.MaxTurn = maxTurn
 		jsrun.MaxMemory = 60 << 20
 		os.Exit(jsrun.Main(os.Stdin, os.Stdout))
 	}

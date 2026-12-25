@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -147,13 +148,15 @@ func TestProcessOnlyWhileUsed(t *testing.T) {
 	if v, err := call(t, s, "f", nil); v != "2" || err != nil {
 		t.Fatal(v, err)
 	}
-	pr := s.Runner.running["p"].cmd
+	s.Runner.mu.Lock()
+	pid := s.Runner.running["p"].cmd.Process.Pid
+	s.Runner.mu.Unlock()
 	for end := time.Now().Add(5 * time.Second); s.Running("p"); time.Sleep(20 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("it still runs")
 		}
 	}
-	for end := time.Now().Add(5 * time.Second); pr.ProcessState == nil; time.Sleep(20 * time.Millisecond) {
+	for end := time.Now().Add(5 * time.Second); syscall.Kill(pid, 0) == nil; time.Sleep(20 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("the process is still there")
 		}
@@ -270,7 +273,7 @@ func TestLimits(t *testing.T) {
 		ikki.method("deep", () => { const f = () => f() + 1; return f(); });
 		ikki.method("never", () => new Promise(() => {}));
 		ikki.method("ok", () => "ok");
-		ikki.method("big", () => "x".repeat(40 << 20));`, State{})
+		ikki.method("big", () => "x".repeat(33 << 20));`, State{})
 	for method, want := range map[string]string{"loop": "in time", "fill": "too much memory", "big": "too"} {
 		_, err := call(t, s, method, nil)
 		wantErr(t, err, want)
