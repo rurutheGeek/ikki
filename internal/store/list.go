@@ -92,11 +92,9 @@ func (s *Store) UserMedia(ctx context.Context, userID string, f ListFilter) ([]U
 		dir = " DESC"
 	}
 	from := ` FROM user_to_entity ue JOIN metadata m ON m.id = ue.entity_id
-		LEFT JOIN (SELECT metadata_id, state, progress, last_updated_on, row_number() OVER (PARTITION BY metadata_id ORDER BY last_updated_on DESC) rn
-			FROM seen WHERE user_id = ?) ls ON ls.metadata_id = m.id AND ls.rn = 1
+		LEFT JOIN seen ls ON ls.id = (SELECT x.id FROM seen x INDEXED BY seen_user_metadata WHERE x.user_id = ? AND x.metadata_id = m.id ORDER BY x.last_updated_on DESC LIMIT 1)
 		LEFT JOIN (SELECT metadata_id, count(*) n FROM seen WHERE user_id = ? AND state = 'completed' GROUP BY metadata_id) sc ON sc.metadata_id = m.id
-		LEFT JOIN (SELECT entity_id, rating, row_number() OVER (PARTITION BY entity_id ORDER BY posted_on DESC) rn
-			FROM review WHERE user_id = ? AND entity_lot = 'metadata' AND rating IS NOT NULL) rv ON rv.entity_id = m.id AND rv.rn = 1
+		LEFT JOIN review rv ON rv.id = (SELECT x.id FROM review x INDEXED BY review_entity WHERE x.user_id = ? AND x.entity_lot = 'metadata' AND x.entity_id = m.id AND x.rating IS NOT NULL ORDER BY x.posted_on DESC LIMIT 1)
 		LEFT JOIN (SELECT metadata_id, sum(manual_time_spent_minutes) n FROM seen WHERE user_id = ? GROUP BY metadata_id) ts ON ts.metadata_id = m.id
 		WHERE ` + strings.Join(where, " AND ")
 	fullArgs := append([]any{userID, userID, userID, userID}, args...)

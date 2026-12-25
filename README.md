@@ -148,10 +148,17 @@ The full list, and how to get each key, is in [docs/configuration.md](docs/confi
 
 ## Moving from Ryot
 
-Make a full export in Ryot (its imports and exports settings). In ikki, open
-**Settings → Import and export**, choose **Ryot / ikki (JSON)** and upload the file. History, ratings,
-reviews and collections come over; fitness data is skipped. Importing the same file
-twice does not create duplicates.
+Run this on the server of Ryot, with your Ryot user name:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/rurutheGeek/ikki/main/scripts/ryot-export.sql
+docker exec -i ryot-db psql -U postgres -v user=NAME < ryot-export.sql > ryot.json
+```
+
+In ikki, open **Settings → Import and export**, choose **Ryot / ikki (JSON)** and upload `ryot.json`.
+History, ratings, reviews, collections and the works you entered by hand come over; fitness data is
+skipped. It only reads the database, one user at a time, and is tested with Ryot 10.6.0. A file from
+Ryot's own export works too. Importing the same file twice does not create duplicates.
 
 ## Backups and upgrades
 

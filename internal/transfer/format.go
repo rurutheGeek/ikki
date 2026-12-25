@@ -56,10 +56,12 @@ type Seen struct {
 	MangaVolumeNumber    *int       `json:"manga_volume_number,omitempty"`
 	MangaChapterNumber   *float64   `json:"manga_chapter_number,omitempty"`
 	PodcastEpisodeNumber *int       `json:"podcast_episode_number,omitempty"`
-	ManualTimeSpent      *float64   `json:"manual_time_spent,omitempty"` // minutes
+	ManualTimeSpent      *float64   `json:"manual_time_spent,omitempty"` // minutes here, seconds in the file
 	ProvidersConsumedOn  []string   `json:"providers_consumed_on,omitempty"`
 	Platform             string     `json:"platform,omitempty"`   // ikki only
 	Completion           string     `json:"completion,omitempty"` // ikki only
+
+	newestFirst bool // read from a file of Ryot
 }
 
 type Review struct {

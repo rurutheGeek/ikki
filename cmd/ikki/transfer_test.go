@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -157,6 +158,44 @@ func TestExportLosesNothing(t *testing.T) {
 	} {
 		var n int
 		if err := a.st.DB.QueryRow(q, ub.ID).Scan(&n); err != nil || n != want {
+			t.Errorf("%s\n%d (want %d) %v", q, n, want, err)
+		}
+	}
+}
+
+// TR-11: testdata/ryot.json is what scripts/ryot-export.sql got from a real Ryot
+// 10.6.0. Everything in it arrives, with the states and times Ryot shows.
+func TestImportFromRyot(t *testing.T) {
+	a := newApp(t)
+	c := a.client()
+	u := c.signup("taro")
+	file, err := os.ReadFile("testdata/ryot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		c.importFile("generic_json", "ryot.json", file)
+		if errs := waitImports(t, a, u.ID); errs[0] != "" {
+			t.Fatalf("import error: %v", errs)
+		}
+	}
+	latest := `SELECT count(*) FROM metadata m WHERE m.title = '%s' AND '%s' = (SELECT state FROM seen WHERE user_id = ? AND metadata_id = m.id ORDER BY last_updated_on DESC LIMIT 1)`
+	for q, want := range map[string]int{
+		`SELECT count(*) FROM seen WHERE user_id = ?`:                                    9,
+		`SELECT count(*) FROM seen WHERE user_id = ? AND manual_time_spent_minutes = 90`: 1, // 5400 seconds
+		`SELECT count(*) FROM review WHERE user_id = ?`:                                  5,
+		`SELECT count(*) FROM review WHERE user_id = ? AND entity_lot = 'collection'`:    1,
+		`SELECT count(*) FROM metadata WHERE created_by_user_id = ?`:                     5,
+		`SELECT count(*) FROM metadata WHERE created_by_user_id = ? AND description LIKE '一行目%' AND images LIKE '%cover.jpg%'
+			AND specifics LIKE '%Switch%' AND specifics LIKE '%"normally":120%'`: 1,
+		`SELECT count(*) FROM metadata WHERE created_by_user_id = ? AND specifics LIKE '%第二話%'`:                                         1,
+		`SELECT count(*) FROM metadata WHERE created_by_user_id = ? AND specifics LIKE '%24.5%'`:                                        1,
+		`SELECT count(*) FROM collection_entity e JOIN collection c ON c.id = e.collection_id WHERE c.user_id = ? AND c.name = 'お気に入り'`: 1,
+		fmt.Sprintf(latest, "同人誌", "in_progress"):                                                                                       1, // finished once, being read again
+		fmt.Sprintf(latest, "手作り漫画", "on_a_hold"):                                                                                       1,
+	} {
+		var n int
+		if err := a.st.DB.QueryRow(q, u.ID).Scan(&n); err != nil || n != want {
 			t.Errorf("%s\n%d (want %d) %v", q, n, want, err)
 		}
 	}

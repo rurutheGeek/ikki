@@ -141,7 +141,14 @@ go build -o . ./cmd/...
 
 ## Ryot からの移行
 
-Ryot で全データをエクスポートし、ikki の「設定 → 取り込みと書き出し」で「Ryot / ikki（JSON）」を選択してアップロードする。履歴・評価・レビュー・リストを引き継ぐ。フィットネスのデータは対象外。同じファイルを再度読み込んでも重複しない。Ryot 形式でのエクスポートにも対応。
+Ryot のサーバーで、Ryot のユーザー名を指定して実行する。
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/rurutheGeek/ikki/main/scripts/ryot-export.sql
+docker exec -i ryot-db psql -U postgres -v user=ユーザー名 < ryot-export.sql > ryot.json
+```
+
+ikki の「設定 → 取り込みと書き出し」で「Ryot / ikki（JSON）」を選択し、`ryot.json` をアップロードする。履歴・評価・レビュー・リスト・手動で登録した作品を引き継ぐ。フィットネスのデータは対象外。データベースは読み取りのみで、1 ユーザーずつ実行する。Ryot 10.6.0 で動作確認済み。Ryot のエクスポート機能で作成したファイルにも対応。同じファイルを再度読み込んでも重複しない。Ryot 形式でのエクスポートにも対応。
 
 ## バックアップとアップデート
 

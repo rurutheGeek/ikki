@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -113,6 +114,7 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 		if err != nil {
 			return res, err
 		}
+		written := ""
 		for _, s := range m.SeenHistory {
 			x := store.Seen{UserID: userID, MetadataID: mid, State: media.SeenState(s.State), StartedOn: dateStr(s.StartedOn), FinishedOn: dateStr(s.EndedOn)}
 			if x.State == "" {
@@ -140,7 +142,7 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 				x.Extra.PodcastEpisode = *s.PodcastEpisodeNumber
 			}
 			if s.ManualTimeSpent != nil {
-				x.ManualMinutes = int(*s.ManualTimeSpent)
+				x.ManualMinutes = int(math.Round(*s.ManualTimeSpent))
 			}
 			if len(s.ProvidersConsumedOn) > 0 {
 				x.ProviderWatchedOn = strings.Join(s.ProvidersConsumedOn, ", ")
@@ -150,9 +152,14 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 				known[k]--
 				continue
 			}
+			// the current entry is the one written last, and times are kept to the millisecond
+			for db.Now() == written {
+				time.Sleep(100 * time.Microsecond)
+			}
 			if _, err := st.AddSeen(ctx, x); err == nil {
 				res.Seen++
 			}
+			written = db.Now()
 		}
 		// a note written here wins over an imported one
 		if m.Memo != "" && st.Memo(ctx, userID, mid) == "" {

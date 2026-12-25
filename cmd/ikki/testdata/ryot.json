@@ -1,0 +1,578 @@
+{
+ "collections": [
+  {
+   "id": "col_zuF20_cyJUqw",
+   "name": "Owned",
+   "description": "Items that I have in my inventory.",
+   "information_template": [
+    {
+     "lot": "Date",
+     "name": "Owned on",
+     "description": "When did you get this media?"
+    }
+   ],
+   "is_default": true,
+   "count": 1,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_EorBpTRJJNjs",
+   "name": "Custom",
+   "description": "Items that I have created manually.",
+   "is_default": true,
+   "count": 5,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_YWWRPPpY5okM",
+   "name": "Watchlist",
+   "description": "Things I want to watch in the future.",
+   "is_default": true,
+   "count": 0,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_n7WyGmLpJ73w",
+   "name": "Reminders",
+   "description": "Items that I want to be reminded about.",
+   "information_template": [
+    {
+     "lot": "Date",
+     "name": "Reminder",
+     "required": true,
+     "description": "When do you want to be reminded?"
+    },
+    {
+     "lot": "String",
+     "name": "Text",
+     "required": true,
+     "description": "What do you want to be reminded about?"
+    }
+   ],
+   "is_default": true,
+   "count": 0,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_jzUXokFehd8J",
+   "name": "Completed",
+   "description": "Media items that I have completed.",
+   "is_default": true,
+   "count": 4,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_kY5aStv_LJUC",
+   "name": "Monitoring",
+   "description": "Items that I am keeping an eye on.",
+   "is_default": true,
+   "count": 4,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_SCsTkKFrli9M",
+   "name": "In Progress",
+   "description": "Media items that I am currently watching.",
+   "is_default": true,
+   "count": 2,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": []
+  },
+  {
+   "id": "col_cmvtVqCH-Jpl",
+   "name": "お気に入り",
+   "description": "説明",
+   "information_template": [
+    {
+     "lot": "String",
+     "name": "理由",
+     "description": "なぜ",
+     "possible_values": [
+      "最高"
+     ]
+    }
+   ],
+   "is_default": false,
+   "count": 1,
+   "creator": {
+    "id": "usr_JB6u_MciNTiy",
+    "name": "taro"
+   },
+   "collaborators": [],
+   "reviews": [
+    {
+     "rating": "60",
+     "review": {
+      "text": "リスト評",
+      "spoiler": false,
+      "date": "2026-12-25T07:01:40.700327+00:00",
+      "visibility": "private"
+     }
+    }
+   ]
+  }
+ ],
+ "metadata": [
+  {
+   "lot": "anime",
+   "source": "anilist",
+   "identifier": "5114",
+   "source_id": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+   "seen_history": [
+    {
+     "state": "completed",
+     "progress": "100",
+     "started_on": "2023-01-01T00:00:00+00:00",
+     "ended_on": "2023-01-02T00:00:00+00:00",
+     "anime_episode_number": 64,
+     "providers_consumed_on": [
+      "GenericJson"
+     ]
+    }
+   ],
+   "reviews": [
+    {
+     "rating": "95",
+     "review": {
+      "text": "名作",
+      "spoiler": false,
+      "date": "2023-01-02T03:04:05+00:00",
+      "visibility": "public"
+     }
+    }
+   ],
+   "collections": [
+    {
+     "rank": "0",
+     "collection_id": "col_kY5aStv_LJUC",
+     "collection_name": "Monitoring",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:41.399843+00:00",
+     "last_updated_on": "2026-12-25T07:01:41.399843+00:00"
+    },
+    {
+     "rank": "0",
+     "collection_id": "col_SCsTkKFrli9M",
+     "collection_name": "In Progress",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:41.381872+00:00",
+     "last_updated_on": "2026-12-25T07:01:41.381872+00:00"
+    }
+   ]
+  },
+  {
+   "lot": "video_game",
+   "source": "custom",
+   "identifier": "P0leAuD75V",
+   "source_id": "自作ゲーム 'quote' \"dq\" \\back",
+   "seen_history": [
+    {
+     "state": "completed",
+     "progress": "100",
+     "started_on": "2024-01-01T00:00:00+00:00",
+     "ended_on": "2024-02-01T12:34:56+00:00",
+     "manual_time_spent": "5400",
+     "providers_consumed_on": [
+      "Steam",
+      "本体"
+     ]
+    },
+    {
+     "state": "completed",
+     "progress": "100",
+     "providers_consumed_on": []
+    }
+   ],
+   "reviews": [
+    {
+     "rating": "85",
+     "review": {
+      "text": "**よかった** <b>x</b>",
+      "spoiler": true,
+      "date": "2026-12-25T07:01:40.65202+00:00",
+      "visibility": "private"
+     }
+    }
+   ],
+   "collections": [
+    {
+     "rank": "0",
+     "collection_id": "col_jzUXokFehd8J",
+     "collection_name": "Completed",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:35.151695+00:00",
+     "last_updated_on": "2026-12-25T07:01:59.154888+00:00"
+    },
+    {
+     "rank": "0",
+     "collection_id": "col_zuF20_cyJUqw",
+     "collection_name": "Owned",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:40.700815+00:00",
+     "last_updated_on": "2026-12-25T07:01:40.700815+00:00"
+    },
+    {
+     "rank": "0",
+     "collection_id": "col_cmvtVqCH-Jpl",
+     "collection_name": "お気に入り",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:40.698033+00:00",
+     "last_updated_on": "2026-12-25T07:01:40.698033+00:00",
+     "information": {
+      "理由": "最高"
+     }
+    },
+    {
+     "rank": "0",
+     "collection_id": "col_EorBpTRJJNjs",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:33.54485+00:00",
+     "last_updated_on": "2026-12-25T07:01:33.54485+00:00"
+    }
+   ],
+   "details": {
+    "title": "自作ゲーム 'quote' \"dq\" \\back",
+    "description": "一行目\n二行目\tタブ 😀",
+    "publish_year": 2020,
+    "publish_date": "2020-05-06",
+    "is_nsfw": false,
+    "images": [
+     "https://example.com/cover.jpg"
+    ],
+    "genres": [
+     "RPG",
+     "アクション"
+    ],
+    "specifics": {
+     "platforms": [
+      "PC",
+      "Switch"
+     ],
+     "time_to_beat": {
+      "hastily": 60,
+      "normally": 120,
+      "completely": 180
+     }
+    }
+   }
+  },
+  {
+   "lot": "book",
+   "source": "custom",
+   "identifier": "Oa-3MIrTcy",
+   "source_id": "同人誌",
+   "seen_history": [
+    {
+     "state": "in_progress",
+     "progress": "40",
+     "started_on": "2024-06-01T00:00:00+00:00",
+     "providers_consumed_on": []
+    },
+    {
+     "state": "completed",
+     "progress": "100",
+     "started_on": "2024-05-01T00:00:00+00:00",
+     "ended_on": "2024-05-02T00:00:00+00:00",
+     "providers_consumed_on": []
+    }
+   ],
+   "reviews": [
+    {
+     "review": {
+      "text": "点なし",
+      "spoiler": false,
+      "date": "2026-12-25T07:01:40.665534+00:00",
+      "visibility": "private"
+     }
+    }
+   ],
+   "collections": [
+    {
+     "rank": "-3",
+     "collection_id": "col_kY5aStv_LJUC",
+     "collection_name": "Monitoring",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:04:09.06405+00:00",
+     "last_updated_on": "2026-12-25T07:04:10.563695+00:00"
+    },
+    {
+     "rank": "-1",
+     "collection_id": "col_SCsTkKFrli9M",
+     "collection_name": "In Progress",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:04:09.058013+00:00",
+     "last_updated_on": "2026-12-25T07:04:10.558987+00:00"
+    },
+    {
+     "rank": "-3",
+     "collection_id": "col_jzUXokFehd8J",
+     "collection_name": "Completed",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:04:07.5611+00:00",
+     "last_updated_on": "2026-12-25T07:04:07.5611+00:00"
+    },
+    {
+     "rank": "-1",
+     "collection_id": "col_EorBpTRJJNjs",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:33.580117+00:00",
+     "last_updated_on": "2026-12-25T07:01:33.580117+00:00"
+    }
+   ],
+   "details": {
+    "title": "同人誌",
+    "images": [
+     "https://example.com/cover.jpg"
+    ],
+    "genres": [
+     "文学"
+    ],
+    "specifics": {
+     "pages": 48
+    }
+   }
+  },
+  {
+   "lot": "manga",
+   "source": "custom",
+   "identifier": "F_sMe0DkNN",
+   "source_id": "手作り漫画",
+   "seen_history": [
+    {
+     "state": "on_a_hold",
+     "progress": "33.33",
+     "started_on": "2024-04-01T00:00:00+00:00",
+     "manga_chapter_number": "12.5",
+     "providers_consumed_on": []
+    }
+   ],
+   "reviews": [],
+   "collections": [
+    {
+     "rank": "-2",
+     "collection_id": "col_kY5aStv_LJUC",
+     "collection_name": "Monitoring",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:02:02.166144+00:00",
+     "last_updated_on": "2026-12-25T07:02:03.664128+00:00"
+    },
+    {
+     "rank": "-2",
+     "collection_id": "col_EorBpTRJJNjs",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:33.593819+00:00",
+     "last_updated_on": "2026-12-25T07:01:33.593819+00:00"
+    }
+   ],
+   "details": {
+    "title": "手作り漫画",
+    "images": [
+     "https://example.com/cover.jpg"
+    ],
+    "specifics": {
+     "volumes": 3,
+     "chapters": 24.5
+    }
+   }
+  },
+  {
+   "lot": "show",
+   "source": "custom",
+   "identifier": "INbWkdajHK",
+   "source_id": "自主制作ドラマ",
+   "seen_history": [
+    {
+     "state": "completed",
+     "progress": "100",
+     "started_on": "2024-03-01T00:00:00+00:00",
+     "ended_on": "2024-03-01T00:00:00+00:00",
+     "show_season_number": 1,
+     "show_episode_number": 2,
+     "providers_consumed_on": []
+    },
+    {
+     "state": "completed",
+     "progress": "100",
+     "started_on": "2024-03-01T00:00:00+00:00",
+     "ended_on": "2024-03-01T00:00:00+00:00",
+     "show_season_number": 1,
+     "show_episode_number": 1,
+     "providers_consumed_on": []
+    }
+   ],
+   "reviews": [
+    {
+     "rating": "70.5",
+     "show_season_number": 1,
+     "show_episode_number": 1,
+     "review": {
+      "text": "一話だけ",
+      "spoiler": false,
+      "date": "2026-12-25T07:01:40.660342+00:00",
+      "visibility": "public"
+     },
+     "comments": [
+      {
+       "id": "69FXh0AtC3gsqN4Tbd7D",
+       "text": "わかる",
+       "user": {
+        "id": "usr_JB6u_MciNTiy",
+        "name": "taro"
+       },
+       "liked_by": [],
+       "created_on": "2026-12-25T07:01:40.679723427Z"
+      },
+      {
+       "id": "yTIXu2a3STCXRiyRl8n6",
+       "text": "わかる 'n",
+       "user": {
+        "id": "usr_iI-Gt3H_BtL6",
+        "name": "hana o'neil"
+       },
+       "liked_by": [],
+       "created_on": "2026-12-25T07:02:06.677783397Z"
+      }
+     ]
+    }
+   ],
+   "collections": [
+    {
+     "rank": "-2",
+     "collection_id": "col_jzUXokFehd8J",
+     "collection_name": "Completed",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:02:00.679831+00:00",
+     "last_updated_on": "2026-12-25T07:02:00.679831+00:00"
+    },
+    {
+     "rank": "-1",
+     "collection_id": "col_kY5aStv_LJUC",
+     "collection_name": "Monitoring",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:02:00.66447+00:00",
+     "last_updated_on": "2026-12-25T07:02:00.66447+00:00"
+    },
+    {
+     "rank": "-3",
+     "collection_id": "col_EorBpTRJJNjs",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:33.613387+00:00",
+     "last_updated_on": "2026-12-25T07:01:33.613387+00:00"
+    }
+   ],
+   "details": {
+    "title": "自主制作ドラマ",
+    "images": [
+     "https://example.com/cover.jpg"
+    ],
+    "specifics": {
+     "seasons": [
+      {
+       "number": 1,
+       "name": "S1",
+       "episodes": [
+        {
+         "number": 1,
+         "name": "第一話",
+         "runtime": 24
+        },
+        {
+         "number": 2,
+         "name": "第二話",
+         "runtime": 25
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "lot": "movie",
+   "source": "custom",
+   "identifier": "Rfx9j2ZlCt",
+   "source_id": "触っていない映画",
+   "seen_history": [],
+   "reviews": [],
+   "collections": [
+    {
+     "rank": "-4",
+     "collection_id": "col_EorBpTRJJNjs",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:33.6251+00:00",
+     "last_updated_on": "2026-12-25T07:01:33.6251+00:00"
+    }
+   ],
+   "details": {
+    "title": "触っていない映画",
+    "images": [
+     "https://example.com/cover.jpg"
+    ],
+    "specifics": {
+     "runtime": 90
+    }
+   }
+  },
+  {
+   "lot": "book",
+   "source": "openlibrary",
+   "identifier": "OL45804W",
+   "source_id": "Fantastic Mr Fox",
+   "seen_history": [
+    {
+     "state": "completed",
+     "progress": "100",
+     "ended_on": "2023-05-02T00:00:00+00:00",
+     "providers_consumed_on": [
+      "GenericJson"
+     ]
+    }
+   ],
+   "reviews": [],
+   "collections": [
+    {
+     "rank": "-1",
+     "collection_id": "col_jzUXokFehd8J",
+     "collection_name": "Completed",
+     "creator_user_id": "usr_JB6u_MciNTiy",
+     "created_on": "2026-12-25T07:01:42.324458+00:00",
+     "last_updated_on": "2026-12-25T07:01:42.324458+00:00"
+    }
+   ]
+  }
+ ],
+ "metadata_groups": [],
+ "people": []
+}

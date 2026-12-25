@@ -2,6 +2,7 @@ package transfer
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -12,8 +13,8 @@ const ryotExport = `{
  "metadata": [{
   "lot": "anime", "source_id": "Frieren", "identifier": "154587", "source": "anilist",
   "seen_history": [
-   {"state": "completed", "progress": "100", "ended_on": "2024-03-22T00:00:00Z", "anime_episode_number": 28},
-   {"state": "in_progress", "progress": "42.5", "manga_chapter_number": "12.5", "manual_time_spent": "30"}
+   {"state": "in_progress", "progress": "42.5", "manga_chapter_number": "12.5", "manual_time_spent": "5400"},
+   {"state": "completed", "progress": "100", "ended_on": "2024-03-22T00:00:00Z", "anime_episode_number": 28}
   ],
   "reviews": [{"rating": "85.00", "review": {"text": "Great", "spoiler": false, "visibility": "public", "date": "2024-03-22T10:00:00Z"},
                "comments": [{"id": "c1", "text": "agree", "created_on": "2024-03-23T00:00:00Z", "liked_by": [], "user": {"id": "u2", "name": "aibou"}}]},
@@ -30,7 +31,7 @@ func TestReadRyotDecimals(t *testing.T) {
 	}
 	m := ex.Metadata[0]
 	if *m.SeenHistory[0].Progress != 100 || *m.SeenHistory[1].Progress != 42.5 ||
-		*m.SeenHistory[1].MangaChapterNumber != 12.5 || *m.SeenHistory[1].ManualTimeSpent != 30 {
+		*m.SeenHistory[1].MangaChapterNumber != 12.5 || *m.SeenHistory[1].ManualTimeSpent != 90 {
 		t.Fatalf("seen = %+v", m.SeenHistory)
 	}
 	if *m.SeenHistory[0].AnimeEpisodeNumber != 28 || m.SeenHistory[0].State != "completed" {
@@ -53,5 +54,13 @@ func TestReadRyotDecimals(t *testing.T) {
 	var again CompleteExport
 	if err := json.Unmarshal(b, &again); err != nil || *again.Metadata[0].Reviews[0].Rating != 85 {
 		t.Fatalf("round trip: %v", err)
+	}
+	if h := again.Metadata[0].SeenHistory; h[0].State != "completed" || *h[1].ManualTimeSpent != 90 || !strings.Contains(string(b), `"manual_time_spent":"5400"`) {
+		t.Fatalf("round trip: %+v", h)
+	}
+	// what ikki wrote before 0.1.31 has minutes
+	var old Seen
+	if err := json.Unmarshal([]byte(`{"progress": 100, "manual_time_spent": 90}`), &old); err != nil || *old.ManualTimeSpent != 90 {
+		t.Fatalf("minutes: %+v, %v", old, err)
 	}
 }
