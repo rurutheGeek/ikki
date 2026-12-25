@@ -175,7 +175,7 @@ docker compose cp ikki:/data/backup.db .
 バックアップはふつうの SQLite のファイルです。戻し方は
 [Restoring a backup](docs/configuration.md#restoring-a-backup)（英語）にあります。
 
-更新は、新しいイメージを取ってきて起動し直すだけです。変わったことは [CHANGELOG.md](CHANGELOG.md)（英語）にあります。
+更新は、新しいイメージを取ってきて起動し直すだけです。大きな変更は [CHANGELOG.md](CHANGELOG.md)（英語）にあります。
 
 ```sh
 docker compose pull

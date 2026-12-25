@@ -181,7 +181,7 @@ docker compose cp ikki:/data/backup.db .
 The backup is a normal SQLite file. To restore it, see
 [Restoring a backup](docs/configuration.md#restoring-a-backup).
 
-To upgrade, pull the new image and restart; [CHANGELOG.md](CHANGELOG.md) lists what changed.
+To upgrade, pull the new image and restart; [CHANGELOG.md](CHANGELOG.md) lists the larger changes.
 
 ```sh
 docker compose pull
