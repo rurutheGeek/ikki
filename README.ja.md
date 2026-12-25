@@ -5,20 +5,21 @@
 <h1 align="center">ikki</h1>
 
 <p align="center">
-  アニメ・漫画・ゲーム・映画・本などを記録する、軽いセルフホストのトラッカー。<br>
-  少人数の仲間で、おたがいの評価とレビューを読み合うために作りました。
+  <b>セルフホスト可能なレビューサイト</b><br>
+  アニメ・漫画・ゲーム・映画・本・音楽の感想を、まとめて記録しよう。<br>
+  メモリの限られたサーバー向けに設計された、Go製の軽量アプリ。
 </p>
 
 <p align="center">
   <a href="https://github.com/rurutheGeek/ikki/actions/workflows/ci.yml"><img src="https://github.com/rurutheGeek/ikki/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/rurutheGeek/ikki" alt="ライセンス：GPL-3.0"></a>
   <a href="https://github.com/rurutheGeek/ikki/pkgs/container/ikki"><img src="https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white" alt="コンテナイメージ"></a>
-  <img src="https://img.shields.io/github/go-mod/go-version/rurutheGeek/ikki" alt="Go の版">
+  <img src="https://img.shields.io/github/go-mod/go-version/rurutheGeek/ikki" alt="Go のバージョン">
 </p>
 
 <p align="center">
-  <a href="#すぐに試す">すぐに試す</a> ·
-  <a href="#できること">できること</a> ·
+  <a href="#インストール">インストール</a> ·
+  <a href="#ryot-との比較">Ryot との比較</a> ·
   <a href="docs/configuration.md">設定</a> ·
   <a href="docs/integrations.md">連携</a> ·
   <a href="docs/api.md">API</a> ·
@@ -29,75 +30,58 @@
   <img src="docs/images/item-dark-ja.png" alt="作品のページ（ダーク）" width="860">
 </p>
 
-## ikki とは
+## 概要
 
-[Ryot](https://github.com/IgnisDa/ryot) を Go で書き直したものです。Ryot のデザインと機能
-（フィットネスは除く）と書き出しの形式はそのまま引き継ぎ、数人で使う家のサーバー向けに軽くしました。
+ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発したレビューサイト。評価とレビューを中心に据え、記録の手軽さと軽量さを重視している。アニメ、漫画、ゲーム、映画、ドラマ、本、オーディオブック、ポッドキャスト、音楽、コミック、ビジュアルノベルの11種類に対応し、作品情報は AniList や IGDB、TMDB など18のデータベースから取得する。
 
-|  | ikki |
-| --- | --- |
-| 動かし方 | 1つのプログラム、または 8 MB（圧縮時）のコンテナイメージ |
-| データベース | 1つのファイルの SQLite。PostgreSQL は要らない |
-| メモリ | 待機中 約 14 MiB（[他のサービスとの比較](#メモリの比較)） |
-| 使わない機能 | 取り込み・通知・連携は、設定するまで裏で何も動かない |
-| Ryot からの移行 | Ryot の書き出し（JSON）をそのまま取り込める。同じ形式で書き出せる |
+データベースは SQLite のみで、PostgreSQL や Redis は不要。単一の実行ファイル、または 8 MB（圧縮時）のコンテナイメージとして配布している。
 
-### メモリの比較
+<p align="center">
+  <img src="docs/images/person-ja.png" alt="ユーザー別のレビュー一覧" width="49%">
+  <img src="docs/images/compare.png" alt="評価の比較" width="49%">
+</p>
 
-| サービス | コンテナの内訳 | 待機中のメモリ |
+## Ryot との比較
+
+| 機能 | ikki | Ryot |
+| :--- | :---: | :---: |
+| 評価とレビュー（公開・非公開、返信） | ✅ | ✅ |
+| 作品カードに全ユーザーの評価を表示 | ✅ | ❌ |
+| ユーザー別のレビュー一覧、評価の比較 | ✅ | ❌ |
+| 履歴、リスト、カレンダー、統計 | ✅ | ✅ |
+| 全種類の一括検索 | ✅ | ❌ |
+| 作品カードの右クリックメニュー | ✅ | ❌ |
+| 作品ごとのメモ | ✅ | ❌ |
+| プレイ時間・視聴時間の入力 | ✅ | ✅ |
+| 共有リンク、リストの共同編集 | ✅ | ✅ |
+| おすすめ作品の表示 | ❌ | ✅ |
+| 筋トレ・体重の記録 | ❌ | ✅ |
+| 日本語の画面 | ✅ | ❌ |
+| あらすじの日本語翻訳 | ✅ | ❌ |
+| 二段階認証、OpenID Connect | ✅ | ✅ |
+| パスキー | ✅ | ❌ |
+| Kavita、Navidrome との連携 | ✅ | ❌ |
+| Komga、Audiobookshelf との連携 | ❌ | ✅ |
+| Jellyfin、Emby、Plex、Kodi、Radarr、Sonarr との連携 | 試験的 | ✅ |
+| 動画配信サイトの視聴を自動記録（ブラウザ拡張） | ❌ | ✅ |
+| 必要なデータベース | SQLite（内蔵） | PostgreSQL |
+| 待機時のメモリ使用量 | 14 MiB | 253 MiB |
+
+2026-12-25 時点の Ryot のソースコードと比較。連携の詳細は [docs/integrations.md](docs/integrations.md)、API は [docs/api.md](docs/api.md)（いずれも英語）を参照。
+
+### メモリ使用量
+
+| サービス | 構成 | 待機時のメモリ使用量 |
 | --- | --- | ---: |
 | **ikki** 0.1.26 | ikki | **14 MiB** |
 | [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 198 ＋ PostgreSQL 55 | 253 MiB |
 | [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 ＋ Redis 7 | 359 MiB |
 
-2026-12-23 に GitHub Actions で測りました。それぞれの公式の構成で新しく入れた空の状態で、
-最初の画面を開いて2分後の `docker stats` の値です（3回の中央値）。どれも、使うと増えます。
-測ったスクリプトは [bench/memory](bench/memory) にあります。
+測定条件：2026-12-23、GitHub Actions 上で各プロジェクトの公式構成を新規インストール。初回アクセスから2分後の `docker stats` の値、3回の中央値。使用状況に応じて増加。測定スクリプトは [bench/memory](bench/memory) を参照。
 
-## できること
+## インストール
 
-**記録**
-- アニメ、漫画、ゲーム、映画、ドラマ、本、オーディオブック、ポッドキャスト、音楽、コミック、ビジュアルノベル
-- 話・章・巻・シーズンごとの進み具合。見返し・読み返しも1回ずつ、日付つきで残る
-- ホームの「+1」で次の話・章・巻へ。評価と状態は、作品のページかカードの右クリックから1回押すだけ
-- リスト（ウォッチリスト・進行中・完了・所持・リマインダー・自分で作ったもの）。共同編集もできる
-- 放送予定のカレンダー、統計、ジャンル・人物・シリーズのページ
-
-**みんなで**
-- サーバーの全員が読めるレビュー。返信といいねができ、自分だけのレビューにもできる
-- 評価は5段階・10段階・100点・顔3段階から、人ごとに選べる
-- 友だちの評価がどのカードにも出る。人ごとのページで、評価の高い順や、自分がまだ記録していないものだけを見られる
-- みんなのレビューの一覧と、友だちと評価を比べるページ
-- アカウントのない人にも見せられる、読むだけの共有リンク
-
-**作品の情報の取得元**：AniList、MyAnimeList、MangaUpdates、IGDB、Giant Bomb、TMDB、TVDB、
-Open Library、Google Books、Hardcover、Audible、iTunes、Listen Notes、Spotify、
-MusicBrainz、YouTube Music、Metron、VNDB。手で作品を足すこともできます。
-検索欄（`/` キー）は1つで、自分の一覧とすべての種類をまとめて探します。
-キーが要る取得元は、**設定 → 取得元** の画面か環境変数でキーを設定すると使えるようになります。
-
-**ほかのサービスとのつながり**
-- 取り込み：Ryot、AniList、MyAnimeList、Trakt、IMDb、Goodreads、The StoryGraph、IGDB、Grouvee
-- [Kavita](https://www.kavitareader.com/) の読書の進み具合と、[Navidrome](https://www.navidrome.org/) の再生を取り込む
-- 試験的：Jellyfin・Emby・Plex・Kodi の Webhook を受ける。Radarr・Sonarr へ追加する
-- 通知：Discord、ntfy、Gotify、Apprise、Pushbullet、Pushover、Pushsafer、Telegram、メール
-
-**アカウント**：名前とパスワード、または OpenID Connect（Authentik、Keycloak など）。
-パスワードでログインする場合は、パスキーと、認証アプリのコード（回復コードつき）も使えます。
-[JSON API](docs/api.md) 用の API トークン。
-
-**画面**：日本語と英語、ライトとダーク。アプリとして入れられる（PWA）。
-ジャンルとタグの名前も日本語で出ます。管理者がオンにすると、[あらすじをサーバーの中で日本語に訳します](docs/translation.md)
-（初めはオフ。オンにするまで何も取りにいきません）。
-
-<p align="center">
-  <img src="docs/images/person-ja.png" alt="友だちが評価した作品" width="49%">
-  <img src="docs/images/compare.png" alt="友だちと評価を比べる" width="49%">
-</p>
-
-## すぐに試す
-
-Docker Compose で動かします。
+Docker Compose の設定例：
 
 ```yaml
 services:
@@ -120,17 +104,13 @@ volumes:
 docker compose up -d
 ```
 
-http://localhost:8000 を開いて登録します。**最初のアカウントが管理者になります。**
-そのあと `IKKI_DISABLE_SIGNUP=true` にして、友だちは「設定 → ユーザー」から足すか、
-ID プロバイダ（SSO）でログインしてもらいます。
+http://localhost:8000 にアクセスし、アカウントを作成。**最初のアカウントが管理者になる。** 以降は `IKKI_DISABLE_SIGNUP=true` で新規登録を停止し、「設定 → ユーザー」から追加するか、OpenID Connect でログインする。
 
-イメージは root 以外のユーザーで動き、データはすべて `/data/ikki.db` に入ります。
-自分で決めたフォルダに置くときは [Data directory](docs/configuration.md#data-directory)（英語）を見てください。
-`linux/amd64` と `linux/arm64` のイメージがあります。
+データの保存先は `/data/ikki.db`。任意のフォルダに保存する場合は、[Data directory](docs/configuration.md#data-directory)（英語）を参照。コンテナは非 root ユーザーで動作し、`linux/amd64` と `linux/arm64` に対応する。
 
-### Docker を使わずに
+### ソースからビルド
 
-Go 1.27 以上が要ります。C のコンパイラは要りません。
+Go 1.27 以上が必要。C コンパイラは不要。
 
 ```sh
 git clone https://github.com/rurutheGeek/ikki
@@ -141,91 +121,78 @@ go build -o ikki ./cmd/ikki
 
 ## 設定
 
-サーバーの設定は環境変数で行います。どの変数も、末尾に `_FILE` を付けるとファイルから読みます
-（Docker の secrets 用）。よく使うもの：
+サーバーの設定は環境変数で指定する。変数名の末尾に `_FILE` を付けると、ファイルから値を読み込む（Docker secrets 用）。主な変数：
 
-| 変数 | 意味 |
+| 変数 | 内容 |
 | --- | --- |
-| `IKKI_BASE_URL` | ikki を開くときのアドレス。SSO・Webhook・共有リンクに使う |
-| `IKKI_DEFAULT_LANGUAGE` | `ja` または `en`。ログイン前と新しいユーザーの言語 |
-| `IKKI_DISABLE_SIGNUP` | 最初の1人だけが登録でき、残りは管理者が足す |
-| `IKKI_OIDC_ISSUER`、`IKKI_OIDC_CLIENT_ID`、`IKKI_OIDC_CLIENT_SECRET` | OpenID Connect でログインする |
-| `IKKI_TMDB_ACCESS_TOKEN` | 映画とドラマ |
-| `IKKI_IGDB_CLIENT_ID`、`IKKI_IGDB_CLIENT_SECRET` | ゲーム |
-| `IKKI_MAL_CLIENT_ID` | アニメと漫画の2つ目の取得元として MyAnimeList を使う |
+| `IKKI_BASE_URL` | 公開 URL。OpenID Connect、Webhook、共有リンクで使用 |
+| `IKKI_DEFAULT_LANGUAGE` | 既定の言語。`ja` または `en` |
+| `IKKI_DISABLE_SIGNUP` | 新規登録の停止。最初のアカウントのみ作成可能 |
+| `IKKI_OIDC_ISSUER`、`IKKI_OIDC_CLIENT_ID`、`IKKI_OIDC_CLIENT_SECRET` | OpenID Connect |
+| `IKKI_TMDB_ACCESS_TOKEN` | 映画・ドラマの作品情報 |
+| `IKKI_IGDB_CLIENT_ID`、`IKKI_IGDB_CLIENT_SECRET` | ゲームの作品情報 |
+| `IKKI_MAL_CLIENT_ID` | アニメ・漫画の作品情報（MyAnimeList） |
 
-全部の一覧と、各キーの取り方は [docs/configuration.md](docs/configuration.md)（英語）にあります。
+作品情報の API キーは「設定 → 取得元」でも登録可能。全項目と API キーの取得方法は [docs/configuration.md](docs/configuration.md)（英語）を参照。
 
-## Ryot から移る
+## Ryot からの移行
 
-Ryot で全部を書き出します（取り込みと書き出しの設定のページ）。ikki で
-「設定 → 取り込みと書き出し」を開き、「Ryot / ikki (JSON)」を選んでファイルを上げます。
-記録・評価・レビュー・リストが移ります（フィットネスのデータは飛ばします）。
-同じファイルを2回取り込んでも、二重にはなりません。
+Ryot で全データをエクスポートし、ikki の「設定 → 取り込みと書き出し」で「Ryot / ikki（JSON）」を選択してアップロードする。履歴・評価・レビュー・リストを引き継ぐ。フィットネスのデータは対象外。同じファイルを再度読み込んでも重複しない。Ryot 形式でのエクスポートにも対応。
 
-## バックアップと更新
+## バックアップとアップデート
 
-動かしたままバックアップを取れます。
+バックアップはサーバーの稼働中に実行可能。
 
 ```sh
 docker compose exec ikki /ikki backup /data/backup.db
 docker compose cp ikki:/data/backup.db .
 ```
 
-バックアップはふつうの SQLite のファイルです。戻し方は
-[Restoring a backup](docs/configuration.md#restoring-a-backup)（英語）にあります。
+出力は通常の SQLite ファイル。復元手順は [Restoring a backup](docs/configuration.md#restoring-a-backup)（英語）を参照。
 
-更新は、新しいイメージを取ってきて起動し直すだけです。大きな変更は [CHANGELOG.md](CHANGELOG.md)（英語）にあります。
+アップデートは、最新イメージの取得と再起動のみ。主な変更点は [CHANGELOG.md](CHANGELOG.md)（英語）を参照。
 
 ```sh
 docker compose pull
 docker compose up -d
 ```
 
-データベースの変更は、`/data/ikki-before-NNNN.db` に控えを取ってから、起動時に入ります。前の版に戻すときは
-[Going back to an older version](docs/configuration.md#going-back-to-an-older-version)（英語）を見てください。
+データベースの更新は起動時に自動で実行し、直前の状態を `/data/ikki-before-NNNN.db` に保存する。以前のバージョンに戻す手順は [Going back to an older version](docs/configuration.md#going-back-to-an-older-version)（英語）を参照。
 
 ## 開発
 
 ```sh
 go vet ./...
-go test ./...          # 単体テストと結合テスト。ネットにはつながない
-go test -race ./...    # C のコンパイラが要る
-go test -tags live ./internal/providers/...   # 本物のサービスにつなぐ
+go test ./...          # 単体テストと結合テスト（通信なし）
+go test -race ./...    # C コンパイラが必要
+go test -tags live ./internal/providers/...   # 実際の外部サービスに接続
 ```
 
-`cmd/ikki` の結合テストは、本物の画面の処理と SQLite を、偽の取得元と偽の OpenID プロバイダで動かします。
-テストの考え方は [docs/test-design.ja.md](docs/test-design.ja.md)、設計は [docs/design.ja.md](docs/design.ja.md) にあります。
+`cmd/ikki` の結合テストは、実際のハンドラと SQLite に、模擬の取得元と OpenID プロバイダを組み合わせて実行する。テスト方針は [docs/test-design.ja.md](docs/test-design.ja.md)、設計は [docs/design.ja.md](docs/design.ja.md) を参照。
 
 ```
-cmd/ikki              入口、部品のつなぎ、結合テスト
-internal/web          画面の処理、テンプレート、静的ファイル
-internal/store        データベース
-internal/providers    作品の情報の取得元（AniList、TMDB、IGDB など）
-internal/importers    ほかのサービスからの取り込み
-internal/integrations Kavita、Navidrome、Jellyfin、Plex、Radarr など
+cmd/ikki              エントリーポイント、結合テスト
+internal/web          ハンドラ、テンプレート、静的ファイル
+internal/store        データベースアクセス
+internal/providers    作品情報の取得（AniList、TMDB、IGDB など）
+internal/importers    他サービスからのインポート
+internal/integrations 外部連携（Kavita、Navidrome、Jellyfin など）
 internal/notify       通知
-internal/transfer     Ryot と同じ形式の取り込みと書き出し
+internal/transfer     Ryot 互換のインポート・エクスポート
 ```
 
-Issue とプルリクエストを歓迎します。大きな変更は、先に Issue で相談してください。
+Issue・プルリクエスト歓迎。大きな変更は、事前に Issue で相談を。
 
 ## セキュリティ
 
-脆弱性は公開の Issue ではなく、
-[GitHub のセキュリティアドバイザリ](https://github.com/rurutheGeek/ikki/security/advisories/new)
-から非公開で知らせてください。
+脆弱性の報告は、公開の Issue ではなく [GitHub のセキュリティアドバイザリ](https://github.com/rurutheGeek/ikki/security/advisories/new)（非公開）へ。
 
 ## ライセンス
 
-Ryot と同じ [GPL-3.0](LICENSE) です。
+[GPL-3.0](LICENSE)。デザインと機能は、IgnisDa 氏の [Ryot](https://github.com/IgnisDa/ryot)（GPL-3.0）に基づく。
 
-- デザインと機能は、IgnisDa さんの [Ryot](https://github.com/IgnisDa/ryot) にならっています。
-- 画面の中の記号は [Tabler Icons](https://tabler.io/icons)（MIT）です。
-- TMDB のロゴ（`internal/web/static/tmdb.svg`）は TMDB の商標で、GPL の対象ではありません。TMDB の
-  [利用規約](https://www.themoviedb.org/api-terms-of-use)に従って出典として表示します。This product uses TMDB and
-  the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
-- 翻訳には、株式会社プログメイトの [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)（Apache-2.0）を使います。
-  モデルは ikki に含まれず、管理者が翻訳をオンにしたときだけ取りにいきます。
-- 作品の情報と画像は、上に挙げた取得元のもので、権利はそれぞれの持ち主にあります。
-  キーを使うときは、各サービスの利用規約に従ってください。
+アイコンには [Tabler Icons](https://tabler.io/icons)（MIT）、翻訳には株式会社プログメイトの [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)（Apache-2.0）を使用。翻訳モデルは ikki に含まれず、管理者が翻訳を有効にした場合のみダウンロードする。
+
+TMDB のロゴ（`internal/web/static/tmdb.svg`）は TMDB の商標であり、GPL の対象外。[利用規約](https://www.themoviedb.org/api-terms-of-use)に基づき、出典として表示している。This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+
+作品情報と画像の権利は、各取得元および権利者に帰属する。API キーは各サービスの規約に従って利用すること。

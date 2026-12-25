@@ -5,8 +5,9 @@
 <h1 align="center">ikki</h1>
 
 <p align="center">
-  A lightweight, self-hosted tracker for anime, manga, games, movies, books and more —<br>
-  for a small group of friends who want to read each other's ratings and reviews.
+  <b>A self-hosted review site</b><br>
+  Rate and review anime, manga, games, movies, books and music, all in one place.<br>
+  Lightweight, written in Go, and designed for servers with little memory.
 </p>
 
 <p align="center">
@@ -18,7 +19,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#features">Features</a> ·
+  <a href="#compared-with-ryot">Compared with Ryot</a> ·
   <a href="docs/configuration.md">Configuration</a> ·
   <a href="docs/integrations.md">Integrations</a> ·
   <a href="docs/api.md">API</a> ·
@@ -26,22 +27,47 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/item.png" alt="A work with your records and a friend's rating" width="860">
+  <img src="docs/images/item.png" alt="A work with your record and another person's rating" width="860">
 </p>
 
-## Why ikki
+## About
 
-ikki is a Go rewrite of [Ryot](https://github.com/IgnisDa/ryot). It keeps Ryot's design and
-features (except fitness tracking) and its export format, but is built for a home server
-with a few users:
+ikki is a review site written in Go and based on [Ryot](https://github.com/IgnisDa/ryot). It puts ratings and reviews first, and aims to be quick to use and light to run. It covers eleven kinds of works: anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels. Their details come from eighteen databases, AniList, IGDB and TMDB among them.
 
-|  | ikki |
-| --- | --- |
-| Runs as | One static binary, or an 8 MB (compressed) container image |
-| Database | SQLite in one file — no PostgreSQL |
-| Memory | About 14 MiB idle ([compared with others](#memory)) |
-| Unused features | Imports, notifications and integrations start no background work until you set them up |
-| Moving from Ryot | Import Ryot's JSON export as is; export back in the same format |
+SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as one binary, or as an 8 MB (compressed) container image.
+
+<p align="center">
+  <img src="docs/images/person.png" alt="The reviews of one person" width="49%">
+  <img src="docs/images/compare.png" alt="Comparing ratings" width="49%">
+</p>
+
+## Compared with Ryot
+
+| Feature | ikki | Ryot |
+| :--- | :---: | :---: |
+| Ratings and reviews (public or private, with replies) | ✅ | ✅ |
+| Everyone's ratings on the card of a work | ✅ | ❌ |
+| Reviews by person, comparing ratings | ✅ | ❌ |
+| History, collections, calendar, statistics | ✅ | ✅ |
+| One search for every kind of work | ✅ | ❌ |
+| Right-click menu on cards | ✅ | ❌ |
+| Private memo on each work | ✅ | ❌ |
+| Entering time played or watched | ✅ | ✅ |
+| Share links, shared collections | ✅ | ✅ |
+| Recommendations | ❌ | ✅ |
+| Workouts and body measurements | ❌ | ✅ |
+| Japanese interface | ✅ | ❌ |
+| Descriptions translated into Japanese | ✅ | ❌ |
+| Two-factor authentication, OpenID Connect | ✅ | ✅ |
+| Passkeys | ✅ | ❌ |
+| Kavita and Navidrome | ✅ | ❌ |
+| Komga and Audiobookshelf | ❌ | ✅ |
+| Jellyfin, Emby, Plex, Kodi, Radarr and Sonarr | Experimental | ✅ |
+| Recording from streaming sites (browser extension) | ❌ | ✅ |
+| Database | SQLite (built in) | PostgreSQL |
+| Memory when idle | 14 MiB | 253 MiB |
+
+Compared with the source code of Ryot on 2026-12-25. See [docs/integrations.md](docs/integrations.md) for the integrations and [docs/api.md](docs/api.md) for the API.
 
 ### Memory
 
@@ -55,52 +81,6 @@ Measured on 2026-12-23 on GitHub Actions: each service in the setup its own proj
 documents, newly installed and empty, two minutes after opening the first page. The
 figure is that of `docker stats`, the median of three runs. Memory grows with use in all
 of them. The script is in [bench/memory](bench/memory).
-
-## Features
-
-**Tracking**
-- Anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels
-- Progress by episode, chapter, volume or season; every watch-through or re-read is its own entry with dates
-- “+1” on the home page for the next episode, chapter or volume; rating and state in one press on a work's page or a right-click on any card
-- Collections (watchlist, in progress, completed, owned, reminders and your own), shared with collaborators
-- Calendar of upcoming episodes, statistics, and pages for genres, people and series
-
-**Together**
-- Reviews everyone on the server can read, with replies and likes — or keep one private
-- Ratings out of 5, 10, 100 or a 3-point smiley; each person picks their own scale
-- Friends' ratings on every card, and a page for each person: what they reviewed, best first, or only what you have no record of
-- An activity feed and a page that compares your ratings with a friend's
-- Read-only share links for people without an account
-
-**Sources** — search AniList, MyAnimeList, MangaUpdates, IGDB, Giant Bomb, TMDB, TVDB,
-Open Library, Google Books, Hardcover, Audible, iTunes, Listen Notes, Spotify,
-MusicBrainz, YouTube Music, Metron and VNDB, or add a work by hand.
-One search box (`/`) looks through your own works and every kind at once.
-Sources that need a key are turned on by setting it, either under
-**Settings → Sources** or with an environment variable.
-
-**Accounts**
-- Several people on one server, with name and password or OpenID Connect (Authentik, Keycloak, …)
-- Passkeys, and authenticator-app codes with recovery codes, for password logins
-- API tokens for the [JSON API](docs/api.md)
-
-**Connections**
-- Import from Ryot, AniList, MyAnimeList, Trakt, IMDb, Goodreads, The StoryGraph, IGDB and Grouvee
-- Reading progress from [Kavita](https://www.kavitareader.com/) and plays from [Navidrome](https://www.navidrome.org/)
-- Experimental: webhooks from Jellyfin, Emby, Plex and Kodi; adding to Radarr and Sonarr
-- Notifications through Discord, ntfy, Gotify, Apprise, Pushbullet, Pushover, Pushsafer, Telegram and email
-
-**Interface** — English and Japanese, light and dark, installable as an app (PWA).
-Genre and tag names are shown in Japanese too, and an admin can turn on
-[translation of descriptions into Japanese](docs/translation.md), done on the server
-by a small model (off by default; nothing is downloaded until it is turned on).
-The side menu is resized or closed by dragging its edge, opened and closed with
-Ctrl+B (⌘B), and each person chooses what it lists.
-
-<p align="center">
-  <img src="docs/images/person.png" alt="What a friend reviewed, in the dark theme" width="49%">
-  <img src="docs/images/compare.png" alt="Comparing ratings with a friend" width="49%">
-</p>
 
 ## Quick start
 
@@ -127,7 +107,7 @@ docker compose up -d
 ```
 
 Open http://localhost:8000 and sign up. **The first account becomes the admin.**
-Then set `IKKI_DISABLE_SIGNUP=true` and add your friends under **Settings → Users**,
+Then set `IKKI_DISABLE_SIGNUP=true` and add people under **Settings → Users**,
 or let them sign in through your identity provider.
 
 The image runs as a non-root user and stores everything in `/data/ikki.db`.
@@ -225,14 +205,10 @@ not in a public issue.
 
 ## License
 
-[GPL-3.0](LICENSE), the same as Ryot.
+[GPL-3.0](LICENSE). Design and features are based on [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa (GPL-3.0).
 
-- Design and features follow [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa.
-- Icons are [Tabler Icons](https://tabler.io/icons) (MIT).
-- The TMDB logo (`internal/web/static/tmdb.svg`) is a trademark of TMDB, not covered by the GPL. It is shown
-  to credit TMDB, as its [terms](https://www.themoviedb.org/api-terms-of-use) ask. This product uses TMDB and
-  the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
-- Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1)
-  by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
-- Data and images come from the sources listed above and belong to their owners;
-  follow each source's terms when you use their keys.
+Icons are [Tabler Icons](https://tabler.io/icons) (MIT). Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1) by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
+
+The TMDB logo (`internal/web/static/tmdb.svg`) is a trademark of TMDB, not covered by the GPL. It is shown to credit TMDB, as its [terms](https://www.themoviedb.org/api-terms-of-use) ask. This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+
+Data and images belong to their sources and owners. Follow each source's terms when you use its key.
