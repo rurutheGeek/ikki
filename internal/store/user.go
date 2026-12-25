@@ -36,6 +36,8 @@ type Preferences struct {
 	DisabledLots      []media.Lot       `json:"disabled_lots,omitempty"`
 	HiddenMenu        []string          `json:"hidden_menu,omitempty"` // other side menu entries
 	DashboardHidden   []string          `json:"dashboard_hidden,omitempty"`
+	Plugins           []string          `json:"plugins,omitempty"` // the plugins turned on
+	FeaturesOff       []string          `json:"features_off,omitempty"`
 	DateFormat        string            `json:"date_format,omitempty"`
 	Notifications     NotificationPrefs `json:"notifications"`
 }

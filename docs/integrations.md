@@ -1,6 +1,7 @@
 # Integrations
 
-Set them up in **Settings → Integrations**. Each one belongs to the user who created it.
+An administrator chooses the ones this server offers under **Settings → Plugins**. Then
+everybody sets up their own in **Settings → Integrations**. Each one belongs to the user who created it.
 Nothing runs in the background unless at least one fetching integration is enabled.
 An integration that fails 5 runs in a row is paused, unless "Do not pause" is checked.
 Works that ikki could not identify are listed in the run log and do not count as failures.
@@ -62,3 +63,25 @@ Find the quality profile id, root folder and tag ids in the network requests of 
 Radarr/Sonarr settings pages (`/qualityProfile`, `/rootFolder`, `/tag`). Collections:
 comma separated names; built-in ones can also be given as `watchlist`, `owned`, … Empty
 means every collection. Shows need a TVDB id (TMDB provides it).
+
+## Notifications
+
+An administrator chooses the platforms under **Settings → Plugins**, and everybody adds
+their own under **Settings → Notifications**. **Send test** shows the reason when a message
+could not be sent.
+
+### Email
+
+ikki sends through an SMTP server that you have an account on; it is not a mail server
+itself. For Gmail:
+
+| Field | Value |
+|---|---|
+| SMTP server, port | `smtp.gmail.com`, `587` |
+| SMTP user | The Gmail address |
+| SMTP password | An [app password](https://support.google.com/accounts/answer/185833), not the one of the account |
+| From | Empty for the address of the user |
+| To | One or more addresses, separated by commas |
+
+Port 465 is encrypted from the start; on the others ikki uses STARTTLS when the server
+offers it. It does not send a password without encryption.

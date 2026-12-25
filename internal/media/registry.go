@@ -1,6 +1,7 @@
 package media
 
 import (
+	"slices"
 	"sort"
 	"sync"
 )
@@ -10,6 +11,7 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	providers map[Source]Provider
+	added     map[Source]Provider // by plugins
 }
 
 func NewRegistry(ps ...Provider) *Registry {
@@ -33,10 +35,38 @@ func (r *Registry) Set(s Source, p Provider) {
 	r.providers[s] = p
 }
 
+// SetAdded replaces the providers of plugins. They come after ikki's own and
+// cannot take the place of one.
+func (r *Registry) SetAdded(ps []Provider) {
+	m := map[Source]Provider{}
+	for _, p := range ps {
+		m[p.Source()] = p
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.added = m
+}
+
+// IsOwn reports whether ikki itself has a source of this name.
+func IsOwn(s Source) bool {
+	if s == Custom {
+		return true
+	}
+	for _, list := range LotSources {
+		if slices.Contains(list, s) {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *Registry) Get(s Source) (Provider, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	p, ok := r.providers[s]
+	if !ok {
+		p, ok = r.added[s]
+	}
 	return p, ok
 }
 
@@ -50,6 +80,13 @@ func (r *Registry) SourcesFor(l Lot) []Source {
 			out = append(out, s)
 		}
 	}
+	own := len(out)
+	for s, p := range r.added {
+		if slices.Contains(p.Lots(), l) {
+			out = append(out, s)
+		}
+	}
+	slices.Sort(out[own:])
 	return out
 }
 
@@ -69,6 +106,9 @@ func (r *Registry) Sources() []Source {
 	defer r.mu.RUnlock()
 	var out []Source
 	for s := range r.providers {
+		out = append(out, s)
+	}
+	for s := range r.added {
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })

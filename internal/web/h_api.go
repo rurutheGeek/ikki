@@ -127,6 +127,15 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("GET /api/v1/genres/{id}", s.apiGenre)
 	h("GET /api/v1/groups/{id}", s.apiGroup)
 	h("GET /api/v1/people/{id}", s.apiPerson)
+	h("GET /api/v1/suggestions", s.apiSuggestions)
+	// plugins
+	h("GET /api/v1/plugins", s.apiPlugins)
+	h("PATCH /api/v1/plugins/{id}", s.apiPluginUpdate)
+	h("POST /api/v1/plugins/{id}/call/{method}", s.apiPluginCall)
+	h("GET /api/v1/plugins/{id}/data", s.pluginData(s.apiPluginData))
+	h("GET /api/v1/plugins/{id}/data/{key}", s.pluginData(s.apiPluginGet))
+	h("PUT /api/v1/plugins/{id}/data/{key}", s.pluginData(s.apiPluginPut))
+	h("DELETE /api/v1/plugins/{id}/data/{key}", s.pluginData(s.apiPluginDelete))
 	// moving data in and out
 	h("GET /api/v1/imports", s.apiImports)
 	h("POST /api/v1/imports", s.apiImportStart)

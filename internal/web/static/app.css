@@ -118,6 +118,7 @@ input[type=checkbox], input[type=radio] { width: auto; }
 label { font-size: .85rem; font-weight: 500; display: block; margin-bottom: .2rem; }
 .field { margin-bottom: .8rem; }
 .check { display: flex; align-items: center; gap: .45rem; font-weight: 400; }
+.plugin { min-height: 2.25rem; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; }
 .badge { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600;
   text-transform: uppercase; background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
@@ -295,6 +296,10 @@ dialog#quick::backdrop { background: transparent; }
 @media (hover: hover) { .q-body button:hover { background: var(--bg-soft); } }
 .q-lists .tick { width: 1.2rem; flex: none; color: var(--primary); }
 .q-lists .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plugin-place { min-height: 1px; } /* has a size, so that it can be seen to come into view */
+.q-plugins { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: .25rem; }
+.q-body .q-plugins button { display: flex; align-items: center; gap: .4rem; border: 0; padding: .3rem .25rem; text-align: left; font-size: .88rem; }
+.q-plugins .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-more { display: flex; align-items: center; gap: .4rem; border-top: 1px solid var(--border); padding: .4rem .25rem .1rem; font-size: .88rem; }
 .q-status, #quick-toast { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .82rem; }
 .q-status { min-height: 2.2rem; padding: 0 .9rem .25rem; color: var(--text-dim); }
@@ -348,3 +353,7 @@ nav.pager .off { opacity: .3; }
 .qr { width: 14rem; max-width: 100%; image-rendering: pixelated; background: #fff; padding: .5rem; align-self: center; }
 code.secret { display: block; overflow-wrap: anywhere; user-select: all; }
 pre.codes { margin: 0; user-select: all; font-size: 1.05rem; line-height: 1.7; }
+.about { margin: 0; }
+.about th { width: 11rem; text-align: left; vertical-align: top; font-weight: 400; color: var(--text-dim); }
+.about td { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .about th { width: 7.5rem; } }

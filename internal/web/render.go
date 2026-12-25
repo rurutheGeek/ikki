@@ -17,6 +17,7 @@ import (
 	"github.com/rurutheGeek/ikki/internal/db"
 	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/media"
+	"github.com/rurutheGeek/ikki/internal/plugins"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
@@ -31,6 +32,7 @@ type page struct {
 	Version string
 	Cfg     any
 	Data    map[string]any
+	Plugins []*plugins.Plugin // those the user turned on
 }
 
 func (s *Server) funcs() template.FuncMap {
@@ -38,7 +40,9 @@ func (s *Server) funcs() template.FuncMap {
 		"t":           func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
 		"lotName":     func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
 		"genreName":   i18n.Genre,
-		"sourceName":  func(lang string, s media.Source) string { return i18n.T(lang, "source."+string(s)) },
+		"sourceName":  func(lang string, s media.Source) string { return i18n.Name(lang, "source.", string(s)) },
+		"nameOf":      i18n.Name,
+		"has":         slices.Contains[[]string],
 		"stateName":   func(lang string, s any) string { return i18n.T(lang, "state."+fmt.Sprint(s)) },
 		"lotIcon":     lotIcon,
 		"icon":        icon,
@@ -88,6 +92,12 @@ func (s *Server) funcs() template.FuncMap {
 		},
 		"menu":           shownMenu,
 		"shownLots":      shownLots,
+		"pluginPages":    pluginPages,
+		"pluginHome":     pluginHome,
+		"pluginTabs":     pluginTabs,
+		"pluginStyles":   pluginStyles,
+		"pluginSetup":    pluginSetup,
+		"under":          func(p, dir string) bool { return p == dir || strings.HasPrefix(p, dir+"/") },
 		"minutes":        formatMinutes,
 		"hoursPart":      func(m int) string { return nonZero(m / 60) },
 		"minutesPart":    func(m int) string { return nonZero(m % 60) },
@@ -162,6 +172,7 @@ func (s *Server) newPage(w http.ResponseWriter, r *http.Request, data map[string
 		Lots: s.Registry.EnabledLots(), Flash: takeFlash(w, r)}
 	if p.User != nil {
 		p.Users, _ = s.Store.Users(r.Context())
+		p.Plugins = s.pluginsOf(p.User)
 	}
 	return p
 }

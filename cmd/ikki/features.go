@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"path/filepath"
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/config"
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/notify"
+	"github.com/rurutheGeek/ikki/internal/plugins"
 	"github.com/rurutheGeek/ikki/internal/transfer"
 	"github.com/rurutheGeek/ikki/internal/translate"
 	"github.com/rurutheGeek/ikki/internal/web"
+	builtin "github.com/rurutheGeek/ikki/plugins"
 )
 
 // wireFeatures attaches optional features. Each one starts background work
@@ -30,6 +33,12 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Integrations = &integrations.Service{Store: srv.Store, Log: srv.Log, EnsureDetails: func(ctx context.Context, id string) { srv.FillDetails(ctx, id) }}
 	srv.Integrations.Register(allIntegrations(srv.Registry)...)
 	srv.Integrations.FindShow = showFinder(srv.Registry)
+
+	// Only names and files are read here. A plugin's server.js starts when it is used.
+	srv.Plugins = &plugins.Set{Native: builtin.Native(), BuiltIn: builtin.FS, Dir: filepath.Join(srv.Cfg.DataDir, "plugins"), Log: srv.Log, Data: srv.Store,
+		Runner: plugins.Runner{Version: srv.Version, Lang: srv.Cfg.DefaultLang}}
+	srv.Plugins.Load()
+	srv.ApplyPlugins()
 	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
 
 	// Translation does nothing until an administrator turns it on.

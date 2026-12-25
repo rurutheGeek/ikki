@@ -138,6 +138,9 @@ func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 	data := map[string]any{"M": m, "Lang": lang, "Scale": scale, "State": marks.State, "Rating": marks.Rating,
 		"Choices": quickRatings(scale, current), "Current": current, "Lists": lists, "Message": message, "Undo": undo,
 		"Tags": marks.Lists, "Progress": marks.Progress, "Memo": marks.Memo, "Item": marks}
+	if m.ID != "" { // a search result that is not stored has no ID to give a plugin
+		data["Actions"] = pluginActions(s.pluginsOf(u), lang)
+	}
 	s.loadTemplates()
 	var buf bytes.Buffer
 	if err := s.pages["media_list"].ExecuteTemplate(&buf, "quick_menu", data); err != nil {

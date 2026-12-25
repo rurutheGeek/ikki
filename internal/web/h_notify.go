@@ -4,17 +4,24 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
 func (s *Server) notificationsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
+	s.showNotifications(w, r, u, "")
+}
+
+func (s *Server) showNotifications(w http.ResponseWriter, r *http.Request, u *store.User, failed string) {
 	ps, err := s.Notifier.Platforms(r.Context(), u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, "notifications", map[string]any{"Platforms": ps, "Kinds": notify.Platforms})
+	kinds, usable := s.Notifier.Kinds(), map[string]bool{}
+	for _, k := range kinds {
+		usable[k.Lot] = true
+	}
+	s.render(w, r, "notifications", map[string]any{"Platforms": ps, "Kinds": kinds, "Usable": usable, "Failed": failed})
 }
 
 func (s *Server) notificationsPost(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -25,9 +32,10 @@ func (s *Server) notificationsPost(w http.ResponseWriter, r *http.Request, u *st
 	case "add":
 		lot := r.FormValue("lot")
 		settings := map[string]string{}
-		for _, f := range notify.FieldsFor(lot) {
-			if v := strings.TrimSpace(r.FormValue(lot + "_" + f)); v != "" {
-				settings[f] = v
+		k, _ := s.Notifier.Kind(lot)
+		for _, f := range k.Fields {
+			if v := strings.TrimSpace(r.FormValue(lot + "_" + f.Name)); v != "" {
+				settings[f.Name] = v
 			}
 		}
 		err = s.Notifier.AddPlatform(ctx, u.ID, lot, strings.TrimSpace(r.FormValue("description")), settings)
@@ -40,8 +48,8 @@ func (s *Server) notificationsPost(w http.ResponseWriter, r *http.Request, u *st
 		s.Notifier.EnsureMonitor()
 	case "test":
 		if e := s.Notifier.TestPlatform(ctx, u.ID, id); e != nil {
-			setFlash(w, "notify.test_failed")
-			back(w, r, "/settings/notifications")
+			w.WriteHeader(http.StatusBadGateway)
+			s.showNotifications(w, r, u, e.Error())
 			return
 		}
 		setFlash(w, "notify.test_sent")

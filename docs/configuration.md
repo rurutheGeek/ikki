@@ -11,7 +11,7 @@ for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
 | `IKKI_LISTEN` | `:8000` | Address to listen on |
 | `IKKI_DATA_DIR` | `./data` (`/data` in the image) | Where `ikki.db` is stored |
 | `IKKI_BASE_URL` | `http://localhost:8000` | Public URL. Used for OIDC callbacks, webhook URLs and share links |
-| `IKKI_DEFAULT_LANGUAGE` | `en` | `en` or `ja`, used before a user picks a language |
+| `IKKI_DEFAULT_LANGUAGE` | `en` | The code of a language of the interface (`en`, `ja`), used before a user picks one |
 | `IKKI_DISABLE_SIGNUP` | `false` | Only the first account can sign up; admins add the rest |
 | `IKKI_TRANSLATION` | | `on` or `off` fixes [translation into Japanese](translation.md); empty leaves it to **Settings → Translation** |
 | `IKKI_DISABLE_LOCAL_AUTH` | `false` | Turn off name/password login and sign-up (use OIDC only). The first person to sign in through OIDC becomes the admin |
@@ -30,6 +30,12 @@ sudo chown 65532:65532 data
 ```
 
 Then mount it with `volumes: ["./data:/data"]`.
+
+To run the server side of [plugins](plugins.md), the program `ikki-plugin` has to be in the
+same folder as `ikki`. The image has both.
+
+Plugins you install are in `plugins/` in this directory. A backup of the
+database has what they stored, but not their files.
 
 ### Restoring a backup
 

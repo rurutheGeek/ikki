@@ -46,15 +46,18 @@ func TestAllPages(t *testing.T) {
 	a.st.DB.Exec(`INSERT INTO metadata_group(id, lot, source, identifier, title) VALUES ('grp_1', 'anime', 'anilist', '77', 'A series')`)
 	c.post("/settings/sharing", "action", "create_link", "name", "l")
 	share := regexpFind(c.get("/settings/sharing").Body, `/share/[A-Za-z0-9_-]+`)
+	a.turnOn("jellyfin")
 	c.post("/settings/integrations", "action", "create", "provider", "jellyfin_sink")
+	a.turnOn("ntfy")
 	c.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
 	c.post("/media/anime/create", "title", "Hand made")
 	_ = u
+	c.post("/settings/plugins", "plugin", "recommendations", "plugin", "genres", "plugin", "calendar", "plugin", "statistics", "plugin", "compare")
 
 	pages := []string{"/", "/activity", "/compare", "/calendar", "/statistics", "/collections", "/collections/" + col,
 		"/genres", "/genres/" + genre, "/group/grp_1", "/person/per_1",
 		"/item/" + f, "/item/" + m, "/item/" + s, "/item/" + mv, "/item/" + p,
-		"/settings", "/settings/imports", "/settings/sharing", "/settings/integrations", "/settings/notifications", "/settings/users",
+		"/settings", "/settings/imports", "/settings/sharing", "/settings/integrations", "/settings/notifications", "/settings/users", "/settings/plugins", "/p/recommendations/list",
 		share, "/manifest.webmanifest", "/sw.js", "/healthz"}
 	for _, l := range media.Lots {
 		pages = append(pages, "/media/"+string(l), "/media/"+string(l)+"/search?q=e", "/media/"+string(l)+"/create")
@@ -120,6 +123,7 @@ func TestNoIdleGoroutines(t *testing.T) {
 	c := a.client()
 	c.signup("alice")
 	c.open("anime", "1")
+	a.turnOn("jellyfin")
 	c.post("/settings/integrations", "action", "create", "provider", "jellyfin_sink") // webhook only
 	time.Sleep(50 * time.Millisecond)
 	for _, n := range names {
@@ -128,6 +132,7 @@ func TestNoIdleGoroutines(t *testing.T) {
 		}
 	}
 	// and it does start once used
+	a.turnOn("ntfy")
 	c.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
 	if count(names[0]) <= before[names[0]] {
 		t.Error("the monitor did not start for a new platform")

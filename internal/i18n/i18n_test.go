@@ -1,6 +1,10 @@
 package i18n
 
-import "testing"
+import (
+	"regexp"
+	"slices"
+	"testing"
+)
 
 func TestGenreNames(t *testing.T) {
 	for _, c := range [][3]string{
@@ -10,5 +14,32 @@ func TestGenreNames(t *testing.T) {
 		if got := Genre(c[0], c[1]); got != c[2] {
 			t.Errorf("Genre(%q, %q) = %q", c[0], c[1], got)
 		}
+	}
+}
+
+// What a translation can get wrong: a key that does not exist, a value in
+// braces that is lost, a missing name. Missing texts are shown in English.
+func TestLocales(t *testing.T) {
+	values := regexp.MustCompile(`\{\d\}`)
+	for _, l := range Languages {
+		if catalogs[l.Code]["language.name"] == "" {
+			t.Errorf("%s.json has no language.name", l.Code)
+		}
+		for k, v := range catalogs[l.Code] {
+			en, ok := catalogs["en"][k]
+			if !ok {
+				t.Errorf("%s.json: there is no text %q", l.Code, k)
+				continue
+			}
+			a, b := values.FindAllString(en, -1), values.FindAllString(v, -1)
+			slices.Sort(a)
+			slices.Sort(b)
+			if !slices.Equal(slices.Compact(a), slices.Compact(b)) {
+				t.Errorf("%s.json: %s has %v, the English text %v", l.Code, k, b, a)
+			}
+		}
+	}
+	if Languages[0].Code != "en" {
+		t.Errorf("languages = %v", Languages)
 	}
 }

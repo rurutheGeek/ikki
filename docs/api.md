@@ -124,6 +124,22 @@ the collection.
 | GET | `/genres/{id}[?limit=&offset=]` | Works in a genre |
 | GET | `/groups/{id}` | A series, its works and reviews |
 | GET | `/people/{id}` | A person, their works and reviews |
+| GET | `/suggestions[?lot=anime][&limit=][&offset=]` | Works you have not recorded and may like, best first (`items`, and whether there are `more`). `because` is the work of yours that speaks for it the most (`item`), or somebody who rated it well (`user`, `user_id`, `rating`) |
+
+## Plugins
+
+What a plugin stores is yours alone. See [plugins.md](plugins.md). Plugins are installed in
+the browser, not with a token.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/plugins` | The plugins of this server, whether you turned each on (`enabled`), and whether an administrator turned it on for the server (`server`) |
+| PATCH | `/plugins/{id}` | Turn one on or off for yourself: `{"enabled": true}` |
+| POST | `/plugins/{id}/call/{method}` | Run a method of its [server.js](plugins.md#serverjs) with the JSON of the body as its arguments. `403` until an administrator allowed the server part |
+| GET | `/plugins/{id}/data` | Everything it stores for you, by key |
+| GET | `/plugins/{id}/data/{key}` | One value. `404` when there is none |
+| PUT | `/plugins/{id}/data/{key}` | Store any JSON, up to 1 MB. A key has up to 200 letters, digits and `_ . : -` |
+| DELETE | `/plugins/{id}/data/{key}` | Delete one |
 
 ## Moving data in and out
 

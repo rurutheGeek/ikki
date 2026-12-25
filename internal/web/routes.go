@@ -20,9 +20,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /user/{id}", s.requireUser(s.userPage))
 	mux.HandleFunc("GET /search", s.requireUser(s.searchPage))
 	mux.HandleFunc("GET /search/{lot}", s.requireUser(s.searchPart))
-	mux.HandleFunc("GET /compare", s.requireUser(s.compare))
-	mux.HandleFunc("GET /calendar", s.requireUser(s.calendarPage))
-	mux.HandleFunc("GET /statistics", s.requireUser(s.statisticsPage))
+	mux.HandleFunc("GET /compare", s.feature("compare", s.compare))
+	mux.HandleFunc("GET /calendar", s.feature("calendar", s.calendarPage))
+	mux.HandleFunc("GET /statistics", s.feature("statistics", s.statisticsPage))
 
 	// media
 	mux.HandleFunc("GET /media/{lot}", s.requireUser(s.mediaList))
@@ -58,8 +58,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /collections/{id}/remove", s.requireUser(s.collectionRemove))
 
 	// genres, groups, people
-	mux.HandleFunc("GET /genres", s.requireUser(s.genresPage))
-	mux.HandleFunc("GET /genres/{id}", s.requireUser(s.genrePage))
+	mux.HandleFunc("GET /genres", s.feature("genres", s.genresPage))
+	mux.HandleFunc("GET /genres/{id}", s.feature("genres", s.genrePage))
 	mux.HandleFunc("GET /group/{id}", s.requireUser(s.groupPage))
 	mux.HandleFunc("GET /person/{id}", s.requireUser(s.personPage))
 
@@ -93,6 +93,16 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /credits", s.requireUser(s.creditsPage))
 	mux.HandleFunc("GET /settings/translation", s.requireAdmin(s.translationPage))
 	mux.HandleFunc("POST /settings/translation", s.requireAdmin(s.translationPost))
+	mux.HandleFunc("GET /settings/plugins", s.requireUser(s.pluginsPage))
+	mux.HandleFunc("POST /settings/plugins", s.requireUser(s.pluginsPost))
+	mux.HandleFunc("POST /settings/plugins/install", s.requireAdminSession(s.pluginInstall))
+	mux.HandleFunc("POST /settings/plugins/remove", s.requireAdminSession(s.pluginRemove))
+	mux.HandleFunc("GET /settings/plugins/{id}", s.requireAdminSession(s.pluginAdmin))
+	mux.HandleFunc("POST /settings/plugins/{id}", s.requireAdminSession(s.pluginAdminPost))
+	mux.HandleFunc("GET /plugins/{id}/{file...}", s.requireUser(s.pluginAsset))
+	mux.HandleFunc("GET /p/{id}/{page}", s.requireUser(s.pluginPage))
+	mux.HandleFunc("GET /p/{id}/{page}/{rest...}", s.requireUser(s.pluginPage))
+	mux.HandleFunc("GET /cards", s.requireUser(s.cardsPart))
 	mux.HandleFunc("GET /settings/users", s.requireAdmin(s.usersPage))
 	mux.HandleFunc("POST /settings/users", s.requireAdmin(s.userCreate))
 	mux.HandleFunc("POST /settings/users/{id}", s.requireAdmin(s.userUpdate))

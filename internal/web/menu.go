@@ -1,6 +1,8 @@
 package web
 
 import (
+	"slices"
+
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
@@ -15,9 +17,16 @@ var menuGroups = map[string][]menuItem{
 		{"calendar", "/calendar", "calendar"}, {"statistics", "/statistics", "chart-bar"}, {"compare", "/compare", "arrows-diff"}},
 }
 
+// menuItems are the entries of a group that the user has not turned off as a plugin.
+func menuItems(u *store.User, group string) []menuItem {
+	return slices.DeleteFunc(slices.Clone(menuGroups[group]), func(it menuItem) bool {
+		return u != nil && slices.Contains(store.Features, it.Key) && !u.Preferences.PluginOn(it.Key)
+	})
+}
+
 func shownMenu(u *store.User, group string) []menuItem {
 	var out []menuItem
-	for _, it := range menuGroups[group] {
+	for _, it := range menuItems(u, group) {
 		if u == nil || u.Preferences.MenuShown(it.Key) {
 			out = append(out, it)
 		}

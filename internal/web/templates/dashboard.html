@@ -39,5 +39,9 @@
   <div class="row">{{range .Lots}}<a class="btn outline sm" href="/media/{{.}}/search">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>{{end}}</div>
 </div>
 {{end}}
-{{end}}
 
+{{range pluginHome .}}
+<div class="row between mt"><h2 style="margin:0">{{.Title}}</h2>{{with .Href}}<a href="{{.}}" class="small">{{t $p.Lang "action.see_all"}}</a>{{end}}</div>
+<div class="plugin-place mt" data-plugin="{{.Plugin}}" data-place="home" data-id="{{.ID}}"></div>
+{{end}}
+{{end}}

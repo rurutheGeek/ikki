@@ -1,0 +1,5 @@
+{{define "title"}}{{.Data.Title}} · ikki{{end}}
+{{define "content"}}
+<h1>{{.Data.Title}}</h1>
+<div class="plugin-place" data-plugin="{{.Data.Plugin}}" data-place="pages" data-id="{{.Data.Page}}" data-rest="{{.Data.Rest}}"></div>
+{{end}}

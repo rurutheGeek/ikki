@@ -22,6 +22,7 @@
   <a href="#compared-with-ryot">Compared with Ryot</a> ·
   <a href="docs/configuration.md">Configuration</a> ·
   <a href="docs/integrations.md">Integrations</a> ·
+  <a href="docs/plugins.md">Plugins</a> ·
   <a href="docs/api.md">API</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
@@ -34,7 +35,7 @@
 
 ikki is a review site written in Go and based on [Ryot](https://github.com/IgnisDa/ryot). It puts ratings and reviews first, and aims to be quick to use and light to run. It covers eleven kinds of works: anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels. Their details come from eighteen databases, AniList, IGDB and TMDB among them.
 
-SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as one binary, or as an 8 MB (compressed) container image.
+SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as a 13 MB (compressed) container image, or as a binary with a second one for the server side of plugins. The interface is in English and Japanese.
 
 <p align="center">
   <img src="docs/images/person.png" alt="The reviews of one person" width="49%">
@@ -46,20 +47,23 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Feature | ikki | Ryot |
 | :--- | :---: | :---: |
 | Ratings and reviews (public or private, with replies) | ✅ | ✅ |
-| Everyone's ratings on the card of a work | ✅ | ❌ |
-| Reviews by person, comparing ratings | ✅ | ❌ |
 | History, collections, calendar, statistics | ✅ | ✅ |
+| Recommendations | ✅ | ✅ |
+| Everyone's ratings on the card of a work | ✅ | ❌ |
+| Feed of everyone's new reviews | ✅ | ❌ |
+| Reviews by person, comparing ratings | ✅ | ❌ |
+| Quick menu (right-click or long-press to rate or set the state, with undo) | ✅ | ❌ |
 | One search for every kind of work | ✅ | ❌ |
-| Right-click menu on cards | ✅ | ❌ |
+| Machine translation of descriptions (English to Japanese, on your server) | ✅ | ❌ |
+| Plugins that add features | ✅ | ❌ |
+| Interface in several languages (one JSON file adds a language) | ✅ | ❌ |
+| Logging in with a passkey | ✅ | ❌ |
 | Private memo on each work | ✅ | ❌ |
 | Entering time played or watched | ✅ | ✅ |
 | Share links, shared collections | ✅ | ✅ |
-| Recommendations | ❌ | ✅ |
 | Workouts and body measurements | ❌ | ✅ |
-| Japanese interface | ✅ | ❌ |
-| Descriptions translated into Japanese | ✅ | ❌ |
+| Entering the API keys of sources in the interface | ✅ | ❌ |
 | Two-factor authentication, OpenID Connect | ✅ | ✅ |
-| Passkeys | ✅ | ❌ |
 | Kavita and Navidrome | ✅ | ❌ |
 | Komga and Audiobookshelf | ❌ | ✅ |
 | Jellyfin, Emby, Plex, Kodi, Radarr and Sonarr | Experimental | ✅ |
@@ -67,7 +71,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Database | SQLite (built in) | PostgreSQL |
 | Memory when idle | 14 MiB | 253 MiB |
 
-Compared with the source code of Ryot on 2026-12-25. See [docs/integrations.md](docs/integrations.md) for the integrations and [docs/api.md](docs/api.md) for the API.
+Compared with the source code of Ryot on 2026-12-25. See [docs/integrations.md](docs/integrations.md) for the integrations, [docs/plugins.md](docs/plugins.md) for plugins and [docs/api.md](docs/api.md) for the API.
 
 ### Memory
 
@@ -122,7 +126,7 @@ Go 1.27 or later; no C compiler is needed.
 ```sh
 git clone https://github.com/rurutheGeek/ikki
 cd ikki
-go build -o ikki ./cmd/ikki
+go build -o . ./cmd/...
 ./ikki serve
 ```
 
@@ -178,7 +182,7 @@ Database changes are applied on start, after the database was copied to
 go vet ./...
 go test ./...          # unit and integration tests, no network needed
 go test -race ./...    # needs a C compiler
-go test -tags live ./internal/providers/...   # talks to the real services
+go test -tags live ./internal/providers/... ./plugins   # talks to the real services
 ```
 
 The integration tests in `cmd/ikki` drive the real handlers and SQLite with fake media
@@ -193,7 +197,18 @@ internal/importers    imports from other services
 internal/integrations Kavita, Navidrome, Jellyfin, Plex, Radarr, …
 internal/notify       notification platforms
 internal/transfer     Ryot-compatible import and export
+internal/plugins      loads plugins and runs their server.js
+cmd/ikki-plugin       the process a server.js runs in
+plugins               the plugins that come with ikki
 ```
+
+### Adding a language
+
+Copy `internal/i18n/locales/en.json` to a file named after the language's code, such as
+`fr.json`, write what the language calls itself in `language.name`, and translate the rest.
+The file is all it takes: the language is then on the login page and in the settings. Texts
+you leave out are shown in English. Genre names are optional, in
+`internal/i18n/genres/<code>.tsv`. `go test ./internal/i18n` finds mistakes.
 
 Issues and pull requests are welcome. For a larger change, please open an issue first.
 

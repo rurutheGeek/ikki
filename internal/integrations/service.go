@@ -8,8 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -33,70 +34,133 @@ type Service struct {
 	// without a TMDb key).
 	FindShow func(ctx context.Context, episodeIDs map[string]string, showTitle string) (string, error)
 
-	Sinks  map[string]Sink
-	Yanks  map[string]Yank
-	Pushes map[string]Push
-
 	mu          sync.Mutex
+	own, added  kinds // ikki's integrations, and those of plugins
+	off         map[string]bool
 	yankRunning bool
 	showCache   map[string]string
 }
 
-func (s *Service) Register(items ...any) {
-	if s.Sinks == nil {
-		s.Sinks, s.Yanks, s.Pushes = map[string]Sink{}, map[string]Yank{}, map[string]Push{}
+// kinds holds integrations by their provider's name.
+type kinds struct {
+	sinks  map[string]Sink
+	yanks  map[string]Yank
+	pushes map[string]Push
+}
+
+func (k *kinds) add(items []any) {
+	if k.sinks == nil {
+		k.sinks, k.yanks, k.pushes = map[string]Sink{}, map[string]Yank{}, map[string]Push{}
 	}
 	for _, it := range items {
 		switch x := it.(type) {
 		case Sink:
-			s.Sinks[x.Provider()] = x
+			k.sinks[x.Provider()] = x
 		case Yank:
-			s.Yanks[x.Provider()] = x
+			k.yanks[x.Provider()] = x
 		case Push:
-			s.Pushes[x.Provider()] = x
+			k.pushes[x.Provider()] = x
 		}
 	}
 }
 
-// Kind returns sink, yank or push for a provider name.
-func (s *Service) Kind(provider string) string {
-	if _, ok := s.Sinks[provider]; ok {
+func (k *kinds) kind(provider string) string {
+	if _, ok := k.sinks[provider]; ok {
 		return "sink"
 	}
-	if _, ok := s.Yanks[provider]; ok {
+	if _, ok := k.yanks[provider]; ok {
 		return "yank"
 	}
-	if _, ok := s.Pushes[provider]; ok {
+	if _, ok := k.pushes[provider]; ok {
 		return "push"
 	}
 	return ""
 }
 
+func (s *Service) Register(items ...any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.own.add(items)
+}
+
+// SetAdded replaces the integrations of plugins.
+func (s *Service) SetAdded(items ...any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.added = kinds{}
+	s.added.add(items)
+}
+
+// SetOff says which of ikki's own integrations are turned off. Those set up
+// with them stay, and rest.
+func (s *Service) SetOff(off map[string]bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.off = off
+}
+
+// IsOwn reports whether ikki itself has an integration of this name.
+func (s *Service) IsOwn(provider string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.own.kind(provider) != ""
+}
+
+func pick[T any](s *Service, provider string, of func(*kinds) map[string]T) T {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if x, ok := of(&s.own)[provider]; ok && !s.off[provider] {
+		return x
+	}
+	return of(&s.added)[provider]
+}
+
+func (s *Service) sink(p string) Sink {
+	return pick(s, p, func(k *kinds) map[string]Sink { return k.sinks })
+}
+
+func (s *Service) yank(p string) Yank {
+	return pick(s, p, func(k *kinds) map[string]Yank { return k.yanks })
+}
+
+func (s *Service) pushTo(p string) Push {
+	return pick(s, p, func(k *kinds) map[string]Push { return k.pushes })
+}
+
+// Kind returns sink, yank or push for a provider name.
+func (s *Service) Kind(provider string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if k := s.own.kind(provider); k != "" && !s.off[provider] {
+		return k
+	}
+	return s.added.kind(provider)
+}
+
 func (s *Service) FieldsFor(provider string) []Field {
 	switch s.Kind(provider) {
 	case "sink":
-		return s.Sinks[provider].Fields()
+		return s.sink(provider).Fields()
 	case "yank":
-		return s.Yanks[provider].Fields()
+		return s.yank(provider).Fields()
 	case "push":
-		return s.Pushes[provider].Fields()
+		return s.pushTo(provider).Fields()
 	}
 	return nil
 }
 
 func (s *Service) Providers() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var out []string
-	for k := range s.Sinks {
-		out = append(out, k)
+	for _, k := range []*kinds{&s.own, &s.added} {
+		out = slices.AppendSeq(out, maps.Keys(k.sinks))
+		out = slices.AppendSeq(out, maps.Keys(k.yanks))
+		out = slices.AppendSeq(out, maps.Keys(k.pushes))
 	}
-	for k := range s.Yanks {
-		out = append(out, k)
-	}
-	for k := range s.Pushes {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
+	out = slices.DeleteFunc(out, func(p string) bool { return s.off[p] })
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 type Integration struct {
@@ -252,7 +316,7 @@ func (s *Service) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "integration disabled", http.StatusConflict)
 		return
 	}
-	sink := s.Sinks[it.Provider]
+	sink := s.sink(it.Provider)
 	if sink == nil {
 		http.NotFound(w, r)
 		return
@@ -604,7 +668,7 @@ func (s *Service) yankOnce(ctx context.Context) {
 	}
 	rows.Close()
 	for _, it := range its {
-		y := s.Yanks[it.Provider]
+		y := s.yank(it.Provider)
 		if y == nil {
 			continue
 		}
@@ -636,9 +700,9 @@ func (s *Service) RunNow(ctx context.Context, userID, id string) error {
 	if err != nil || it.UserID != userID {
 		return sql.ErrNoRows
 	}
-	y := s.Yanks[it.Provider]
+	y := s.yank(it.Provider)
 	if y == nil {
-		return fmt.Errorf("not a yank integration")
+		return fmt.Errorf("%s is turned off, or does not fetch", it.Provider)
 	}
 	items, err := y.Fetch(ctx, it.Settings) // a manual run looks at everything again
 	msg := ""
@@ -679,7 +743,7 @@ func (s *Service) Event(ctx context.Context, userID string, ev PushEvent) {
 	}
 	rows.Close()
 	for _, it := range its {
-		p := s.Pushes[it.Provider]
+		p := s.pushTo(it.Provider)
 		if p == nil {
 			continue
 		}

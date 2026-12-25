@@ -189,6 +189,7 @@ func TestDeleteUserCascades(t *testing.T) {
 	bob.post("/settings/sharing", "action", "create_token", "name", "t")
 	bob.post("/settings/sharing", "action", "create_link", "name", "l")
 	bob.post("/settings/integrations", "action", "create", "provider", "generic_json_sink")
+	a.turnOn("ntfy")
 	bob.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "b")
 	if r := admin.post("/settings/users/"+ub.ID, "action", "delete"); r.Code != http.StatusSeeOther {
 		t.Fatalf("delete user = %d", r.Code)

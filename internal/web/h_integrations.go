@@ -22,10 +22,12 @@ func (s *Server) integrationsPage(w http.ResponseWriter, r *http.Request, u *sto
 		Fields []integrations.Field
 	}
 	var ps []prov
+	usable := map[string]bool{}
 	for _, n := range s.Integrations.Providers() {
+		usable[n] = true
 		ps = append(ps, prov{Name: n, Kind: s.Integrations.Kind(n), Fields: s.Integrations.FieldsFor(n)})
 	}
-	s.render(w, r, "integrations", map[string]any{"List": list, "Providers": ps, "BaseURL": s.Cfg.BaseURL})
+	s.render(w, r, "integrations", map[string]any{"List": list, "Providers": ps, "Usable": usable, "BaseURL": s.Cfg.BaseURL})
 }
 
 func (s *Server) integrationsPost(w http.ResponseWriter, r *http.Request, u *store.User) {

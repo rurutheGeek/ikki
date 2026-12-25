@@ -126,9 +126,11 @@ func TestCannotTouchOthersData(t *testing.T) {
 	var tokHash, linkID string
 	a.st.DB.QueryRow(`SELECT token_hash FROM api_token`).Scan(&tokHash)
 	a.st.DB.QueryRow(`SELECT id FROM access_link`).Scan(&linkID)
+	a.turnOn("ntfy")
 	alice.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
 	var npID string
 	a.st.DB.QueryRow(`SELECT id FROM notification_platform`).Scan(&npID)
+	a.turnOn("jellyfin")
 	alice.post("/settings/integrations", "action", "create", "provider", "jellyfin_sink")
 	var intID string
 	a.st.DB.QueryRow(`SELECT id FROM integration`).Scan(&intID)
@@ -280,6 +282,7 @@ func TestWebhookAccess(t *testing.T) {
 	a := newApp(t)
 	alice := a.client()
 	alice.signup("alice")
+	a.turnOn("generic-json")
 	alice.post("/settings/integrations", "action", "create", "provider", "generic_json_sink")
 	var id string
 	a.st.DB.QueryRow(`SELECT id FROM integration`).Scan(&id)
@@ -320,6 +323,7 @@ func TestReviewNotifications(t *testing.T) {
 	bob.signup("bob")
 	mid := bob.open("anime", "1")
 	bob.post("/item/"+mid+"/seen", "state", "in_progress") // bob follows the work
+	a.turnOn("ntfy")
 	bob.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_url", ntfy.URL, "ntfy_topic", "bob")
 	bob.post("/settings/preferences", "language", "en", "n_new_review", "on", "n_review_reply", "on")
 

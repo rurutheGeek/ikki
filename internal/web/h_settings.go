@@ -13,7 +13,7 @@ import (
 
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
 	s.render(w, r, "settings", map[string]any{"Languages": i18n.Languages, "AllLots": media.Lots,
-		"MenuTop": menuGroups["top"], "MenuLibrary": menuGroups["library"],
+		"MenuTop": menuItems(u, "top"), "MenuLibrary": menuItems(u, "library"),
 		"LocalAuth": !s.Cfg.LocalAuthDisabled,
 		"Scales":    []store.ReviewScale{store.OutOfFive, store.OutOfTen, store.OutOfHundred, store.ThreePointSmiley}})
 }

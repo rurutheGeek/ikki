@@ -41,6 +41,7 @@ type Jobs struct {
 	Store      *store.Store
 	Log        *slog.Logger
 	Converters map[string]Converter
+	added      map[string]Converter // by plugins
 	// FillDetails fetches full details for imported partial works. Optional.
 	FillDetails func(ctx context.Context, metadataID string) error
 	sleep       func(time.Duration) // tests replace the waiting
@@ -70,11 +71,25 @@ func (j *Jobs) Replace(cs ...Converter) {
 	j.Converters = m
 }
 
+// SetAdded replaces the importers of plugins.
+func (j *Jobs) SetAdded(cs ...Converter) {
+	m := map[string]Converter{}
+	for _, c := range cs {
+		m[c.Name()] = c
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.added = m
+}
+
 // Lookup returns the importer of that name, if it is offered now.
 func (j *Jobs) Lookup(name string) (Converter, bool) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	c, ok := j.Converters[name]
+	if !ok {
+		c, ok = j.added[name]
+	}
 	return c, ok
 }
 
@@ -84,6 +99,11 @@ func (j *Jobs) Names() []string {
 	var out []string
 	for n := range j.Converters {
 		out = append(out, n)
+	}
+	for n := range j.added {
+		if _, own := j.Converters[n]; !own {
+			out = append(out, n)
+		}
 	}
 	sort.Strings(out)
 	return out

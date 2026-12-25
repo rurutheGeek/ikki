@@ -49,6 +49,7 @@
   <div class="q-lists">
     {{range .Lists}}<button type="button" data-do="list" data-value="{{.ID}}" aria-pressed="{{.On}}"><span class="tick">{{if .On}}{{icon "check"}}{{end}}</span><span class="name">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span></button>{{end}}
   </div>
+  {{with .Actions}}<div class="q-plugins">{{range .}}<button type="button" data-plugin="{{.Plugin}}" data-action="{{.ID}}">{{.Icon}} <span class="name">{{.Title}}</span></button>{{end}}</div>{{end}}
   <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{t $lang "action.mark_seen"}}</a>
 </div>
 <template data-marks>{{template "marks" (dict "It" .Item "Lang" $lang "Scale" .Scale)}}</template>

@@ -5,8 +5,8 @@
 {{range .Data.List}}
 <div class="card mb">
   <div class="row between">
-    <div><strong>{{t $p.Lang (printf "integration.%s" .Provider)}}</strong> <span class="badge gray">{{t $p.Lang (printf "integration.kind.%s" .Lot)}}</span>
-      {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}} {{with .Name}}<span class="dim">{{.}}</span>{{end}}
+    <div><strong>{{nameOf $p.Lang "integration." .Provider}}</strong> <span class="badge gray">{{t $p.Lang (printf "integration.kind.%s" .Lot)}}</span>
+      {{if not (index $p.Data.Usable .Provider)}}<span class="badge red">{{t $p.Lang "plugins.off"}}</span>{{else if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}} {{with .Name}}<span class="dim">{{.}}</span>{{end}}
       {{if eq .Lot "sink"}}<div class="small" style="margin-top:.3rem">{{t $p.Lang "integrations.webhook_url"}} <code style="word-break:break-all">{{$p.Data.BaseURL}}/hooks/{{.ID}}</code></div>{{end}}
       {{with .LastTriggeredOn}}<div class="dim small">{{t $p.Lang "integrations.last_run"}} {{datetime .}}</div>{{end}}
     </div>
@@ -39,5 +39,6 @@
   <label class="check"><input type="checkbox" name="never_pause"> {{t .Lang "integrations.never_pause"}}</label>
   <div><button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button></div>
 </form>
-{{end}}
+{{else}}<p class="dim">{{t .Lang "integrations.none"}}</p>{{end}}
+{{if .User.IsAdmin}}<p class="small mt"><a href="/settings/plugins#server">{{t .Lang "integrations.choose"}}</a></p>{{end}}
 {{end}}

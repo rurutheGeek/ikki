@@ -28,6 +28,8 @@ for readme in README.md README.ja.md; do
   sed -i "s#image: ghcr.io/ruruthegeek/ikki:.*#image: $image#" compose.yml
   up
   user before
+  out=$(docker compose exec -T ikki /ikki-plugin </dev/null 2>&1 || true)
+  grep -q server.js <<<"$out" || fail "the program for plugins does not start"
   docker compose exec -T ikki /ikki backup /data/backup.db
   docker compose cp ikki:/data/backup.db .
   user after

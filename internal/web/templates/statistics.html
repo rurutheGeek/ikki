@@ -16,6 +16,6 @@
   <div class="card"><h3>{{t .Lang "stats.by_year"}}</h3><div class="bars">
     {{range $s.ByYear}}<div class="barrow"><span>{{.Year}}</span><div class="track"><div class="fill" style="width:{{pctOf .Count $.Data.MaxYear}}"></div></div><span class="small">{{.Count}}</span></div>{{end}}
   </div></div>
-  <div class="card"><h3>{{t .Lang "stats.genres"}}</h3><div class="row">{{range $s.TopGenres}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $p.Lang .Name}} · {{.Count}}</a>{{end}}</div></div>
+  <div class="card"><h3>{{t .Lang "stats.genres"}}</h3><div class="row">{{range $s.TopGenres}}{{if $p.User.Preferences.PluginOn "genres"}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $p.Lang .Name}} · {{.Count}}</a>{{else}}<span class="badge gray">{{genreName $p.Lang .Name}} · {{.Count}}</span>{{end}}{{end}}</div></div>
 </div>
 {{end}}

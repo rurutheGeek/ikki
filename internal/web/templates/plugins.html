@@ -1,0 +1,42 @@
+{{define "title"}}{{t .Lang "nav.plugins"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "nav.plugins"}}</h1>
+<div class="stack" style="max-width:640px">
+<form method="post" action="/settings/plugins" class="card stack">
+  <h3>{{t .Lang "plugins.mine"}}</h3>
+  <div>{{range .Data.Mine}}<div class="row between plugin">
+    <label class="check" style="margin:0"><input type="checkbox" name="plugin" value="{{.ID}}" {{if $p.User.Preferences.PluginOn .ID}}checked{{end}}> {{.Name.In $p.Lang}}</label>
+    <div class="row">{{template "plugin_by" (dict "P" $p "X" .)}}</div>
+  </div>{{end}}</div>
+  <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+</form>
+{{if .User.IsAdmin}}
+<form method="post" action="/settings/plugins" class="card stack" id="server">
+  <input type="hidden" name="for" value="server">
+  <h3>{{t .Lang "plugins.everyone"}}</h3>
+  <div><label>{{t .Lang "settings.integrations"}}</label><div class="grid2">{{range .Data.Integrations}}{{template "plugin_native" (dict "P" $p "X" .)}}{{end}}</div></div>
+  <div><label>{{t .Lang "notify.platforms"}}</label><div class="grid2">{{range .Data.Platforms}}{{template "plugin_native" (dict "P" $p "X" .)}}{{end}}</div></div>
+  <div><button class="btn">{{t .Lang "action.save"}}</button></div>
+  {{with .Data.Others}}<div><label>{{t $p.Lang "plugins.others"}}</label>{{range .}}<div class="row between plugin">
+    <span>{{.Name.In $p.Lang}}</span>
+    <div class="row"><span class="badge {{if index $p.Data.Allowed .ID}}green{{else}}gray{{end}}">{{t $p.Lang (print "plugins.server_" (index $p.Data.Allowed .ID))}}</span>{{template "plugin_by" (dict "P" $p "X" .)}}</div>
+  </div>{{end}}</div>{{end}}
+</form>
+{{end}}
+{{if .User.IsAdmin}}
+<div class="card stack">
+  <form method="post" action="/settings/plugins/install"><label for="github">{{t .Lang "plugins.github"}}</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" inputmode="url" id="github" name="github" value="{{.Data.GitHub}}" placeholder="https://github.com/owner/name" autocomplete="off" spellcheck="false" required><button class="btn">{{t .Lang "plugins.install"}}</button></div></form>
+  <form method="post" action="/settings/plugins/install" enctype="multipart/form-data"><label for="zip">{{t .Lang "plugins.zip"}}</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="file" id="zip" name="file" accept=".zip,application/zip" required><button class="btn">{{t .Lang "plugins.install"}}</button></div></form>
+  {{with .Data.Failed}}<div class="error" style="margin:0">{{t $p.Lang "plugins.failed"}}<div class="small">{{.}}</div></div>{{end}}
+</div>
+{{range .Data.Problems}}<div class="error" style="margin:0">{{t $p.Lang "plugins.broken"}} <strong>{{.Folder}}</strong><div class="small">{{.Reason}}</div></div>{{end}}
+{{end}}
+</div>
+{{end}}
+{{define "plugin_native"}}<label class="check"><input type="checkbox" name="server" value="{{.X.ID}}" {{if index .P.Data.Allowed .X.ID}}checked{{end}}> {{.X.Name.In .P.Lang}}</label>{{end}}
+{{define "plugin_by"}}<span class="dim small">{{if .X.BuiltIn}}ikki{{else}}{{with .X.Author}}{{.}} · {{end}}{{.X.Version}}{{end}}</span>
+{{if and .P.User.IsAdmin (not .X.Native)}}<a class="btn subtle icon-only" href="/settings/plugins/{{.X.ID}}" title="{{t .P.Lang "nav.settings"}}">{{icon "settings"}}</a>
+{{else}}{{with .X.Homepage}}<a class="btn subtle icon-only" href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="{{.}}">{{icon "external-link"}}</a>{{end}}{{end}}{{end}}

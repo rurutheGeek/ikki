@@ -1,0 +1,10 @@
+{
+  "id": "steam",
+  "name": "Steam",
+  "version": "1.0.0",
+  "author": "ikki",
+  "homepage": "https://store.steampowered.com",
+  "api": 1,
+  "hosts": ["store.steampowered.com", "shared.akamai.steamstatic.com"],
+  "sources": [{"id": "steam", "name": "Steam", "site": "https://store.steampowered.com", "lots": ["video_game"]}]
+}

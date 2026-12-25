@@ -25,6 +25,53 @@ type Service struct {
 
 	mu      sync.Mutex
 	running bool
+	added   []Added
+	off     map[string]bool // of ikki's own
+}
+
+// SetAdded replaces the platforms of plugins.
+func (s *Service) SetAdded(ps []Added) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.added = ps
+}
+
+// SetOff says which of ikki's own platforms are turned off.
+func (s *Service) SetOff(off map[string]bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.off = off
+}
+
+// Kinds are the platforms that can be used, ikki's own first.
+func (s *Service) Kinds() []Added {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Added
+	for _, p := range Platforms {
+		if !s.off[p.Lot] {
+			out = append(out, p.added())
+		}
+	}
+	return append(out, s.added...)
+}
+
+// Kind finds a platform by its name.
+func (s *Service) Kind(lot string) (Added, bool) {
+	for _, p := range s.Kinds() {
+		if p.Lot == lot {
+			return p, true
+		}
+	}
+	return Added{}, false
+}
+
+func (s *Service) send(ctx context.Context, p PlatformRow, title, msg string) error {
+	k, ok := s.Kind(p.Lot)
+	if !ok {
+		return fmt.Errorf("the platform %s is turned off or missing", p.Lot)
+	}
+	return k.Send(ctx, p.Settings, title, msg)
 }
 
 // Changes describes what changed in a work after a refresh.
@@ -64,8 +111,14 @@ func (s *Service) Platforms(ctx context.Context, userID string) ([]PlatformRow, 
 }
 
 func (s *Service) AddPlatform(ctx context.Context, userID, lot, desc string, settings map[string]string) error {
-	if FieldsFor(lot) == nil {
+	k, ok := s.Kind(lot)
+	if !ok {
 		return fmt.Errorf("unknown platform")
+	}
+	for _, f := range k.Fields {
+		if f.Required && settings[f.Name] == "" {
+			return fmt.Errorf("missing %s", f.Name)
+		}
 	}
 	b, _ := json.Marshal(settings)
 	_, err := s.Store.DB.ExecContext(ctx, `INSERT INTO notification_platform(id, user_id, lot, description, settings) VALUES (?,?,?,?,?)`,
@@ -96,7 +149,7 @@ func (s *Service) TestPlatform(ctx context.Context, userID, id string) error {
 	}
 	for _, p := range ps {
 		if p.ID == id {
-			return Send(ctx, p.Lot, p.Settings, "ikki", "Test notification")
+			return s.send(ctx, p, "ikki", "Test notification")
 		}
 	}
 	return sql.ErrNoRows
@@ -114,7 +167,7 @@ func (s *Service) ToUser(ctx context.Context, userID, title, msg string) {
 		if p.IsDisabled {
 			continue
 		}
-		if err := Send(ctx, p.Lot, p.Settings, title, msg); err != nil {
+		if err := s.send(ctx, p, title, msg); err != nil {
 			s.Log.Warn("notification failed", "platform", p.Lot, "err", err)
 		}
 	}

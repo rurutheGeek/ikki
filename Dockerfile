@@ -7,10 +7,10 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ikki ./cmd/ikki && mkdir /out/data
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ ./cmd/ikki ./cmd/ikki-plugin && mkdir /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/ikki /ikki
+COPY --from=build /out/ikki /out/ikki-plugin /
 # A new named volume takes the owner of the directory it is mounted on. Without
 # this the volume belongs to root and ikki cannot create its database.
 COPY --from=build --chown=65532:65532 /out/data /data

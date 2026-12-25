@@ -1,0 +1,9 @@
+{
+  "id": "recommendations",
+  "name": {"en": "Recommendations", "ja": "おすすめ作品"},
+  "version": "1.0.0",
+  "author": "ikki",
+  "api": 1,
+  "pages": [{"id": "list", "title": {"en": "Recommendations", "ja": "おすすめ作品"}, "icon": "sparkles"}],
+  "home": [{"id": "top", "title": {"en": "Recommendations", "ja": "おすすめ作品"}, "page": "list"}]
+}

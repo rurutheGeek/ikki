@@ -22,6 +22,7 @@
   <a href="#ryot-との比較">Ryot との比較</a> ·
   <a href="docs/configuration.md">設定</a> ·
   <a href="docs/integrations.md">連携</a> ·
+  <a href="docs/plugins.md">プラグイン</a> ·
   <a href="docs/api.md">API</a> ·
   <a href="README.md">English</a>
 </p>
@@ -34,7 +35,7 @@
 
 ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発したレビューサイト。評価とレビューを中心に据え、記録の手軽さと軽量さを重視している。アニメ、漫画、ゲーム、映画、ドラマ、本、オーディオブック、ポッドキャスト、音楽、コミック、ビジュアルノベルの11種類に対応し、作品情報は AniList や IGDB、TMDB など18のデータベースから取得する。
 
-データベースは SQLite のみで、PostgreSQL や Redis は不要。単一の実行ファイル、または 8 MB（圧縮時）のコンテナイメージとして配布している。
+データベースは SQLite のみで、PostgreSQL や Redis は不要。13 MB（圧縮時）のコンテナイメージ、または実行ファイル（本体と、プラグインのサーバー側を動かす補助の2つ）として配布している。画面は日本語と英語に対応。
 
 <p align="center">
   <img src="docs/images/person-ja.png" alt="ユーザー別のレビュー一覧" width="49%">
@@ -46,20 +47,23 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | 機能 | ikki | Ryot |
 | :--- | :---: | :---: |
 | 評価とレビュー（公開・非公開、返信） | ✅ | ✅ |
-| 作品カードに全ユーザーの評価を表示 | ✅ | ❌ |
-| ユーザー別のレビュー一覧、評価の比較 | ✅ | ❌ |
 | 履歴、リスト、カレンダー、統計 | ✅ | ✅ |
-| 全種類の一括検索 | ✅ | ❌ |
-| 作品カードの右クリックメニュー | ✅ | ❌ |
+| おすすめ作品の表示 | ✅ | ✅ |
+| 作品カードに全ユーザーの評価を表示 | ✅ | ❌ |
+| 全ユーザーの新着レビュー一覧 | ✅ | ❌ |
+| ユーザー別のレビュー一覧、評価の比較 | ✅ | ❌ |
+| クイックメニュー（右クリック・長押しで評価や状態を記録、取り消しも可） | ✅ | ❌ |
+| 全種類の作品の横断検索 | ✅ | ❌ |
+| あらすじの機械翻訳（英語から日本語、サーバー内で処理） | ✅ | ❌ |
+| プラグインによる機能の追加 | ✅ | ❌ |
+| 画面の多言語対応（JSON ファイル1つで言語を追加） | ✅ | ❌ |
+| パスキーによるログイン | ✅ | ❌ |
 | 作品ごとのメモ | ✅ | ❌ |
 | プレイ時間・視聴時間の入力 | ✅ | ✅ |
 | 共有リンク、リストの共同編集 | ✅ | ✅ |
-| おすすめ作品の表示 | ❌ | ✅ |
 | 筋トレ・体重の記録 | ❌ | ✅ |
-| 日本語の画面 | ✅ | ❌ |
-| あらすじの日本語翻訳 | ✅ | ❌ |
+| 作品情報の API キーを画面から登録 | ✅ | ❌ |
 | 二段階認証、OpenID Connect | ✅ | ✅ |
-| パスキー | ✅ | ❌ |
 | Kavita、Navidrome との連携 | ✅ | ❌ |
 | Komga、Audiobookshelf との連携 | ❌ | ✅ |
 | Jellyfin、Emby、Plex、Kodi、Radarr、Sonarr との連携 | 試験的 | ✅ |
@@ -67,7 +71,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | 必要なデータベース | SQLite（内蔵） | PostgreSQL |
 | 待機時のメモリ使用量 | 14 MiB | 253 MiB |
 
-2026-12-25 時点の Ryot のソースコードと比較。連携の詳細は [docs/integrations.md](docs/integrations.md)、API は [docs/api.md](docs/api.md)（いずれも英語）を参照。
+2026-12-25 時点の Ryot のソースコードと比較。連携の詳細は [docs/integrations.md](docs/integrations.md)、プラグインは [docs/plugins.md](docs/plugins.md)、API は [docs/api.md](docs/api.md)（いずれも英語）を参照。
 
 ### メモリ使用量
 
@@ -115,7 +119,7 @@ Go 1.27 以上が必要。C コンパイラは不要。
 ```sh
 git clone https://github.com/rurutheGeek/ikki
 cd ikki
-go build -o ikki ./cmd/ikki
+go build -o . ./cmd/...
 ./ikki serve
 ```
 
@@ -165,7 +169,7 @@ docker compose up -d
 go vet ./...
 go test ./...          # 単体テストと結合テスト（通信なし）
 go test -race ./...    # C コンパイラが必要
-go test -tags live ./internal/providers/...   # 実際の外部サービスに接続
+go test -tags live ./internal/providers/... ./plugins   # 実際の外部サービスに接続
 ```
 
 `cmd/ikki` の結合テストは、実際のハンドラと SQLite に、模擬の取得元と OpenID プロバイダを組み合わせて実行する。テスト方針は [docs/test-design.ja.md](docs/test-design.ja.md)、設計は [docs/design.ja.md](docs/design.ja.md) を参照。
@@ -179,7 +183,14 @@ internal/importers    他サービスからのインポート
 internal/integrations 外部連携（Kavita、Navidrome、Jellyfin など）
 internal/notify       通知
 internal/transfer     Ryot 互換のインポート・エクスポート
+internal/plugins      プラグインの読み込みと server.js の実行
+cmd/ikki-plugin       server.js を動かす別プロセス
+plugins               付属のプラグイン
 ```
+
+### 言語の追加
+
+`internal/i18n/locales/en.json` を言語コードの名前（`fr.json` など）で複製し、`language.name` にその言語での名称を、残りに訳文を記入する。ファイルを置くだけで、ログイン画面と設定の言語欄に表示される。未訳の文は削除してよく、英語で表示される。ジャンル名は任意で `internal/i18n/genres/<コード>.tsv` に記入する。`go test ./internal/i18n` で記入漏れや誤りを検査できる。
 
 Issue・プルリクエスト歓迎。大きな変更は、事前に Issue で相談を。
 

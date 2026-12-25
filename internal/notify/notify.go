@@ -6,8 +6,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/smtp"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,6 +21,9 @@ var (
 	pushsaferURL  = "https://www.pushsafer.com/api"
 	telegramURL   = "https://api.telegram.org"
 )
+
+// sendTimeout bounds one message (a variable for tests).
+var sendTimeout = 20 * time.Second
 
 // Platforms lists supported platforms and their settings fields.
 var Platforms = []Platform{
@@ -40,18 +43,41 @@ type Platform struct {
 	Fields []string
 }
 
-func FieldsFor(lot string) []string {
-	for _, p := range Platforms {
-		if p.Lot == lot {
-			return p.Fields
+// Added is a platform of a plugin.
+type Added struct {
+	Lot    string
+	Fields []Field
+	Send   func(ctx context.Context, settings map[string]string, title, msg string) error
+}
+
+// Field is a setting of a platform.
+type Field struct {
+	Name     string
+	Label    string // i18n key
+	Type     string // of the input
+	Required bool
+}
+
+// secrets are the fields shown as passwords.
+var secrets = []string{"smtp_password", "token", "bot_token", "api_token"}
+
+func (p Platform) added() Added {
+	a := Added{Lot: p.Lot, Send: func(ctx context.Context, s map[string]string, title, msg string) error {
+		return Send(ctx, p.Lot, s, title, msg)
+	}}
+	for _, f := range p.Fields {
+		t := "text"
+		if slices.Contains(secrets, f) {
+			t = "password"
 		}
+		a.Fields = append(a.Fields, Field{Name: f, Label: "notify.field." + f, Type: t})
 	}
-	return nil
+	return a
 }
 
 // Send delivers a message. Settings come from the notification_platform row.
 func Send(ctx context.Context, lot string, s map[string]string, title, msg string) error {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	full := title + "\n" + msg
 	switch lot {
@@ -88,21 +114,9 @@ func Send(ctx context.Context, lot string, s map[string]string, title, msg strin
 		u := telegramURL + "/bot" + s["bot_token"] + "/sendMessage"
 		return common.Do(ctx, http.MethodPost, u, nil, map[string]any{"chat_id": s["chat_id"], "text": full}, nil)
 	case "email":
-		return sendMail(s, title, msg)
+		return sendMail(ctx, s, title, msg)
 	}
 	return fmt.Errorf("unknown platform %q", lot)
-}
-
-func sendMail(s map[string]string, subject, body string) error {
-	host := s["smtp_server"]
-	port := or(s["smtp_port"], "587")
-	var a smtp.Auth
-	if s["smtp_user"] != "" {
-		a = smtp.PlainAuth("", s["smtp_user"], s["smtp_password"], host)
-	}
-	from := or(s["from"], s["smtp_user"])
-	msg := "From: " + from + "\r\nTo: " + s["to"] + "\r\nSubject: " + subject + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + body
-	return smtp.SendMail(host+":"+port, a, from, strings.Split(s["to"], ","), []byte(msg))
 }
 
 func or(a, b string) string {

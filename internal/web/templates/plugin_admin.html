@@ -1,0 +1,43 @@
+{{define "title"}}{{.Data.P.Name.In .Lang}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}{{$d := .Data}}{{$x := .Data.P}}{{$st := .Data.State}}
+<h1>{{$x.Name.In .Lang}}</h1>
+<div class="stack" style="max-width:640px">
+{{with $d.Failed}}<div class="error" style="margin:0">{{.}}</div>{{end}}
+{{if and $x.Server (not $d.CanRun)}}<div class="error" style="margin:0">{{t .Lang "plugins.no_program"}}</div>{{end}}
+{{with $d.Clashes}}<div class="error" style="margin:0">{{t $p.Lang "plugins.clash"}} {{join . ", "}}</div>{{end}}
+<div class="card stack">
+  <table class="about">
+    <tr><th>{{t .Lang "plugins.version"}}</th><td>{{$x.Version}}{{with $x.GitHub.ShortCommit}} <span class="dim small">{{.}}</span>{{end}}</td></tr>
+    {{with $x.Author}}<tr><th>{{t $p.Lang "plugins.author"}}</th><td>{{.}}</td></tr>{{end}}
+    {{with $x.GitHub.URL}}<tr><th>GitHub</th><td><a href="{{.}}" target="_blank" rel="noopener noreferrer">{{$x.GitHub.Repo}}</a></td></tr>{{end}}
+    {{with $x.Homepage}}<tr><th>{{t $p.Lang "plugins.homepage"}}</th><td><a href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a></td></tr>{{end}}
+    <tr><th>{{t .Lang "plugins.runs_in"}}</th><td><div class="row">{{if $x.Script}}<span class="badge">{{t .Lang "plugins.browser"}}</span>{{end}}{{if $x.Style}}<span class="badge">{{t .Lang "plugins.look"}}</span>{{end}}{{if $x.Server}}<span class="badge">{{t .Lang "plugins.server"}}</span>{{end}}</div></td></tr>
+    {{with $x.Sources}}<tr><th>{{t $p.Lang "settings.sources"}}</th><td>{{range .}}<div class="row">{{.Name.In $p.Lang}} {{range .Lots}}<span class="badge gray">{{lotName $p.Lang .}}</span>{{end}}</div>{{end}}</td></tr>{{end}}
+    {{with $x.Integrations}}<tr><th>{{t $p.Lang "settings.integrations"}}</th><td>{{range .}}<div class="row">{{.Name.In $p.Lang}} <span class="badge gray">{{t $p.Lang (printf "integration.kind.%s" .Kind)}}</span></div>{{end}}</td></tr>{{end}}
+    {{with $x.Importers}}<tr><th>{{t $p.Lang "import.title"}}</th><td>{{range .}}<div>{{.Name.In $p.Lang}}</div>{{end}}</td></tr>{{end}}
+    {{with $x.Notifications}}<tr><th>{{t $p.Lang "settings.notifications"}}</th><td>{{range .}}<div>{{.Name.In $p.Lang}}</div>{{end}}</td></tr>{{end}}
+    {{if $x.Server}}<tr><th>{{t .Lang "plugins.hosts"}}</th><td>{{range $x.Hosts}}<div><code>{{.}}</code>{{if has $d.NewHosts .}} <span class="badge red">{{t $p.Lang "plugins.new_host"}}</span>{{end}}</div>{{else}}{{t .Lang "plugins.no_hosts"}}{{end}}</td></tr>{{end}}
+  </table>
+  {{if $x.GitHub.Repo}}<form method="post"><button class="btn sm outline" name="action" value="update">{{icon "refresh"}} {{t .Lang "plugins.update"}}</button></form>{{end}}
+</div>
+{{if $x.Server}}
+<form method="post" class="card stack">
+  {{range $x.Settings}}{{$v := index $st.Values .Name}}<div>
+    {{if eq .Type "checkbox"}}<label class="check"><input type="checkbox" name="set_{{.Name}}" {{if $v}}checked{{end}}> {{.Label.In $p.Lang}}</label>
+    {{else}}<label for="set_{{.Name}}">{{.Label.In $p.Lang}}{{if and (eq .Type "password") $v}} <span class="badge green">{{t $p.Lang "sources.set"}}</span>{{end}}</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="set_{{.Name}}" name="set_{{.Name}}" type="{{.Type}}" maxlength="2000" spellcheck="false" {{if eq .Type "password"}}autocomplete="new-password" {{if not $v}}{{if .Required}}required{{end}}{{end}}{{else}}autocomplete="off" value="{{$v}}" {{if .Required}}required{{end}}{{end}}>
+    {{if and (eq .Type "password") $v (not .Required)}}<button class="btn subtle icon-only" name="clear" value="{{.Name}}" title="{{t $p.Lang "action.delete"}}">{{icon "trash"}}</button>{{end}}</div>{{end}}
+  </div>{{end}}
+  <div><label for="local">{{t .Lang "plugins.local"}}</label><textarea id="local" name="local" rows="2" spellcheck="false" placeholder="192.168.1.5:8080">{{$d.Local}}</textarea></div>
+  <div class="row">
+    {{if $d.Allowed}}<button class="btn" name="action" value="save">{{t .Lang "action.save"}}</button>
+    <button class="btn danger outline" name="action" value="forbid" formnovalidate>{{t .Lang "plugins.forbid"}}</button>
+    {{else}}<button class="btn" name="action" value="allow" {{if not $d.CanRun}}disabled{{end}}>{{t .Lang "plugins.allow"}}</button>{{end}}
+  </div>
+</form>
+{{end}}
+<div class="row between"><a class="btn subtle" href="/settings/plugins">{{t .Lang "nav.plugins"}}</a>
+{{if not $x.BuiltIn}}<form method="post" action="/settings/plugins/remove"><button class="btn danger outline" name="remove" value="{{$x.ID}}" data-confirm="{{t .Lang "plugins.confirm_remove" ($x.Name.In .Lang)}}">{{icon "trash"}} {{t .Lang "action.delete"}}</button></form>{{end}}</div>
+</div>
+{{end}}

@@ -74,6 +74,12 @@ func (s *Server) creditsPage(w http.ResponseWriter, r *http.Request, u *store.Us
 	var list []credit
 	tmdb := false
 	for _, src := range s.Registry.Sources() {
+		if p, ok := s.Registry.Get(src); ok {
+			if x, ok := p.(interface{ Site() string }); ok && x.Site() != "" { // of a plugin
+				list = append(list, credit{src, x.Site()})
+				continue
+			}
+		}
 		if src == media.TMDB {
 			tmdb = true
 			continue

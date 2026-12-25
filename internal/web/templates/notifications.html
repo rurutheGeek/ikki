@@ -2,9 +2,10 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "notify.platforms"}}</h1>
+{{with .Data.Failed}}<div class="error">{{t $p.Lang "notify.test_failed"}}<div class="small">{{.}}</div></div>{{end}}
 {{range .Data.Platforms}}
 <div class="card row between mb">
-  <div><strong>{{t $p.Lang (printf "notify.platform.%s" .Lot)}}</strong> {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}}<div class="dim small">{{.Description}}</div></div>
+  <div><strong>{{nameOf $p.Lang "notify.platform." .Lot}}</strong> {{if not (index $p.Data.Usable .Lot)}}<span class="badge red">{{t $p.Lang "plugins.off"}}</span>{{else if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}}<div class="dim small">{{.Description}}</div></div>
   <form method="post" class="row"><input type="hidden" name="id" value="{{.ID}}">
     <button class="btn sm outline" name="action" value="test">{{t $p.Lang "notify.test"}}</button>
     {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
@@ -12,17 +13,19 @@
   </form>
 </div>
 {{end}}
-<form method="post" class="card stack" style="max-width:640px">
+{{if .Data.Kinds}}<form method="post" class="card stack" style="max-width:640px">
   <input type="hidden" name="action" value="add">
   <div><label>{{t .Lang "notify.platform"}}</label>
-    <select name="lot" id="ntf-lot" onchange="document.querySelectorAll('.ntf-fields').forEach(function(e){e.hidden=e.dataset.lot!==document.getElementById('ntf-lot').value})">
+    <select name="lot" id="ntf-lot" onchange="document.querySelectorAll('.ntf-fields').forEach(function(e){var on=e.dataset.lot===document.getElementById('ntf-lot').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
       {{range .Data.Kinds}}<option value="{{.Lot}}">{{t $p.Lang (printf "notify.platform.%s" .Lot)}}</option>{{end}}
     </select></div>
   <div class="stacked">{{range $i, $k := .Data.Kinds}}<div class="ntf-fields grid2" data-lot="{{$k.Lot}}" {{if $i}}hidden{{end}}>
-    {{range $k.Fields}}<div><label>{{t $p.Lang (printf "notify.field.%s" .)}}</label><input name="{{$k.Lot}}_{{.}}" {{if or (eq . "smtp_password") (eq . "token") (eq . "bot_token") (eq . "api_token")}}type="password"{{end}}></div>{{end}}
+    {{range $k.Fields}}<div><label>{{t $p.Lang .Label}}</label><input name="{{$k.Lot}}_{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}></div>{{end}}
   </div>{{end}}</div>
   <div><label>{{t .Lang "collection.description"}}</label><input name="description"></div>
   <div><button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button></div>
 </form>
+{{else}}<p class="dim">{{t .Lang "notify.none"}}</p>{{end}}
+{{if .User.IsAdmin}}<p class="small mt"><a href="/settings/plugins#server">{{t .Lang "notify.choose"}}</a></p>{{end}}
 <p class="small dim mt"><a href="/settings#notifications">{{t .Lang "notify.choose_events"}}</a></p>
 {{end}}

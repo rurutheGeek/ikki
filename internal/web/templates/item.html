@@ -32,7 +32,7 @@
       {{end}}
       {{if $m.ProviderRating}}<span>{{icon "star"}} {{rating $scale $m.ProviderRating}} <span class="small">({{sourceName $p.Lang $m.Source}})</span></span>{{end}}
     </div>
-    {{if $d.Genres}}<div class="row genres">{{range $d.Genres}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $.Lang .Name}}</a>{{end}}</div>{{end}}
+    {{if $d.Genres}}<div class="row genres">{{range $d.Genres}}{{if $.User.Preferences.PluginOn "genres"}}<a class="badge gray" href="/genres/{{.ID}}">{{genreName $.Lang .Name}}</a>{{else}}<span class="badge gray">{{genreName $.Lang .Name}}</span>{{end}}{{end}}</div>{{end}}
   </div>
   {{/* The user's records. Every row is there whatever is recorded, so that nothing moves while recording. */}}
   <div class="mine">
@@ -72,6 +72,7 @@
   {{if $m.Specifics.Seasons}}<a href="#seasons" data-tab="seasons">{{t .Lang "tab.seasons"}}</a>{{end}}
   {{if $m.Specifics.PodcastEpisodes}}<a href="#episodes" data-tab="episodes">{{t .Lang "tab.episodes"}}</a>{{end}}
   {{if $d.Suggestions}}<a href="#suggestions" data-tab="suggestions">{{t .Lang "tab.suggestions"}}</a>{{end}}
+  {{range pluginTabs .}}<a href="#{{.Plugin}}.{{.ID}}" data-tab="{{.Plugin}}.{{.ID}}">{{.Title}}</a>{{end}}
 </div>
 
 <div class="tabpanel active" id="tab-overview">
@@ -141,6 +142,10 @@
 <div class="tabpanel" id="tab-suggestions">
   <div class="posters">{{range $d.Suggestions}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
 </div>
+{{end}}
+
+{{range pluginTabs .}}
+<div class="tabpanel" id="tab-{{.Plugin}}.{{.ID}}"><div class="plugin-place" data-plugin="{{.Plugin}}" data-place="item_tabs" data-id="{{.ID}}" data-item="{{$m.ID}}"></div></div>
 {{end}}
 
 <dialog id="dlg-seen">

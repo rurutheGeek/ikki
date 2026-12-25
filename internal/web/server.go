@@ -23,6 +23,7 @@ import (
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/notify"
+	"github.com/rurutheGeek/ikki/internal/plugins"
 	"github.com/rurutheGeek/ikki/internal/store"
 	"github.com/rurutheGeek/ikki/internal/transfer"
 	"github.com/rurutheGeek/ikki/internal/translate"
@@ -46,6 +47,7 @@ type Server struct {
 	Notifier     *notify.Service
 	Integrations *integrations.Service
 	Translator   *translate.Service
+	Plugins      *plugins.Set
 
 	// Hooks set by optional features. nil = feature not wired.
 	Extra []func(mux *http.ServeMux)
@@ -57,11 +59,14 @@ type Server struct {
 	// TryProvider checks a new key; nil asks the source. Tests replace it.
 	TryProvider func(context.Context, media.Provider, media.Lot) error
 
-	keyMu     sync.Mutex
-	logins    loginLimiter
-	codeFails loginLimiter       // wrong second-step codes, per user
-	codes     pending[codeLogin] // password accepted, code still to come
-	setups    pending[string]    // authenticator setups, by the user's ID
+	keyMu    sync.Mutex
+	pluginMu sync.Mutex
+	// names of plugins that are taken, by plugin
+	pluginClashes map[string][]string
+	logins        loginLimiter
+	codeFails     loginLimiter       // wrong second-step codes, per user
+	codes         pending[codeLogin] // password accepted, code still to come
+	setups        pending[string]    // authenticator setups, by the user's ID
 	// passkey registrations and logins the browser has not answered yet
 	ceremonies pending[ceremony]
 	undos      undoLog

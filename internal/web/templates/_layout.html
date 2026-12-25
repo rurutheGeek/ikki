@@ -9,10 +9,13 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#228be6">
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
-<script src="/static/nav.js?v={{.Version}}"></script>
+{{range pluginStyles .}}<link rel="stylesheet" href="{{.}}">
+{{end}}<script src="/static/nav.js?v={{.Version}}"></script>
 <script src="/static/app.js?v={{.Version}}" defer></script>
 <script src="/static/quick.js?v={{.Version}}" defer></script>
-</head>
+{{with pluginSetup .}}<script type="application/json" id="ikki-plugins">{{.}}</script>
+<script type="module" src="/static/plugins.js?v={{$.Version}}"></script>
+{{end}}</head>
 <body>
 {{if .User}}
 <div class="shell">
@@ -25,6 +28,9 @@
     {{end}}{{end}}
     {{with menu .User "library"}}<div class="section">{{t $p.Lang "nav.library"}}</div>
     {{range .}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}{{end}}
+    {{with pluginPages .}}<div class="section">{{t $p.Lang "nav.plugins"}}</div>
+    {{range .}}<a class="link {{if under $p.Path .Href}}active{{end}}" href="{{.Href}}">{{.Icon}} {{.Title}}</a>
+    {{end}}{{end}}
     <div class="spacer"></div>
     <a class="link {{if eq .Path "/settings"}}active{{end}}" href="/settings">{{icon "settings"}} {{t .Lang "nav.settings"}}</a>
     <form method="post" action="/auth/logout"><button class="link" type="submit">{{icon "logout"}} {{t .Lang "nav.logout"}} <span class="dim small">({{.User.Name}})</span></button></form>

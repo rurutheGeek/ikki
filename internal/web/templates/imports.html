@@ -23,7 +23,7 @@
 <table>
   <thead><tr><th>{{t .Lang "import.source"}}</th><th>{{t .Lang "import.started_on"}}</th><th>{{t .Lang "import.result"}}</th></tr></thead>
   <tbody>{{range .Data.Reports}}<tr>
-    <td>{{t $p.Lang (printf "import.source.%s" .Source)}}</td>
+    <td>{{nameOf $p.Lang "import.source." .Source}}</td>
     <td class="small">{{datetime .StartedOn}}</td>
     <td class="small">{{if not .FinishedOn}}<span class="badge">{{t $p.Lang "import.in_progress"}}</span>{{else if .Error}}<span class="badge red">{{t $p.Lang "import.failed"}}</span> {{.Error}}{{else}}<span class="badge green">{{t $p.Lang "import.done"}}</span>
       {{t $p.Lang "import.counts" .Result.Metadata .Result.Seen .Result.Reviews}}{{if .Result.Failed}}<details><summary>{{len .Result.Failed}} ×</summary>{{range .Result.Failed}}<div>{{.}}</div>{{end}}</details>{{end}}{{end}}</td>
