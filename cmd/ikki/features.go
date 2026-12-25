@@ -9,6 +9,7 @@ import (
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/plugins"
+	"github.com/rurutheGeek/ikki/internal/store"
 	"github.com/rurutheGeek/ikki/internal/transfer"
 	"github.com/rurutheGeek/ikki/internal/translate"
 	"github.com/rurutheGeek/ikki/internal/web"
@@ -39,6 +40,12 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	srv.Plugins = &plugins.Set{Native: builtin.Native(), BuiltIn: builtin.FS, Dir: filepath.Join(srv.Cfg.DataDir, "plugins"), Log: srv.Log, Data: srv.Store,
 		Runner: plugins.Runner{Version: srv.Version, Lang: srv.Cfg.DefaultLang}}
 	srv.Plugins.Load()
+	srv.Store.Records = func() (out []store.RecordKind) {
+		for _, r := range srv.Plugins.Records() {
+			out = append(out, store.RecordKind{Plugin: r.Plugin, Name: r.Name, Key: r.Key})
+		}
+		return out
+	}
 	srv.ApplyPlugins()
 	srv.Integrations.EnsureYank() // no-op unless a fetching integration exists
 

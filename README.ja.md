@@ -61,7 +61,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | 作品ごとのメモ | ✅ | ❌ |
 | プレイ時間・視聴時間の入力 | ✅ | ✅ |
 | 共有リンク、リストの共同編集 | ✅ | ✅ |
-| 筋トレ・体重の記録 | ❌ | ✅ |
+| 筋トレ・体重の記録 | ✅ | ✅ |
 | 作品情報の API キーを画面から登録 | ✅ | ❌ |
 | 二段階認証、OpenID Connect | ✅ | ✅ |
 | Kavita、Navidrome との連携 | ✅ | ❌ |
@@ -148,7 +148,7 @@ curl -fsSLO https://raw.githubusercontent.com/rurutheGeek/ikki/main/scripts/ryot
 docker exec -i ryot-db psql -U postgres -v user=ユーザー名 < ryot-export.sql > ryot.json
 ```
 
-ikki の「設定 → 取り込みと書き出し」で「Ryot / ikki（JSON）」を選択し、`ryot.json` をアップロードする。履歴・評価・レビュー・リスト・手動で登録した作品を引き継ぐ。フィットネスのデータは対象外。データベースは読み取りのみで、1 ユーザーずつ実行する。Ryot 10.6.0 で動作確認済み。Ryot のエクスポート機能で作成したファイルにも対応。同じファイルを再度読み込んでも重複しない。Ryot 形式でのエクスポートにも対応。
+ikki の「設定 → 取り込みと書き出し」で「Ryot / ikki（JSON）」を選択し、`ryot.json` をアップロードする。履歴・評価・レビュー・リスト・手動で登録した作品に加え、筋トレと体重などの測定も引き継ぐ。データベースは読み取りのみで、1 ユーザーずつ実行する。Ryot 10.6.0 で動作確認済み。Ryot のエクスポート機能で作成したファイルにも対応。同じファイルを再度読み込んでも重複しない。Ryot 形式でのエクスポートにも対応。
 
 ## バックアップとアップデート
 

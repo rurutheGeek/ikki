@@ -20,7 +20,7 @@
 <div class="row between mt"><h2 style="margin:0">{{t .Lang "dashboard.recent_reviews"}}</h2><a href="/activity" class="small">{{t .Lang "action.see_all"}}</a></div>
 {{if .Data.Feed}}
 <div class="stack mt">
-  {{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" $p.Path)}}{{end}}
+  {{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" $p.Path "Fold" true)}}{{end}}
 </div>
 {{else}}<p class="dim">{{t .Lang "dashboard.no_reviews"}}</p>{{end}}
 

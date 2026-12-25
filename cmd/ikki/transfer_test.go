@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -199,6 +201,91 @@ func TestImportFromRyot(t *testing.T) {
 			t.Errorf("%s\n%d (want %d) %v", q, n, want, err)
 		}
 	}
+}
+
+// TR-12: workouts, templates, measurements and exercises go to the plugin that
+// declares them, which is on afterwards, and come out again as they went in.
+func TestRecordsOfPlugins(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	ua, ub := alice.signup("alice"), bob.signup("bob")
+	file, err := os.ReadFile("testdata/ryot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alice.me().Preferences.PluginOn("fitness") {
+		t.Fatal("on before there is anything")
+	}
+	alice.importFile("generic_json", "ryot.json", file)
+	alice.importFile("generic_json", "ryot.json", file)
+	if errs := waitImports(t, a, ua.ID); errs[0] != "" {
+		t.Fatalf("import error: %v", errs)
+	}
+	if !alice.me().Preferences.PluginOn("fitness") {
+		t.Error("the plugin is off")
+	}
+	out := []byte(alice.get("/settings/export").Body)
+	// what Ryot refuses a whole file for: a list that is null, a field type of another name
+	mustNotContain(t, string(out), "null")
+	var ours, theirs struct {
+		Collections []struct {
+			Name                string
+			InformationTemplate []struct{ Name, Lot string } `json:"information_template"`
+		}
+	}
+	json.Unmarshal(out, &ours)
+	json.Unmarshal(file, &theirs)
+	types := map[string]string{}
+	for _, c := range theirs.Collections {
+		for _, f := range c.InformationTemplate {
+			types[c.Name+"/"+f.Name] = f.Lot
+		}
+	}
+	checked := 0
+	for _, c := range ours.Collections {
+		for _, f := range c.InformationTemplate {
+			if want, ok := types[c.Name+"/"+f.Name]; ok {
+				if checked++; f.Lot != want {
+					t.Errorf("%s/%s is a %q, want %q", c.Name, f.Name, f.Lot, want)
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no field of a list was compared")
+	}
+	bob.importFile("generic_json", "ikki.json", out)
+	if errs := waitImports(t, a, ub.ID); errs[0] != "" {
+		t.Fatalf("import error: %v", errs)
+	}
+	lists := func(b []byte) map[string][]any {
+		var all map[string]json.RawMessage
+		if err := json.Unmarshal(b, &all); err != nil {
+			t.Fatal(err)
+		}
+		l := map[string][]any{}
+		for _, name := range []string{"workouts", "workout_templates", "measurements", "exercises"} {
+			var x []any
+			json.Unmarshal(all[name], &x)
+			slices.SortFunc(x, func(a, b any) int { return strings.Compare(fmt.Sprint(a), fmt.Sprint(b)) })
+			l[name] = x
+		}
+		return l
+	}
+	want := lists(file)
+	for who, got := range map[string]map[string][]any{"alice": lists(out), "bob": lists([]byte(bob.get("/settings/export").Body))} {
+		for name := range want {
+			if len(want[name]) == 0 || !reflect.DeepEqual(got[name], want[name]) {
+				t.Errorf("%s: %s: %d entries, want the %d of the file", who, name, len(got[name]), len(want[name]))
+			}
+		}
+	}
+	// a file without them, and entries nobody can store
+	alice.importFile("generic_json", "x.json", []byte(`{"workouts": [{"details": {}}, 5], "other": [{"id": 1}], "measurements": "none"}`))
+	if errs := waitImports(t, a, ua.ID); errs[0] != "" {
+		t.Errorf("import error: %v", errs)
+	}
+	mustContain(t, alice.get("/settings/imports").Body, "workouts: a record has no details.id")
 }
 
 // TR-4, TR-5: bad files are reported; a second import waits; no import keeps running.

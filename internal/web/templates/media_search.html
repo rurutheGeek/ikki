@@ -6,8 +6,8 @@
   <a class="btn outline" href="/media/{{$d.Lot}}">{{t .Lang "media.my_list"}}</a>
 </div>
 {{if $d.Sources}}
-<form method="get" class="card row mb">
-  <input name="q" value="{{$d.Q}}" placeholder="{{t .Lang "media.search_placeholder"}}" class="grow" style="width:auto;min-width:200px" autofocus>
+<form method="get" class="card row mb search-form">
+  <input name="q" value="{{$d.Q}}" placeholder="{{t .Lang "media.search_placeholder"}}" class="grow" autofocus>
   {{if gt (len $d.Sources) 1}}
   <select name="source" style="width:auto">{{range $d.Sources}}<option value="{{.}}" {{if eq . $d.Source}}selected{{end}}>{{sourceName $p.Lang .}}</option>{{end}}</select>
   {{else}}<span class="badge gray">{{sourceName .Lang $d.Source}}</span><input type="hidden" name="source" value="{{$d.Source}}">{{end}}

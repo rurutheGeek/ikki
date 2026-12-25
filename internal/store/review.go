@@ -272,6 +272,9 @@ func (s *Store) RecentReviews(ctx context.Context, viewerID string, limit, offse
 	for _, r := range revs {
 		if m := byID[r.EntityID]; m != nil {
 			r.Progress = s.reviewProgress(ctx, r)
+			if r.Comments, err = s.ReviewComments(ctx, viewerID, r.ID); err != nil {
+				return nil, err
+			}
 			out = append(out, ActivityItem{Review: r, Metadata: m})
 		}
 	}

@@ -36,9 +36,9 @@
     <form method="post" action="/auth/logout"><button class="link" type="submit">{{icon "logout"}} {{t .Lang "nav.logout"}} <span class="dim small">({{.User.Name}})</span></button></form>
   </nav>
   <div class="nav-handle" aria-hidden="true"></div>
-  <button type="button" class="btn outline icon-only nav-open" data-nav aria-label="menu">{{icon "list-check"}}</button>
+  <button type="button" class="btn outline icon-only nav-open" data-nav aria-label="menu">{{icon "menu-2"}}</button>
   <div class="main">
-    <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "list-check"}}</button><a class="brand" href="/">ikki</a>
+    <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "menu-2"}}</button><a class="brand" href="/">ikki</a>
       <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form></div>
     <div class="container">
       {{block "content" .}}{{end}}

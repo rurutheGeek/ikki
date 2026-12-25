@@ -109,6 +109,7 @@
  "history.none": "まだ記録がありません。",
  "import.busy": "別の取り込みが動いています。",
  "import.counts": "作品 {0} 件、記録 {1} 件、レビュー {2} 件",
+ "import.records": "、その他 {0} 件",
  "import.done": "完了",
  "import.failed": "失敗",
  "import.field.collection": "コレクション",

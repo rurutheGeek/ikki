@@ -109,6 +109,7 @@
  "history.none": "No history yet.",
  "import.busy": "An import is already running.",
  "import.counts": "{0} works, {1} history entries, {2} reviews",
+ "import.records": ", {0} other records",
  "import.done": "Done",
  "import.failed": "Failed",
  "import.field.collection": "Collection",

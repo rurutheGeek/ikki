@@ -30,7 +30,7 @@ import (
 type Data interface {
 	Setting(ctx context.Context, key string) (string, error)
 	SetSetting(ctx context.Context, key, value string) error
-	PluginData(ctx context.Context, userID, pluginID string) (map[string]json.RawMessage, error)
+	PluginData(ctx context.Context, userID, pluginID, prefix string) (map[string]json.RawMessage, error)
 	PluginValue(ctx context.Context, userID, pluginID, key string) (json.RawMessage, error)
 	SetPluginValue(ctx context.Context, userID, pluginID, key string, value json.RawMessage) error
 	DeletePluginValue(ctx context.Context, userID, pluginID, key string) error
@@ -465,7 +465,7 @@ func (pr *process) data(a *wire.Ask) (json.RawMessage, error) {
 	case "data.delete":
 		return nil, d.DeletePluginValue(pr.ctx, user, pr.id, in.Key)
 	case "data.all":
-		all, err := d.PluginData(pr.ctx, user, pr.id)
+		all, err := d.PluginData(pr.ctx, user, pr.id, in.Key)
 		if err != nil {
 			return nil, err
 		}

@@ -21,6 +21,7 @@ type Result struct {
 	Metadata int      `json:"metadata"`
 	Seen     int      `json:"seen"`
 	Reviews  int      `json:"reviews"`
+	Records  int      `json:"records,omitempty"` // of plugins
 	Failed   []string `json:"failed,omitempty"`
 }
 
@@ -74,7 +75,7 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 		if len(old.Template) == 0 && len(c.InformationTemplate) > 0 {
 			old.Template, changed = nil, true
 			for _, f := range c.InformationTemplate {
-				old.Template = append(old.Template, store.InformationField{Name: f.Name, Type: f.Lot})
+				old.Template = append(old.Template, store.InformationField{Name: f.Name, Type: ourField(f.Lot)})
 			}
 		}
 		if old.Description == "" && c.Description != nil && *c.Description != "" {
@@ -190,7 +191,7 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 		res.Reviews += applyRatings(ctx, st, userID, "person", pid, p.Reviews)
 		applyCollections(ctx, st, userID, "person", pid, p.Collections, collectionID)
 	}
-	return res, nil
+	return res, applyRecords(ctx, st, userID, in, &res)
 }
 
 // ensureCustom creates a work that somebody entered by hand on another server.

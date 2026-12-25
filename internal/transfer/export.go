@@ -51,12 +51,14 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 		}
 		colByID[c.ID] = c
 		item := CollectionItem{ID: c.ID, Count: c.Count, Name: c.Name, IsDefault: c.System != "",
-			Creator: Named{ID: c.UserID, Name: c.OwnerName}}
+			Creator: Named{ID: c.UserID, Name: c.OwnerName},
+			// Ryot refuses a whole file for a null here
+			Collaborators: []Collaborator{}}
 		if c.Description != "" {
 			item.Description = ptr(c.Description)
 		}
 		for _, f := range c.Template {
-			item.InformationTemplate = append(item.InformationTemplate, TemplateField{Name: f.Name, Lot: f.Type})
+			item.InformationTemplate = append(item.InformationTemplate, TemplateField{Name: f.Name, Lot: ryotField(f.Type)})
 		}
 		if item.Reviews, err = exportRatings(ctx, st, userID, "collection", c.ID); err != nil {
 			return err
@@ -152,9 +154,32 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 			out.People = append(out.People, PersonItem{Name: p.Name, Identifier: p.Identifier, Source: p.Source, Reviews: nz(ratings), Collections: colls})
 		}
 	}
+	if out.Records, err = exportRecords(ctx, st, userID); err != nil {
+		return err
+	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", " ")
 	return enc.Encode(out)
+}
+
+// Ryot writes the type of a list's field as String, Number, Date, Boolean,
+// DateTime or StringArray, and refuses a file with any other word.
+func ryotField(t string) string {
+	switch t {
+	case "number", "date", "boolean":
+		return strings.ToUpper(t[:1]) + t[1:]
+	}
+	return "String"
+}
+
+func ourField(t string) string {
+	switch t = strings.ToLower(t); t {
+	case "number", "date", "boolean":
+		return t
+	case "datetime", "date_time":
+		return "date"
+	}
+	return "string"
 }
 
 func nz(r []Rating) []Rating {

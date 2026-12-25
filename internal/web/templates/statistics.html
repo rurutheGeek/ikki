@@ -2,9 +2,9 @@
 {{define "content"}}
 {{$p := .}}{{$s := .Data.S}}
 <div class="row between mb"><h1 style="margin:0">{{t .Lang "nav.statistics"}}</h1>
-  <form method="get" class="row"><input type="date" name="from" value="{{.Data.From}}" style="width:auto"> – <input type="date" name="to" value="{{.Data.To}}" style="width:auto"><button class="btn outline">{{t .Lang "action.apply"}}</button></form></div>
+  <form method="get" class="row"><div class="row dates"><input type="date" name="from" value="{{.Data.From}}" style="width:auto"> – <input type="date" name="to" value="{{.Data.To}}" style="width:auto"></div><button class="btn outline">{{t .Lang "action.apply"}}</button></form></div>
 <div class="stats mb">
-  <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{minutes .Lang $s.TotalMinutes}}</div></div>
+  <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{if $s.TotalMinutes}}{{minutes .Lang $s.TotalMinutes}}{{else}}0{{end}}</div></div>
   <div class="card stat"><div class="dim small">{{t .Lang "stats.reviews"}}</div><div class="n">{{$s.Reviews}}</div></div>
   {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div><div class="dim small">{{stateName $p.Lang "completed"}} {{.Completed}}</div>
     <div class="dim small parts">{{if .Minutes}}<span>{{minutes $p.Lang .Minutes}}</span>{{end}}{{if .Episodes}}<span>{{t $p.Lang "item.episodes" .Episodes}}</span>{{end}}{{if .Chapters}}<span>{{t $p.Lang "item.chapters" .Chapters}}</span>{{end}}{{if .Pages}}<span>{{t $p.Lang "item.pages" .Pages}}</span>{{end}}</div></div>{{end}}

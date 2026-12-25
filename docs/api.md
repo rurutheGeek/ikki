@@ -136,7 +136,7 @@ the browser, not with a token.
 | GET | `/plugins` | The plugins of this server, whether you turned each on (`enabled`), and whether an administrator turned it on for the server (`server`) |
 | PATCH | `/plugins/{id}` | Turn one on or off for yourself: `{"enabled": true}` |
 | POST | `/plugins/{id}/call/{method}` | Run a method of its [server.js](plugins.md#serverjs) with the JSON of the body as its arguments. `403` until an administrator allowed the server part |
-| GET | `/plugins/{id}/data` | Everything it stores for you, by key |
+| GET | `/plugins/{id}/data?prefix=` | What it stores for you, by key. With `prefix`, only the keys that start with it |
 | GET | `/plugins/{id}/data/{key}` | One value. `404` when there is none |
 | PUT | `/plugins/{id}/data/{key}` | Store any JSON, up to 1 MB. A key has up to 200 letters, digits and `_ . : -` |
 | DELETE | `/plugins/{id}/data/{key}` | Delete one |

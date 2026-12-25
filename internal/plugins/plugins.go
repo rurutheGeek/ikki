@@ -98,6 +98,9 @@ type Plugin struct {
 	ItemTabs     []Place `json:"item_tabs"`
 	QuickActions []Place `json:"quick_actions"`
 
+	// Records are the lists of an export that hold what the plugin keeps.
+	Records []Record `json:"records"`
+
 	ServerPart
 
 	BuiltIn bool   `json:"-"`
@@ -106,6 +109,33 @@ type Plugin struct {
 	Style   bool   `json:"-"` // has a style.css
 	Server  bool   `json:"-"` // has a server.js
 	GitHub  Origin `json:"-"` // where it was added from
+}
+
+// Record is a list in an export whose entries the plugin keeps, each under the
+// key "Name:id". Key is where the id is in an entry, such as "details.id".
+type Record struct {
+	Name   string `json:"name"`
+	Key    string `json:"key"`
+	Plugin string `json:"-"`
+}
+
+// OwnSections are the lists of an export that ikki reads itself.
+var OwnSections = []string{"collections", "people", "metadata", "metadata_groups"}
+
+var recordPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+
+// Records returns what the plugins declare. A name belongs to the first one.
+func (s *Set) Records() []Record {
+	var out []Record
+	for _, p := range s.All() {
+		for _, r := range p.Records {
+			if !slices.ContainsFunc(out, func(x Record) bool { return x.Name == r.Name }) {
+				r.Plugin = p.ID
+				out = append(out, r)
+			}
+		}
+	}
+	return out
 }
 
 // InBrowser reports whether there is something for users to turn on.
@@ -350,6 +380,14 @@ func Read(fsys fs.FS) (*Plugin, error) {
 				}
 				x.SVG = string(svg)
 			}
+		}
+	}
+	for _, r := range p.Records {
+		if !recordPattern.MatchString(r.Name) || slices.Contains(OwnSections, r.Name) {
+			return nil, fmt.Errorf("plugin.json: records: the name %q cannot be used", r.Name)
+		}
+		if r.Key == "" {
+			return nil, fmt.Errorf("plugin.json: records: %s has no key", r.Name)
 		}
 	}
 	p.Script, p.Style, p.Server = isFile(fsys, "main.js"), isFile(fsys, "style.css"), isFile(fsys, "server.js")

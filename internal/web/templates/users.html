@@ -2,14 +2,14 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "settings.users"}}</h1>
-<table class="mb">
+<table class="mb users">
   <thead><tr><th>{{t .Lang "auth.name"}}</th><th>{{t .Lang "users.role"}}</th><th>{{t .Lang "users.last_login"}}</th><th></th></tr></thead>
   <tbody>
   {{range .Data.All}}
   <tr>
     <td>{{.Name}} {{if .IsDisabled}}<span class="badge red">{{t $p.Lang "users.disabled"}}</span>{{end}}</td>
     <td>{{if .IsAdmin}}<span class="badge">{{t $p.Lang "users.admin"}}</span>{{else}}<span class="badge gray">{{t $p.Lang "users.normal"}}</span>{{end}}</td>
-    <td class="small dim">{{if .LastLoginOn}}{{datetime .LastLoginOn}}{{end}}</td>
+    <td class="small dim" data-label="{{t $p.Lang "users.last_login"}}">{{if .LastLoginOn}}{{datetime .LastLoginOn}}{{end}}</td>
     <td>{{if ne .ID $p.User.ID}}
       <form method="post" action="/settings/users/{{.ID}}" class="row">
         {{if .IsAdmin}}<button class="btn sm subtle" name="action" value="remove_admin">{{t $p.Lang "users.remove_admin"}}</button>{{else}}<button class="btn sm subtle" name="action" value="make_admin">{{t $p.Lang "users.make_admin"}}</button>{{end}}

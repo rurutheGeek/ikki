@@ -348,7 +348,7 @@ func (s *Server) pluginData(h func(w http.ResponseWriter, r *http.Request, u *st
 }
 
 func (s *Server) apiPluginData(w http.ResponseWriter, r *http.Request, u *store.User, plugin, _ string) {
-	all, err := s.Store.PluginData(r.Context(), u.ID, plugin)
+	all, err := s.Store.PluginData(r.Context(), u.ID, plugin, r.URL.Query().Get("prefix"))
 	if err != nil {
 		apiFail(w, err, "data")
 		return

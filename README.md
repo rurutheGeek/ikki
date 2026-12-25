@@ -61,7 +61,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Private memo on each work | ✅ | ❌ |
 | Entering time played or watched | ✅ | ✅ |
 | Share links, shared collections | ✅ | ✅ |
-| Workouts and body measurements | ❌ | ✅ |
+| Workouts and body measurements | ✅ | ✅ |
 | Entering the API keys of sources in the interface | ✅ | ❌ |
 | Two-factor authentication, OpenID Connect | ✅ | ✅ |
 | Kavita and Navidrome | ✅ | ❌ |
@@ -156,8 +156,8 @@ docker exec -i ryot-db psql -U postgres -v user=NAME < ryot-export.sql > ryot.js
 ```
 
 In ikki, open **Settings → Import and export**, choose **Ryot / ikki (JSON)** and upload `ryot.json`.
-History, ratings, reviews, collections and the works you entered by hand come over; fitness data is
-skipped. It only reads the database, one user at a time, and is tested with Ryot 10.6.0. A file from
+History, ratings, reviews, collections, the works you entered by hand, workouts and measurements come
+over. It only reads the database, one user at a time, and is tested with Ryot 10.6.0. A file from
 Ryot's own export works too. Importing the same file twice does not create duplicates.
 
 ## Backups and upgrades
@@ -229,7 +229,7 @@ not in a public issue.
 
 [GPL-3.0](LICENSE). Design and features are based on [Ryot](https://github.com/IgnisDa/ryot) by IgnisDa (GPL-3.0).
 
-Icons are [Tabler Icons](https://tabler.io/icons) (MIT). Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1) by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
+Icons are [Tabler Icons](https://tabler.io/icons) (MIT). The exercises come from the [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain); their pictures and instructions load from GitHub. Translation uses [ZeroPoint-MT-en-ja-0.06B](https://huggingface.co/ZeroPoint-AI/ZeroPoint-MT-en-ja-0.06B-v0.1) by Progmate Inc. (Apache-2.0). The model is not part of ikki; it is downloaded only when an admin turns translation on.
 
 The TMDB logo (`internal/web/static/tmdb.svg`) is a trademark of TMDB, not covered by the GPL. It is shown to credit TMDB, as its [terms](https://www.themoviedb.org/api-terms-of-use) ask. This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 

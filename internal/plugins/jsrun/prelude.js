@@ -137,7 +137,7 @@
     get: async (key) => (await ask("data.get", { scope, key: String(key) })).value,
     set: async (key, value) => { await ask("data.set", { scope, key: String(key), value: value === undefined ? null : value }); },
     delete: async (key) => { await ask("data.delete", { scope, key: String(key) }); },
-    all: async () => (await ask("data.all", { scope })).value,
+    all: async (prefix = "") => (await ask("data.all", { scope, key: prefix })).value,
   });
 
   const on = (kind, name, f) => {

@@ -71,7 +71,7 @@ function start(plugin) {
     // runs a method of the plugin's server.js
     call: (method, args) => request("POST", `/plugins/${plugin.id}/call/${encodeURIComponent(method)}`, args ?? null),
     data: {
-      all: () => request("GET", data),
+      all: (prefix = "") => request("GET", data + "?prefix=" + encodeURIComponent(prefix)),
       get: (key) => request("GET", data + "/" + key).catch((e) => { if (e.status === 404) return null; throw e; }),
       set: (key, value) => request("PUT", data + "/" + key, value),
       delete: (key) => request("DELETE", data + "/" + key),

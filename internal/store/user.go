@@ -19,7 +19,13 @@ type Store struct {
 	// Incomplete is told when something is recorded on a work that lacks its
 	// details. Optional.
 	Incomplete func()
+	// Records lists what plugins keep that belongs into an export. Optional.
+	Records func() []RecordKind
 }
+
+// RecordKind is a list in an export that belongs to a plugin. The plugin keeps
+// each record under "Name:id"; Key is where the id is in the record.
+type RecordKind struct{ Plugin, Name, Key string }
 
 type ReviewScale string
 

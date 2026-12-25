@@ -52,12 +52,12 @@ func (m *memory) Setting(_ context.Context, k string) (string, error) {
 	return v, nil
 }
 func (m *memory) SetSetting(_ context.Context, k, v string) error { return m.set("s/"+k, v) }
-func (m *memory) PluginData(_ context.Context, u, p string) (map[string]json.RawMessage, error) {
+func (m *memory) PluginData(_ context.Context, u, p, prefix string) (map[string]json.RawMessage, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := map[string]json.RawMessage{}
 	for k, v := range m.list {
-		if rest, ok := strings.CutPrefix(k, u+"/"+p+"/"); ok {
+		if rest, ok := strings.CutPrefix(k, u+"/"+p+"/"); ok && strings.HasPrefix(rest, prefix) {
 			out[rest] = json.RawMessage(v)
 		}
 	}

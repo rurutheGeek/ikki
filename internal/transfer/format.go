@@ -3,17 +3,21 @@
 package transfer
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/media"
 )
 
-// CompleteExport mirrors Ryot's export (media parts only).
+// CompleteExport mirrors Ryot's export.
 type CompleteExport struct {
 	Collections    []CollectionItem `json:"collections,omitempty"`
 	People         []PersonItem     `json:"people,omitempty"`
 	Metadata       []MetadataItem   `json:"metadata,omitempty"`
 	MetadataGroups []GroupItem      `json:"metadata_groups,omitempty"`
+
+	// Records are the other lists of the file, by name; plugins declare which are theirs.
+	Records map[string][]json.RawMessage `json:"-"`
 }
 
 type MetadataItem struct {
@@ -125,7 +129,7 @@ type Collaborator struct {
 type TemplateField struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	Lot         string `json:"lot"` // string | number | date | boolean | ...
+	Lot         string `json:"lot"` // String, Number, ...: see ryotField
 	Required    *bool  `json:"required,omitempty"`
 }
 

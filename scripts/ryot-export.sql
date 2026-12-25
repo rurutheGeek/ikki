@@ -4,8 +4,8 @@
 --   docker exec -i ryot-db psql -U postgres -v user=NAME < ryot-export.sql > ryot.json
 --
 -- The file has the shape of Ryot's own export (history newest first, numbers as
--- strings, time spent in seconds). It adds "details" to works entered by hand and
--- reviews of collections, which that export leaves out.
+-- strings, time spent in seconds). It adds what that export leaves out: "details" of
+-- works and exercises entered by hand, reviews of collections, and units of measurements.
 \set QUIET on
 \set ON_ERROR_STOP on
 \pset format unaligned
@@ -159,6 +159,31 @@ SELECT json_build_object(
     FROM mine e JOIN person p ON p.id = e.entity_id
     LEFT JOIN ratings r ON r.entity_lot = 'person' AND r.entity_id = p.id
     LEFT JOIN memberships c ON c.entity_lot = 'person' AND c.entity_id = p.id
-    WHERE e.entity_lot = 'person')
+    WHERE e.entity_lot = 'person'),
+  'workouts', (SELECT coalesce(json_agg(json_build_object(
+      'details', jsonb_strip_nulls(to_jsonb(w) - 'user_id'), 'collections', coalesce(c.items, '[]')) ORDER BY w.end_time DESC, w.id), '[]')
+    FROM workout w LEFT JOIN memberships c ON c.entity_lot = 'workout' AND c.entity_id = w.id
+    WHERE w.user_id = (SELECT id FROM me)),
+  'workout_templates', (SELECT coalesce(json_agg(json_build_object(
+      'details', jsonb_strip_nulls(to_jsonb(w) - 'user_id'), 'collections', coalesce(c.items, '[]')) ORDER BY w.created_on DESC, w.id), '[]')
+    FROM workout_template w LEFT JOIN memberships c ON c.entity_lot = 'workout_template' AND c.entity_id = w.id
+    WHERE w.user_id = (SELECT id FROM me)),
+  'measurements', (SELECT coalesce(json_agg(json_strip_nulls(json_build_object(
+      'timestamp', u.timestamp, 'name', u.name, 'comment', u.comment, 'information', u.information,
+      'units', (SELECT json_object_agg(s->>'name', s->>'unit') FROM "user" p, jsonb_array_elements(
+          CASE WHEN jsonb_typeof(p.preferences->'fitness'->'measurements'->'statistics') = 'array' THEN p.preferences->'fitness'->'measurements'->'statistics' ELSE '[]' END) s
+        WHERE p.id = u.user_id AND s->>'unit' <> ''
+          AND u.information->'statistics' @> jsonb_build_array(jsonb_build_object('name', s->>'name')))
+    )) ORDER BY u.timestamp), '[]')
+    FROM user_measurement u WHERE u.user_id = (SELECT id FROM me)),
+  'exercises', (SELECT coalesce(json_agg(json_strip_nulls(json_build_object(
+      'id', x.id, 'name', x.name, 'reviews', coalesce(r.items, '[]'), 'collections', coalesce(c.items, '[]'),
+      'details', CASE WHEN x.source = 'custom' THEN json_build_object('lot', x.lot, 'level', x.level, 'force', x.force, 'mechanic', x.mechanic,
+        'equipment', x.equipment, 'muscles', x.muscles, 'instructions', x.instructions, 'images', x.assets->'remote_images') END
+    )) ORDER BY x.id), '[]')
+    FROM exercise x
+    LEFT JOIN ratings r ON r.entity_lot = 'exercise' AND r.entity_id = x.id
+    LEFT JOIN memberships c ON c.entity_lot = 'exercise' AND c.entity_id = x.id
+    WHERE r.items IS NOT NULL OR c.items IS NOT NULL OR x.created_by_user_id = (SELECT id FROM me))
 );
 COMMIT;

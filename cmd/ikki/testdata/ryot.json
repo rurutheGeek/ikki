@@ -574,5 +574,1327 @@
   }
  ],
  "metadata_groups": [],
- "people": []
+ "people": [],
+ "workouts": [
+  {
+   "details": {
+    "id": "wor_IapbaR7t1OjQ",
+    "name": "脚の日",
+    "summary": {
+     "total": {
+      "reps": "62",
+      "weight": "1725",
+      "distance": "3.1",
+      "duration": "27.0",
+      "rest_time": 120,
+      "personal_bests_achieved": 3
+     },
+     "focused": {
+      "lots": [
+       {
+        "lot": "reps_and_weight",
+        "exercises": [
+         0,
+         3
+        ]
+       },
+       {
+        "lot": "distance_and_duration",
+        "exercises": [
+         1
+        ]
+       },
+       {
+        "lot": "reps_and_duration",
+        "exercises": [
+         2
+        ]
+       }
+      ],
+      "forces": [
+       {
+        "force": "push",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "force": "pull",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "levels": [
+       {
+        "level": "beginner",
+        "exercises": [
+         0,
+         1,
+         2,
+         3
+        ]
+       }
+      ],
+      "muscles": [
+       {
+        "muscle": "quadriceps",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "hamstrings",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "glutes",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "calves",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "triceps",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "chest",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "lower_back",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "muscle": "abdominals",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "equipments": [
+       {
+        "equipment": "body_only",
+        "exercises": [
+         2,
+         3
+        ]
+       },
+       {
+        "equipment": "barbell",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "equipment": "machine",
+        "exercises": [
+         1
+        ]
+       }
+      ]
+     },
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "rpe": 8,
+        "note": "きつい",
+        "totals": {
+         "weight": "425"
+        },
+        "rest_time": 120,
+        "statistic": {
+         "reps": "5",
+         "one_rm": "95.625",
+         "volume": "425",
+         "weight": "85"
+        },
+        "confirmed_at": "2024-05-08T09:05:00Z",
+        "personal_bests": [
+         "weight"
+        ]
+       },
+       "num_sets": 3,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "pace": "0.1215686274509803921568627451",
+         "distance": "3.1",
+         "duration": "25.5"
+        },
+        "confirmed_at": "2024-05-08T09:30:00Z",
+        "personal_bests": []
+       },
+       "num_sets": 1,
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "reps": "15",
+         "duration": "1.5"
+        },
+        "confirmed_at": "2024-05-08T09:50:00Z",
+        "personal_bests": []
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "totals": {
+         "weight": "0"
+        },
+        "statistic": {
+         "reps": "20",
+         "one_rm": "0",
+         "volume": "0",
+         "weight": "0"
+        },
+        "confirmed_at": "2024-05-08T10:00:00Z",
+        "personal_bests": []
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      }
+     ]
+    },
+    "duration": 4530,
+    "end_time": "2024-05-08T10:15:30+00:00",
+    "start_time": "2024-05-08T09:00:00+00:00",
+    "information": {
+     "comment": "調子よい\n二行目",
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "warm_up",
+         "totals": {
+          "weight": "400"
+         },
+         "statistic": {
+          "reps": "10",
+          "one_rm": "53.333333333333333333333333332",
+          "volume": "400",
+          "weight": "40"
+         },
+         "confirmed_at": "2024-05-08T09:01:00Z",
+         "personal_bests": []
+        },
+        {
+         "lot": "normal",
+         "rpe": 8,
+         "note": "きつい",
+         "totals": {
+          "weight": "425"
+         },
+         "rest_time": 120,
+         "statistic": {
+          "reps": "5",
+          "one_rm": "95.625",
+          "volume": "425",
+          "weight": "85"
+         },
+         "confirmed_at": "2024-05-08T09:05:00Z",
+         "personal_bests": [
+          "weight"
+         ]
+        },
+        {
+         "lot": "failure",
+         "totals": {
+          "weight": "900"
+         },
+         "statistic": {
+          "reps": "12",
+          "one_rm": "105.00",
+          "volume": "900",
+          "weight": "75"
+         },
+         "confirmed_at": "2024-05-08T09:09:00Z",
+         "personal_bests": [
+          "one_rm",
+          "volume"
+         ]
+        }
+       ],
+       "notes": [
+        "深く"
+       ],
+       "total": {
+        "reps": "27",
+        "weight": "1725",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 120,
+        "personal_bests_achieved": 3
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "pace": "0.1215686274509803921568627451",
+          "distance": "3.1",
+          "duration": "25.5"
+         },
+         "confirmed_at": "2024-05-08T09:30:00Z",
+         "personal_bests": []
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "0",
+        "weight": "0",
+        "distance": "3.1",
+        "duration": "25.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 0
+       },
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "reps": "15",
+          "duration": "1.5"
+         },
+         "confirmed_at": "2024-05-08T09:50:00Z",
+         "personal_bests": []
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "15",
+        "weight": "0",
+        "distance": "0",
+        "duration": "1.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 0
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {
+          "weight": "0"
+         },
+         "statistic": {
+          "reps": "20",
+          "one_rm": "0",
+          "volume": "0",
+          "weight": "0"
+         },
+         "confirmed_at": "2024-05-08T10:00:00Z",
+         "personal_bests": []
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "20",
+        "weight": "0",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 0,
+        "personal_bests_achieved": 0
+       },
+       "unit_system": "Metric"
+      }
+     ],
+     "supersets": [
+      {
+       "color": "red",
+       "exercises": [
+        0,
+        2
+       ]
+      }
+     ]
+    },
+    "repeated_from": "wor_HtA8r08x9Gbl",
+    "calories_burnt": 320.5
+   },
+   "collections": []
+  },
+  {
+   "details": {
+    "id": "wor_HtA8r08x9Gbl",
+    "name": "脚の日",
+    "summary": {
+     "total": {
+      "reps": "62",
+      "weight": "1640",
+      "distance": "3.1",
+      "duration": "27.0",
+      "rest_time": 120,
+      "personal_bests_achieved": 13
+     },
+     "focused": {
+      "lots": [
+       {
+        "lot": "reps_and_weight",
+        "exercises": [
+         0,
+         3
+        ]
+       },
+       {
+        "lot": "distance_and_duration",
+        "exercises": [
+         1
+        ]
+       },
+       {
+        "lot": "reps_and_duration",
+        "exercises": [
+         2
+        ]
+       }
+      ],
+      "forces": [
+       {
+        "force": "push",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "force": "pull",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "levels": [
+       {
+        "level": "beginner",
+        "exercises": [
+         0,
+         1,
+         2,
+         3
+        ]
+       }
+      ],
+      "muscles": [
+       {
+        "muscle": "calves",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "hamstrings",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "glutes",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "quadriceps",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "chest",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "triceps",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "lower_back",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "muscle": "abdominals",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "equipments": [
+       {
+        "equipment": "body_only",
+        "exercises": [
+         2,
+         3
+        ]
+       },
+       {
+        "equipment": "barbell",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "equipment": "machine",
+        "exercises": [
+         1
+        ]
+       }
+      ]
+     },
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "rpe": 8,
+        "note": "きつい",
+        "totals": {
+         "weight": "400"
+        },
+        "rest_time": 120,
+        "statistic": {
+         "reps": "5",
+         "one_rm": "90",
+         "volume": "400",
+         "weight": "80"
+        },
+        "confirmed_at": "2024-05-01T09:05:00Z",
+        "personal_bests": [
+         "weight"
+        ]
+       },
+       "num_sets": 3,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "pace": "0.1215686274509803921568627451",
+         "distance": "3.1",
+         "duration": "25.5"
+        },
+        "confirmed_at": "2024-05-01T09:30:00Z",
+        "personal_bests": [
+         "pace",
+         "time",
+         "distance"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "reps": "15",
+         "duration": "1.5"
+        },
+        "confirmed_at": "2024-05-01T09:50:00Z",
+        "personal_bests": [
+         "reps",
+         "time"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "totals": {
+         "weight": "0"
+        },
+        "statistic": {
+         "reps": "20",
+         "one_rm": "0",
+         "volume": "0",
+         "weight": "0"
+        },
+        "confirmed_at": "2024-05-01T10:00:00Z",
+        "personal_bests": [
+         "reps",
+         "one_rm",
+         "weight",
+         "volume"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      }
+     ]
+    },
+    "duration": 4530,
+    "end_time": "2024-05-01T10:15:30+00:00",
+    "start_time": "2024-05-01T09:00:00+00:00",
+    "information": {
+     "comment": "調子よい\n二行目",
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "warm_up",
+         "totals": {
+          "weight": "400"
+         },
+         "statistic": {
+          "reps": "10",
+          "one_rm": "53.333333333333333333333333332",
+          "volume": "400",
+          "weight": "40"
+         },
+         "confirmed_at": "2024-05-01T09:01:00Z",
+         "personal_bests": []
+        },
+        {
+         "lot": "normal",
+         "rpe": 8,
+         "note": "きつい",
+         "totals": {
+          "weight": "400"
+         },
+         "rest_time": 120,
+         "statistic": {
+          "reps": "5",
+          "one_rm": "90",
+          "volume": "400",
+          "weight": "80"
+         },
+         "confirmed_at": "2024-05-01T09:05:00Z",
+         "personal_bests": [
+          "weight"
+         ]
+        },
+        {
+         "lot": "failure",
+         "totals": {
+          "weight": "840"
+         },
+         "statistic": {
+          "reps": "12",
+          "one_rm": "98.00",
+          "volume": "840",
+          "weight": "70"
+         },
+         "confirmed_at": "2024-05-01T09:09:00Z",
+         "personal_bests": [
+          "reps",
+          "one_rm",
+          "volume"
+         ]
+        }
+       ],
+       "notes": [
+        "深く"
+       ],
+       "total": {
+        "reps": "27",
+        "weight": "1640",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 120,
+        "personal_bests_achieved": 4
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "pace": "0.1215686274509803921568627451",
+          "distance": "3.1",
+          "duration": "25.5"
+         },
+         "confirmed_at": "2024-05-01T09:30:00Z",
+         "personal_bests": [
+          "pace",
+          "time",
+          "distance"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "0",
+        "weight": "0",
+        "distance": "3.1",
+        "duration": "25.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 3
+       },
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "reps": "15",
+          "duration": "1.5"
+         },
+         "confirmed_at": "2024-05-01T09:50:00Z",
+         "personal_bests": [
+          "reps",
+          "time"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "15",
+        "weight": "0",
+        "distance": "0",
+        "duration": "1.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 2
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {
+          "weight": "0"
+         },
+         "statistic": {
+          "reps": "20",
+          "one_rm": "0",
+          "volume": "0",
+          "weight": "0"
+         },
+         "confirmed_at": "2024-05-01T10:00:00Z",
+         "personal_bests": [
+          "reps",
+          "one_rm",
+          "weight",
+          "volume"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "20",
+        "weight": "0",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 0,
+        "personal_bests_achieved": 4
+       },
+       "unit_system": "Metric"
+      }
+     ],
+     "supersets": [
+      {
+       "color": "red",
+       "exercises": [
+        0,
+        2
+       ]
+      }
+     ]
+    },
+    "calories_burnt": 320.5
+   },
+   "collections": []
+  }
+ ],
+ "workout_templates": [
+  {
+   "details": {
+    "id": "wot_test1",
+    "name": "基本",
+    "summary": {
+     "total": {
+      "reps": "62",
+      "weight": "1640",
+      "distance": "3.1",
+      "duration": "27.0",
+      "rest_time": 120,
+      "personal_bests_achieved": 13
+     },
+     "focused": {
+      "lots": [
+       {
+        "lot": "reps_and_weight",
+        "exercises": [
+         0,
+         3
+        ]
+       },
+       {
+        "lot": "distance_and_duration",
+        "exercises": [
+         1
+        ]
+       },
+       {
+        "lot": "reps_and_duration",
+        "exercises": [
+         2
+        ]
+       }
+      ],
+      "forces": [
+       {
+        "force": "push",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "force": "pull",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "levels": [
+       {
+        "level": "beginner",
+        "exercises": [
+         0,
+         1,
+         2,
+         3
+        ]
+       }
+      ],
+      "muscles": [
+       {
+        "muscle": "calves",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "hamstrings",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "glutes",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "quadriceps",
+        "exercises": [
+         0,
+         1
+        ]
+       },
+       {
+        "muscle": "chest",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "triceps",
+        "exercises": [
+         2
+        ]
+       },
+       {
+        "muscle": "lower_back",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "muscle": "abdominals",
+        "exercises": [
+         3
+        ]
+       }
+      ],
+      "equipments": [
+       {
+        "equipment": "body_only",
+        "exercises": [
+         2,
+         3
+        ]
+       },
+       {
+        "equipment": "barbell",
+        "exercises": [
+         0
+        ]
+       },
+       {
+        "equipment": "machine",
+        "exercises": [
+         1
+        ]
+       }
+      ]
+     },
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "rpe": 8,
+        "note": "きつい",
+        "totals": {
+         "weight": "400"
+        },
+        "rest_time": 120,
+        "statistic": {
+         "reps": "5",
+         "one_rm": "90",
+         "volume": "400",
+         "weight": "80"
+        },
+        "confirmed_at": "2024-05-01T09:05:00Z",
+        "personal_bests": [
+         "weight"
+        ]
+       },
+       "num_sets": 3,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "pace": "0.1215686274509803921568627451",
+         "distance": "3.1",
+         "duration": "25.5"
+        },
+        "confirmed_at": "2024-05-01T09:30:00Z",
+        "personal_bests": [
+         "pace",
+         "time",
+         "distance"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "best_set": {
+        "lot": "normal",
+        "totals": {},
+        "statistic": {
+         "reps": "15",
+         "duration": "1.5"
+        },
+        "confirmed_at": "2024-05-01T09:50:00Z",
+        "personal_bests": [
+         "reps",
+         "time"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "best_set": {
+        "lot": "normal",
+        "totals": {
+         "weight": "0"
+        },
+        "statistic": {
+         "reps": "20",
+         "one_rm": "0",
+         "volume": "0",
+         "weight": "0"
+        },
+        "confirmed_at": "2024-05-01T10:00:00Z",
+        "personal_bests": [
+         "reps",
+         "one_rm",
+         "weight",
+         "volume"
+        ]
+       },
+       "num_sets": 1,
+       "unit_system": "Metric"
+      }
+     ]
+    },
+    "created_on": "2026-12-25T07:32:06.258126+00:00",
+    "information": {
+     "comment": "調子よい\n二行目",
+     "exercises": [
+      {
+       "id": "Barbell Squat",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "warm_up",
+         "totals": {
+          "weight": "400"
+         },
+         "statistic": {
+          "reps": "10",
+          "one_rm": "53.333333333333333333333333332",
+          "volume": "400",
+          "weight": "40"
+         },
+         "confirmed_at": "2024-05-01T09:01:00Z",
+         "personal_bests": []
+        },
+        {
+         "lot": "normal",
+         "rpe": 8,
+         "note": "きつい",
+         "totals": {
+          "weight": "400"
+         },
+         "rest_time": 120,
+         "statistic": {
+          "reps": "5",
+          "one_rm": "90",
+          "volume": "400",
+          "weight": "80"
+         },
+         "confirmed_at": "2024-05-01T09:05:00Z",
+         "personal_bests": [
+          "weight"
+         ]
+        },
+        {
+         "lot": "failure",
+         "totals": {
+          "weight": "840"
+         },
+         "statistic": {
+          "reps": "12",
+          "one_rm": "98.00",
+          "volume": "840",
+          "weight": "70"
+         },
+         "confirmed_at": "2024-05-01T09:09:00Z",
+         "personal_bests": [
+          "reps",
+          "one_rm",
+          "volume"
+         ]
+        }
+       ],
+       "notes": [
+        "深く"
+       ],
+       "total": {
+        "reps": "27",
+        "weight": "1640",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 120,
+        "personal_bests_achieved": 4
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "Running, Treadmill",
+       "lot": "distance_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "pace": "0.1215686274509803921568627451",
+          "distance": "3.1",
+          "duration": "25.5"
+         },
+         "confirmed_at": "2024-05-01T09:30:00Z",
+         "personal_bests": [
+          "pace",
+          "time",
+          "distance"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "0",
+        "weight": "0",
+        "distance": "3.1",
+        "duration": "25.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 3
+       },
+       "unit_system": "Imperial"
+      },
+      {
+       "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+       "lot": "reps_and_duration",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {},
+         "statistic": {
+          "reps": "15",
+          "duration": "1.5"
+         },
+         "confirmed_at": "2024-05-01T09:50:00Z",
+         "personal_bests": [
+          "reps",
+          "time"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "15",
+        "weight": "0",
+        "distance": "0",
+        "duration": "1.5",
+        "rest_time": 0,
+        "personal_bests_achieved": 2
+       },
+       "unit_system": "Metric"
+      },
+      {
+       "id": "3/4 Sit-Up",
+       "lot": "reps_and_weight",
+       "sets": [
+        {
+         "lot": "normal",
+         "totals": {
+          "weight": "0"
+         },
+         "statistic": {
+          "reps": "20",
+          "one_rm": "0",
+          "volume": "0",
+          "weight": "0"
+         },
+         "confirmed_at": "2024-05-01T10:00:00Z",
+         "personal_bests": [
+          "reps",
+          "one_rm",
+          "weight",
+          "volume"
+         ]
+        }
+       ],
+       "notes": [],
+       "total": {
+        "reps": "20",
+        "weight": "0",
+        "distance": "0",
+        "duration": "0",
+        "rest_time": 0,
+        "personal_bests_achieved": 4
+       },
+       "unit_system": "Metric"
+      }
+     ],
+     "supersets": [
+      {
+       "color": "red",
+       "exercises": [
+        0,
+        2
+       ]
+      }
+     ]
+    }
+   },
+   "collections": []
+  }
+ ],
+ "measurements": [
+  {
+   "timestamp": "2024-05-01T07:00:00.123456+00:00",
+   "name": "朝",
+   "comment": "起床後",
+   "information": {
+    "assets": {
+     "s3_images": [],
+     "s3_videos": [],
+     "remote_images": [],
+     "remote_videos": []
+    },
+    "statistics": [
+     {
+      "name": "weight",
+      "value": "70.5"
+     },
+     {
+      "name": "body_fat",
+      "value": "18.2"
+     }
+    ]
+   },
+   "units": {
+    "weight": "kg"
+   }
+  },
+  {
+   "timestamp": "2024-06-01T07:00:00+00:00",
+   "name": "朝",
+   "comment": "起床後",
+   "information": {
+    "assets": {
+     "s3_images": [],
+     "s3_videos": [],
+     "remote_images": [],
+     "remote_videos": []
+    },
+    "statistics": [
+     {
+      "name": "weight",
+      "value": "69.8"
+     },
+     {
+      "name": "body_fat",
+      "value": "18.2"
+     }
+    ]
+   },
+   "units": {
+    "weight": "kg"
+   }
+  }
+ ],
+ "exercises": [
+  {
+   "id": "Barbell Squat",
+   "name": "Barbell Squat",
+   "reviews": [
+    {
+     "rating": "90",
+     "review": {
+      "text": "王様",
+      "spoiler": false,
+      "date": "2026-12-25T07:31:42.682354+00:00",
+      "visibility": "private"
+     }
+    }
+   ],
+   "collections": []
+  },
+  {
+   "id": "壁押し_reps_and_duration_usr_lbR1O1e9MLuq",
+   "name": "壁押し",
+   "reviews": [],
+   "collections": [
+    {
+     "rank": "0",
+     "collection_id": "col_mXe_q-oj94Fj",
+     "collection_name": "Custom",
+     "creator_user_id": "usr_lbR1O1e9MLuq",
+     "created_on": "2026-12-25T07:31:42.615966+00:00",
+     "last_updated_on": "2026-12-25T07:31:42.615966+00:00"
+    }
+   ],
+   "details": {
+    "lot": "reps_and_duration",
+    "level": "beginner",
+    "equipment": "body_only",
+    "muscles": [
+     "chest",
+     "triceps"
+    ],
+    "instructions": [
+     "壁を押す"
+    ],
+    "images": []
+   }
+  }
+ ]
 }

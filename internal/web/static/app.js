@@ -36,6 +36,25 @@
     b.textContent = b.dataset.less;
     b.dataset.less = words;
   });
+  // reviews of one height: the button shows where something is cut off
+  var folds = document.querySelectorAll(".fold");
+  function fold() {
+    folds.forEach(function (f) {
+      if (f.classList.contains("open")) return;
+      var inner = f.firstElementChild, cut = inner.scrollHeight > inner.clientHeight + 1;
+      f.classList.toggle("more", cut);
+      f.querySelector("[data-fold]").hidden = !cut;
+    });
+  }
+  if (folds.length) { fold(); window.addEventListener("resize", fold); }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fold]");
+    if (!b) return;
+    var open = b.parentElement.classList.toggle("open"), words = b.textContent;
+    b.textContent = b.dataset.less;
+    b.dataset.less = words;
+    b.setAttribute("aria-expanded", open);
+  });
   // the search of everything: ask for all kinds at once, but add the rows from
   // the top down, so that nothing already on the page moves
   var found = document.querySelector("[data-search]");

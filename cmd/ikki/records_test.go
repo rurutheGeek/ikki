@@ -146,6 +146,12 @@ func TestReviewsAndComments(t *testing.T) {
 	mustContain(t, page, "not for me")
 
 	bob.post("/review/"+rid+"/comment", "text", "why?")
+	for _, page := range []string{"/", "/activity"} {
+		mustContain(t, bob.get(page).Body, "why?")
+	}
+	reply := `action="/review/` + rid + `/comment"`
+	mustContain(t, bob.get("/activity").Body, reply)
+	mustNotContain(t, bob.get("/").Body, reply) // the first page is for reading
 	var cid string
 	a.st.DB.QueryRow(`SELECT id FROM review_comment WHERE user_id = ?`, ub.ID).Scan(&cid)
 	likes := func() int {

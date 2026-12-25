@@ -1,0 +1,14 @@
+{
+  "id": "fitness",
+  "name": {"en": "Fitness", "ja": "フィットネス"},
+  "version": "1.0.0",
+  "author": "ikki",
+  "api": 1,
+  "pages": [{"id": "log", "title": {"en": "Fitness", "ja": "フィットネス"}, "icon": "barbell.svg"}],
+  "records": [
+    {"name": "workouts", "key": "details.id"},
+    {"name": "workout_templates", "key": "details.id"},
+    {"name": "measurements", "key": "timestamp"},
+    {"name": "exercises", "key": "id"}
+  ]
+}

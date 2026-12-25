@@ -26,7 +26,7 @@
     <td>{{nameOf $p.Lang "import.source." .Source}}</td>
     <td class="small">{{datetime .StartedOn}}</td>
     <td class="small">{{if not .FinishedOn}}<span class="badge">{{t $p.Lang "import.in_progress"}}</span>{{else if .Error}}<span class="badge red">{{t $p.Lang "import.failed"}}</span> {{.Error}}{{else}}<span class="badge green">{{t $p.Lang "import.done"}}</span>
-      {{t $p.Lang "import.counts" .Result.Metadata .Result.Seen .Result.Reviews}}{{if .Result.Failed}}<details><summary>{{len .Result.Failed}} ×</summary>{{range .Result.Failed}}<div>{{.}}</div>{{end}}</details>{{end}}{{end}}</td>
+      {{t $p.Lang "import.counts" .Result.Metadata .Result.Seen .Result.Reviews}}{{if .Result.Records}}{{t $p.Lang "import.records" .Result.Records}}{{end}}{{if .Result.Failed}}<details><summary>{{len .Result.Failed}} ×</summary>{{range .Result.Failed}}<div>{{.}}</div>{{end}}</details>{{end}}{{end}}</td>
   </tr>{{end}}</tbody>
 </table>
 {{end}}

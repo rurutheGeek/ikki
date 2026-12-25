@@ -85,7 +85,7 @@
 {{end}}
 {{end}}
 
-{{define "review"}}{{/* .R *store.Review, .P page, .Next */}}
+{{define "review"}}{{/* .R *store.Review, .P page, .Next, .Fold: a fixed height, with a button for the rest and no form to reply */}}
 {{$r := .R}}{{$p := .P}}
 <div class="review">
   <div class="row between">
@@ -104,8 +104,8 @@
       {{end}}
     </div>
   </div>
+  {{if .Fold}}<div class="fold"><div class="fold-in">{{end}}
   {{if $r.Text}}<div class="body {{if and $r.IsSpoiler (not $p.User.Preferences.ShowSpoilers)}}spoiler{{end}}">{{$r.Text}}</div>{{end}}
-  {{if or $r.Comments true}}
   <div class="comments">
     {{range $r.Comments}}
     <div class="comment row between">
@@ -118,12 +118,12 @@
       </div>
     </div>
     {{end}}
+  {{if .Fold}}</div></div><button type="button" class="btn outline sm" data-fold data-less="{{t $p.Lang "item.less"}}" hidden>{{t $p.Lang "item.more"}}</button></div>{{else}}
     <form method="post" action="/review/{{$r.ID}}/comment" class="row"><input type="hidden" name="next" value="{{.Next}}">
       <input class="grow" name="text" maxlength="2000" placeholder="{{t $p.Lang "review.reply_placeholder"}}" required style="width:auto">
       <button class="btn sm outline">{{t $p.Lang "review.reply"}}</button>
     </form>
-  </div>
-  {{end}}
+  </div>{{end}}
 </div>
 {{end}}
 
@@ -180,11 +180,11 @@
 {{end}}
 
 {{define "feed_item"}}{{$a := .A}}{{$p := .P}}
-<div class="card feed-item">
+<div class="card feed-item{{if .Fold}} fixed{{end}}">
   <a class="img" href="/item/{{$a.Metadata.ID}}">{{with $a.Metadata.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</a>
   <div class="stack" style="gap:.35rem">
     <div><a href="/item/{{$a.Metadata.ID}}"><strong>{{$a.Metadata.Title}}</strong></a> <span class="badge gray">{{lotName $p.Lang $a.Metadata.Lot}}</span></div>
-    {{template "review" (dict "R" $a.Review "P" $p "Next" .Next)}}
+    {{template "review" (dict "R" $a.Review "P" $p "Next" .Next "Fold" .Fold)}}
   </div>
 </div>
 {{end}}

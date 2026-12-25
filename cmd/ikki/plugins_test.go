@@ -262,6 +262,12 @@ func TestPluginData(t *testing.T) {
 	if len(all) != 1 || len(all["set.2026-01-01"].([]any)) != 1 {
 		t.Fatalf("data = %v", all)
 	}
+	for prefix, want := range map[string]int{"set.": 1, "other": 0} {
+		all = nil
+		if al.must("GET", "/plugins/notes/data?prefix="+prefix, nil, &all, 200); len(all) != want {
+			t.Errorf("prefix %s = %v", prefix, all)
+		}
+	}
 	for _, x := range []struct {
 		who  *api
 		path string

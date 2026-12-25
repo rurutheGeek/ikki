@@ -15,6 +15,7 @@ after a minute without use.
 
 | Comes with ikki | What it does |
 |---|---|
+| Fitness | Workouts, templates, exercises and measurements. Takes over those of Ryot |
 | Recommendations | Works you may like, from what you rated well and from what others on the server rated well |
 | Steam | Games from the Steam store, in the language of the server (`IKKI_DEFAULT_LANGUAGE`). No key is needed |
 
@@ -133,8 +134,8 @@ ikki.source("shelf", {
 An administrator enters the key and allows it, and Shelf is in the search for books.
 
 To share a plugin, put its folder in a public repository on GitHub, with `plugin.json` at
-the top. [`plugins/recommendations`](../plugins/recommendations) and
-[`plugins/steam`](../plugins/steam) are complete examples. The plugins that come with ikki
+the top. [`plugins/recommendations`](../plugins/recommendations),
+[`plugins/fitness`](../plugins/fitness) and [`plugins/steam`](../plugins/steam) are complete examples. The plugins that come with ikki
 use only what is described here.
 
 ### plugin.json
@@ -150,8 +151,9 @@ use only what is described here.
 | `home` | Sections at the end of the home page. `page` names the page that "See all" opens |
 | `item_tabs` | Tabs on the page of every work |
 | `quick_actions` | Entries in the quick menu of every card |
+| `records` | What of the stored data belongs into **Settings → Import and export**, see [below](#records) |
 
-Each of these four is a list of entries with an `id` and a `title`. Names and titles are either one text
+Each of the first four is a list of entries with an `id` and a `title`. Names and titles are either one text
 or one for each language: `{"en": "Notes", "ja": "メモ"}`. They are declared here so that
 the page has its final layout before the script runs.
 
@@ -179,6 +181,15 @@ A plugin needs at least one of `main.js`, `style.css` and `server.js`. `style.cs
 theme needs nothing else. Colors are CSS variables such as `--primary` and `--bg`, at the
 top of [`app.css`](../internal/web/static/app.css).
 
+### Records
+
+A list of `name` and `key`, such as `{"name": "workouts", "key": "details.id"}`. The export
+then has a list `workouts` with everything that is stored under keys that start with
+`workouts:`. An import stores each entry of such a list under `workouts:` and the entry's own
+id, which is found at `key`, and turns the plugin on for that user. What is already stored
+under the same key stays. An id that does not fit into a key is replaced by its hash, so
+read the id from the entry, not from the key. A time is written in UTC.
+
 ### main.js
 
 A JavaScript module, loaded on every page. Its default export is called with one object:
@@ -191,7 +202,7 @@ A JavaScript module, loaded on every page. Its default export is called with one
 | `ikki.quickAction(id, run)` | Runs when the entry is chosen: `run({item, title})` |
 | `ikki.api(method, path, body)` | Calls the [JSON API](api.md) as the user, e.g. `ikki.api("GET", "/media?lot=anime")`. Throws an error with a `status` when it fails |
 | `ikki.call(name, args)` | Runs a method of the plugin's `server.js` and answers its result |
-| `ikki.data.get(key)`, `.set(key, value)`, `.delete(key)`, `.all()` | What the plugin stores for the user: any JSON up to 1 MB for each key. `get` answers `null` when there is nothing |
+| `ikki.data.get(key)`, `.set(key, value)`, `.delete(key)`, `.all(prefix)` | What the plugin stores for the user: any JSON up to 1 MB for each key. `get` answers `null` when there is nothing; `all` answers an object of the keys that start with the prefix, or of every key without one |
 | `ikki.cards(ids)` | The cards of works (at most 100), as elements, with their ratings and quick menu |
 | `ikki.say(message, undo)` | A short message at the bottom. With the function `undo` it has an Undo button. An empty message says that saving failed |
 | `ikki.t(texts)` | The text in the user's language, from `{"en": "...", "ja": "..."}` |
@@ -277,7 +288,7 @@ HTTP: `404` that there is no such thing, `429` that ikki should try again later 
 |---|---|
 | `ikki.json(url, {method, headers, body})` | Fetches and reads JSON. A `body` that is an object is sent as JSON, with `POST`. Throws an error with a `status` when the answer is not a success |
 | `ikki.settings` | What the administrator filled in, by name |
-| `ikki.data.get(key)`, `.set(key, value)`, `.delete(key)`, `.all()` | What the plugin stores for itself, such as a token |
+| `ikki.data.get(key)`, `.set(key, value)`, `.delete(key)`, `.all(prefix)` | What the plugin stores for itself, such as a token |
 | `ikki.text(html)` | The text of some HTML |
 | `ikki.hash(algorithm, data, key)` | `md5`, `sha1`, `sha256` or `sha512` in hexadecimal; with a `key`, the HMAC |
 | `ikki.lang`, `ikki.version` | The default language of the server; the version of ikki |

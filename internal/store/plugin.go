@@ -49,9 +49,11 @@ func (p Preferences) WithPlugin(id string, on bool) Preferences {
 
 // What a plugin keeps belongs to a user, or with userID "" to the plugin itself.
 
-// PluginData returns everything a plugin keeps for a user.
-func (s *Store) PluginData(ctx context.Context, userID, pluginID string) (map[string]json.RawMessage, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT key, value FROM plugin_data WHERE coalesce(user_id, '') = ? AND plugin_id = ?`, userID, pluginID)
+// PluginData returns what a plugin keeps for a user under keys that start with
+// prefix, which may be empty.
+func (s *Store) PluginData(ctx context.Context, userID, pluginID, prefix string) (map[string]json.RawMessage, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT key, value FROM plugin_data WHERE coalesce(user_id, '') = ? AND plugin_id = ?
+		AND substr(key, 1, length(?)) = ?`, userID, pluginID, prefix, prefix)
 	if err != nil {
 		return nil, err
 	}
