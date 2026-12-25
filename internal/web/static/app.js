@@ -41,7 +41,7 @@
   function fold() {
     folds.forEach(function (f) {
       if (f.classList.contains("open")) return;
-      var inner = f.firstElementChild, cut = inner.scrollHeight > inner.clientHeight + 1;
+      var inner = f.querySelector(".fold-in"), cut = inner.scrollHeight > inner.clientHeight + 1;
       f.classList.toggle("more", cut);
       f.querySelector("[data-fold]").hidden = !cut;
     });
@@ -50,7 +50,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-fold]");
     if (!b) return;
-    var open = b.parentElement.classList.toggle("open"), words = b.textContent;
+    var open = b.closest(".fold").classList.toggle("open"), words = b.textContent;
     b.textContent = b.dataset.less;
     b.dataset.less = words;
     b.setAttribute("aria-expanded", open);

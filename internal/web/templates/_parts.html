@@ -85,7 +85,7 @@
 {{end}}
 {{end}}
 
-{{define "review"}}{{/* .R *store.Review, .P page, .Next, .Fold: a fixed height, with a button for the rest and no form to reply */}}
+{{define "review"}}{{/* .R *store.Review, .P page, .Next */}}
 {{$r := .R}}{{$p := .P}}
 <div class="review">
   <div class="row between">
@@ -104,7 +104,6 @@
       {{end}}
     </div>
   </div>
-  {{if .Fold}}<div class="fold"><div class="fold-in">{{end}}
   {{if $r.Text}}<div class="body {{if and $r.IsSpoiler (not $p.User.Preferences.ShowSpoilers)}}spoiler{{end}}">{{$r.Text}}</div>{{end}}
   <div class="comments">
     {{range $r.Comments}}
@@ -118,12 +117,11 @@
       </div>
     </div>
     {{end}}
-  {{if .Fold}}</div></div><button type="button" class="btn outline sm" data-fold data-less="{{t $p.Lang "item.less"}}" hidden>{{t $p.Lang "item.more"}}</button></div>{{else}}
     <form method="post" action="/review/{{$r.ID}}/comment" class="row"><input type="hidden" name="next" value="{{.Next}}">
       <input class="grow" name="text" maxlength="2000" placeholder="{{t $p.Lang "review.reply_placeholder"}}" required style="width:auto">
       <button class="btn sm outline">{{t $p.Lang "review.reply"}}</button>
     </form>
-  </div>{{end}}
+  </div>
 </div>
 {{end}}
 
@@ -180,13 +178,26 @@
 {{end}}
 
 {{define "feed_item"}}{{$a := .A}}{{$p := .P}}
-<div class="card feed-item{{if .Fold}} fixed{{end}}">
+<div class="card feed-item">
   <a class="img" href="/item/{{$a.Metadata.ID}}">{{with $a.Metadata.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}</a>
   <div class="stack" style="gap:.35rem">
     <div><a href="/item/{{$a.Metadata.ID}}"><strong>{{$a.Metadata.Title}}</strong></a> <span class="badge gray">{{lotName $p.Lang $a.Metadata.Lot}}</span></div>
-    {{template "review" (dict "R" $a.Review "P" $p "Next" .Next "Fold" .Fold)}}
+    {{template "review" (dict "R" $a.Review "P" $p "Next" .Next)}}
   </div>
 </div>
+{{end}}
+
+{{define "feed_card"}}{{/* a review on the first page, the work before the reviewer: .A store.ActivityItem, .P page */}}
+{{$p := .P}}{{$m := .A.Metadata}}{{$r := .A.Review}}
+<article class="card feed-card fold">
+  <a class="img" href="/item/{{$m.ID}}" tabindex="-1" aria-hidden="true">{{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $m.Lot)}}</span>{{end}}</a>
+  <div class="text">
+    <a class="title" href="/item/{{$m.ID}}">{{$m.Title}}</a>
+    {{if $r.Rating}}<div class="rate">{{template "rating" (dict "V" $r.Rating "Scale" $p.User.Preferences.ReviewScale)}}</div>{{end}}
+    <div class="fold-in">{{if $r.Text}}<div class="body {{if and $r.IsSpoiler (not $p.User.Preferences.ShowSpoilers)}}spoiler{{end}}">{{$r.Text}}</div>{{end}}</div>
+    <div class="by"><a href="/user/{{$r.UserID}}">{{$r.UserName}}</a><span>{{ago $p.Lang $r.PostedOn}}</span>{{with reviewProgress $p.Lang $r.Progress}}<span class="at" title="{{.}}">{{.}}</span>{{end}}{{with $r.Comments}}<a href="/item/{{$m.ID}}#reviews" title="{{t $p.Lang "review.reply"}}">{{icon "message"}} {{len .}}</a>{{end}}{{if eq $r.Visibility "private"}}<span title="{{t $p.Lang "review.private"}}">{{icon "eye-off"}}</span>{{end}}<button type="button" data-fold data-less="{{t $p.Lang "item.less"}}" hidden>{{t $p.Lang "item.more"}}</button></div>
+  </div>
+</article>
 {{end}}
 
 {{define "collection_edit"}}{{$p := .P}}{{$c := .C}}
