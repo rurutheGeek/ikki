@@ -317,6 +317,10 @@ func (s *Server) apiPluginUpdate(w http.ResponseWriter, r *http.Request, u *stor
 	}
 	pr := u.Preferences
 	if in.Enabled != nil {
+		if !p.InBrowser() {
+			apiErr(w, 400, "this plugin works for the whole server; an administrator turns it on")
+			return
+		}
 		pr = pr.WithPlugin(p.ID, *in.Enabled)
 		if err := s.Store.SetPreferences(r.Context(), u.ID, pr); err != nil {
 			apiFail(w, err, "enabled")

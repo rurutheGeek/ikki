@@ -9,7 +9,7 @@
   <form method="post" class="row"><input type="hidden" name="id" value="{{.ID}}">
     <button class="btn sm outline" name="action" value="test">{{t $p.Lang "notify.test"}}</button>
     {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
-    <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
+    <button class="btn sm danger outline" name="action" value="delete" title="{{t $p.Lang "action.delete"}}" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
   </form>
 </div>
 {{end}}

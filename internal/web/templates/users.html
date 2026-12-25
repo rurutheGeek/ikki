@@ -14,7 +14,7 @@
       <form method="post" action="/settings/users/{{.ID}}" class="row">
         {{if .IsAdmin}}<button class="btn sm subtle" name="action" value="remove_admin">{{t $p.Lang "users.remove_admin"}}</button>{{else}}<button class="btn sm subtle" name="action" value="make_admin">{{t $p.Lang "users.make_admin"}}</button>{{end}}
         {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
-        <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete_user"}}">{{icon "trash"}}</button>
+        <button class="btn sm danger outline" name="action" value="delete" title="{{t $p.Lang "action.delete"}}" data-confirm="{{t $p.Lang "confirm.delete_user"}}">{{icon "trash"}}</button>
       </form>
       <form method="post" action="/settings/users/{{.ID}}" class="row" style="margin-top:.3rem">
         <input type="password" name="password" minlength="8" placeholder="{{t $p.Lang "users.new_password"}}" style="width:auto" autocomplete="new-password">

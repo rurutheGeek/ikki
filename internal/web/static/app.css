@@ -226,7 +226,7 @@ h1 + .chips { margin: .25rem 0 1rem; }
 .position { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 2.3rem; }
 .position label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; white-space: nowrap; }
 .position input { width: 4.6rem; }
-.position button + label { margin-left: .75rem; }
+.position button:not(:last-child) { margin-right: .25rem; }
 .mine .actions { margin-top: .75rem; gap: .5rem; }
 .count { font-variant-numeric: tabular-nums; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
@@ -321,7 +321,7 @@ dialog .head { display: flex; justify-content: space-between; align-items: cente
 
 /* stats */
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; }
-.stat { padding: .8rem 1rem; }
+.stat { padding: .8rem 1rem; min-width: 0; overflow-wrap: anywhere; }
 .stat .n { font-size: 1.5rem; font-weight: 700; }
 .parts span + span::before { content: " · "; }
 .bars { display: flex; flex-direction: column; gap: .35rem; }

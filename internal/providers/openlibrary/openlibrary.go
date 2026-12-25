@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -281,13 +282,17 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	for _, s := range work.Subjects {
 		for _, part := range strings.Split(s, ", ") {
 			part = strings.TrimSpace(part)
-			if part != "" {
+			if part != "" && !machineTag.MatchString(part) {
 				d.Genres = append(d.Genres, titleCase(part))
 			}
 		}
 	}
 	return d, nil
 }
+
+// machineTag is a note for programs among the subjects, such as
+// "award:hugo_award=1966" or "nyt:mass_market_monthly=2021-11-07".
+var machineTag = regexp.MustCompile(`^[a-z_]+:\S`)
 
 type authorResponse struct {
 	Key       string          `json:"key"`

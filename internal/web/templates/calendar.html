@@ -3,7 +3,7 @@
 {{$p := .}}
 <div class="row between mb">
   <h1 style="margin:0">{{t .Lang "nav.calendar"}}</h1>
-  <div class="row"><a class="btn subtle" href="/calendar?month={{.Data.Prev}}">{{icon "chevron-left"}}</a><strong>{{.Data.Month}}</strong><a class="btn subtle" href="/calendar?month={{.Data.Next}}">{{icon "chevron-right"}}</a></div>
+  <div class="row"><a class="btn subtle" title="{{t .Lang "pager.previous"}}" href="/calendar?month={{.Data.Prev}}">{{icon "chevron-left"}}</a><strong>{{.Data.Month}}</strong><a class="btn subtle" title="{{t .Lang "pager.next"}}" href="/calendar?month={{.Data.Next}}">{{icon "chevron-right"}}</a></div>
 </div>
 <div class="cal">
   {{range (list "sun" "mon" "tue" "wed" "thu" "fri" "sat")}}<div class="h">{{t $p.Lang (printf "weekday.%s" .)}}</div>{{end}}

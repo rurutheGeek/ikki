@@ -3,6 +3,7 @@ package i18n
 import (
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -41,5 +42,21 @@ func TestLocales(t *testing.T) {
 	}
 	if Languages[0].Code != "en" {
 		t.Errorf("languages = %v", Languages)
+	}
+}
+
+// Every state of a production has a name in every language; others stay.
+func TestStatus(t *testing.T) {
+	for from := range statuses {
+		for _, l := range Languages {
+			if got := Status(l.Code, from); strings.HasPrefix(got, "status.") {
+				t.Errorf("%s: %s has no name", l.Code, from)
+			}
+		}
+	}
+	for from, want := range map[string]string{"FINISHED": "完結", "not_yet_released": "公開前", "Returning Series": "継続中", "Some_thing": "Some thing"} {
+		if got := Status("ja", from); got != want {
+			t.Errorf("%s = %q, want %q", from, got, want)
+		}
 	}
 }

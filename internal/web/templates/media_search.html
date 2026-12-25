@@ -19,9 +19,9 @@
   {{range $d.Results}}{{template "result" (dict "R" . "Lang" $p.Lang "Scale" $p.User.Preferences.ReviewScale)}}{{end}}
 </div>
 <div class="pager">
-  {{if gt $d.Page 1}}<a class="btn subtle" href="?q={{$d.Q}}&source={{$d.Source}}&page={{sub $d.Page 1}}">{{icon "chevron-left"}}</a>{{end}}
+  {{if gt $d.Page 1}}<a class="btn subtle" title="{{t .Lang "pager.previous"}}" href="?q={{$d.Q}}&source={{$d.Source}}&page={{sub $d.Page 1}}">{{icon "chevron-left"}}</a>{{end}}
   <span class="dim small">{{$d.Page}}</span>
-  {{if $d.HasNext}}<a class="btn subtle" href="?q={{$d.Q}}&source={{$d.Source}}&page={{add $d.Page 1}}">{{icon "chevron-right"}}</a>{{end}}
+  {{if $d.HasNext}}<a class="btn subtle" title="{{t .Lang "pager.next"}}" href="?q={{$d.Q}}&source={{$d.Source}}&page={{add $d.Page 1}}">{{icon "chevron-right"}}</a>{{end}}
 </div>
 {{else if $d.Q}}<p class="dim">{{t .Lang "media.no_results"}}</p>{{end}}
 {{else}}

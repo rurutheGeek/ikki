@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/db"
@@ -45,6 +46,8 @@ type Jobs struct {
 	// FillDetails fetches full details for imported partial works. Optional.
 	FillDetails func(ctx context.Context, metadataID string) error
 	sleep       func(time.Duration) // tests replace the waiting
+	filling     sync.Mutex          // one work at a time, whoever asks for it
+	nudged      atomic.Bool         // a fill is about to start
 	mu          sync.Mutex
 	running     map[string]bool
 }
@@ -196,7 +199,7 @@ func (j *Jobs) run(ctx context.Context, c Converter, userID string, opts map[str
 // user or, with an empty userID, for everyone.
 func (j *Jobs) partial(ctx context.Context, userID string) ([]string, error) {
 	rows, err := j.Store.DB.QueryContext(ctx, `SELECT DISTINCT m.id FROM metadata m JOIN user_to_entity ue ON ue.entity_id = m.id AND ue.entity_lot = 'metadata'
-		WHERE (? = '' OR ue.user_id = ?) AND m.is_partial = 1`, userID, userID)
+		WHERE (? = '' OR ue.user_id = ?) AND m.is_partial = 1 AND m.source <> 'custom'`, userID, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -212,6 +215,11 @@ func (j *Jobs) partial(ctx context.Context, userID string) ([]string, error) {
 	return ids, rows.Err()
 }
 
+func (j *Jobs) lacks(ctx context.Context, id string) (partial bool) {
+	j.Store.DB.QueryRowContext(ctx, `SELECT is_partial FROM metadata WHERE id = ?`, id).Scan(&partial)
+	return partial
+}
+
 const (
 	fillPause    = 700 * time.Millisecond // between two works
 	fillAttempts = 5                      // per work, when the provider is busy
@@ -223,9 +231,14 @@ const (
 // provider answers that there were too many requests (or that it is down), the
 // same work is tried again after the time it asked for.
 func (j *Jobs) fill(ctx context.Context, ids []string) {
+	j.filling.Lock()
+	defer j.filling.Unlock()
 	failed := 0
 	for _, id := range ids {
 		var err error
+		if !j.lacks(ctx, id) { // fetched while this one waited
+			continue
+		}
 		for attempt := 1; ; attempt++ {
 			err = j.FillDetails(ctx, id)
 			wait, busy := busyFor(err)
@@ -285,6 +298,25 @@ func (j *Jobs) Resume(ctx context.Context) {
 		return
 	}
 	go j.fill(ctx, ids)
+}
+
+const nudgeWait = 5 * time.Second // more may be recorded, or the page of the work opened
+
+// Nudge fetches the details that works in libraries lack, soon and in the
+// background. Without them a work is missing from genres and from the time in
+// the statistics.
+func (j *Jobs) Nudge() {
+	if j.FillDetails == nil || !j.nudged.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		ctx := context.Background()
+		j.pause(ctx, nudgeWait)
+		j.nudged.Store(false)
+		if ids, err := j.partial(ctx, ""); err == nil && len(ids) > 0 {
+			j.fill(ctx, ids)
+		}
+	}()
 }
 
 func (j *Jobs) done(userID string) {

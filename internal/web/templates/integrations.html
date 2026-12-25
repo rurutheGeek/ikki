@@ -13,7 +13,7 @@
     <form method="post" class="row"><input type="hidden" name="id" value="{{.ID}}">
       {{if eq .Lot "yank"}}<button class="btn sm outline" name="action" value="run">{{t $p.Lang "integrations.run_now"}}</button>{{end}}
       {{if .IsDisabled}}<button class="btn sm subtle" name="action" value="enable">{{t $p.Lang "users.enable"}}</button>{{else}}<button class="btn sm subtle" name="action" value="disable">{{t $p.Lang "users.disable"}}</button>{{end}}
-      <button class="btn sm danger outline" name="action" value="delete" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
+      <button class="btn sm danger outline" name="action" value="delete" title="{{t $p.Lang "action.delete"}}" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button>
     </form>
   </div>
   {{if .Logs}}<details class="mt" style="margin-top:.5rem"><summary class="small dim">{{t $p.Lang "integrations.logs"}}</summary>

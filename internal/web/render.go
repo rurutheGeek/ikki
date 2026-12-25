@@ -40,6 +40,7 @@ func (s *Server) funcs() template.FuncMap {
 		"t":           func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
 		"lotName":     func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
 		"genreName":   i18n.Genre,
+		"statusName":  i18n.Status,
 		"sourceName":  func(lang string, s media.Source) string { return i18n.Name(lang, "source.", string(s)) },
 		"nameOf":      i18n.Name,
 		"has":         slices.Contains[[]string],

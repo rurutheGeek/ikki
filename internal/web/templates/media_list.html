@@ -30,14 +30,14 @@
     <option value="desc">{{t .Lang "sort.desc"}}</option>
     <option value="asc" {{if not $d.Filter.Desc}}selected{{end}}>{{t .Lang "sort.asc"}}</option>
   </select>
-  <button class="btn outline">{{icon "search"}}</button>
+  <button class="btn outline" title="{{t .Lang "media.search"}}">{{icon "search"}}</button>
 </form>
 <p class="dim small">{{t .Lang "media.count" $d.Total}}{{with $d.Filter.Query}} · <a href="/search?q={{.}}">{{t $p.Lang "search.for" .}}</a>{{end}}</p>
 {{if $d.Items}}
 <div class="posters">
   {{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}
 </div>
-{{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "/media/%s?%s&" $d.Lot (queryWithout $d.Query "page")))}}
+{{template "pager" (dict "Lang" $.Lang "Page" $d.Page "Pages" $d.Pages "Base" (printf "/media/%s?%s&" $d.Lot (queryWithout $d.Query "page")))}}
 {{else}}
 <div class="card"><p>{{t .Lang "media.empty"}}</p><a class="btn" href="/media/{{$d.Lot}}/search">{{icon "search"}} {{t .Lang "media.search"}}</a></div>
 {{end}}

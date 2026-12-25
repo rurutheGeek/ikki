@@ -25,6 +25,7 @@ func wireFeatures(ctx context.Context, srv *web.Server) {
 	}
 	srv.LoadKeys(ctx)
 	srv.Imports.Resume(ctx) // ends at once when no work lacks details
+	srv.Store.Incomplete = srv.Imports.Nudge
 
 	srv.Notifier = &notify.Service{Store: srv.Store, Log: srv.Log, BaseURL: srv.Cfg.BaseURL, Refresh: srv.RefreshForMonitor}
 	srv.Notify = srv.Notifier.Event

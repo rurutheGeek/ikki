@@ -16,6 +16,6 @@
 </div>
 <p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
 {{if $d.Items}}<div class="posters">{{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
-{{template "pager" (dict "Page" $d.Page "Pages" $d.Pages "Base" (printf "%s%s&" $base (queryWithout $d.Query "page")))}}
+{{template "pager" (dict "Lang" $.Lang "Page" $d.Page "Pages" $d.Pages "Base" (printf "%s%s&" $base (queryWithout $d.Query "page")))}}
 {{else}}<p class="dim">{{t .Lang "review.none"}}</p>{{end}}
 {{end}}

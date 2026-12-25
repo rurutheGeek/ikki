@@ -112,9 +112,9 @@
       <div><strong>{{.UserName}}</strong> {{.Text}} <span class="dim small">{{ago $p.Lang .PostedOn}}</span></div>
       <div class="row">
         <form method="post" action="/comment/{{.ID}}/like"><input type="hidden" name="next" value="{{$.Next}}">
-          <button class="btn subtle sm">{{if .LikedByMe}}{{icon "heart-filled"}}{{else}}{{icon "heart"}}{{end}} {{if .Likes}}{{.Likes}}{{end}}</button></form>
+          <button class="btn subtle sm" title="{{t $p.Lang "review.like"}}" aria-pressed="{{.LikedByMe}}">{{if .LikedByMe}}{{icon "heart-filled"}}{{else}}{{icon "heart"}}{{end}} {{if .Likes}}{{.Likes}}{{end}}</button></form>
         {{if eq .UserID $p.User.ID}}<form method="post" action="/comment/{{.ID}}/delete"><input type="hidden" name="next" value="{{$.Next}}">
-          <button class="btn subtle icon-only sm" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button></form>{{end}}
+          <button class="btn subtle icon-only sm" title="{{t $p.Lang "action.delete"}}" data-confirm="{{t $p.Lang "confirm.delete"}}">{{icon "trash"}}</button></form>{{end}}
       </div>
     </div>
     {{end}}
@@ -153,9 +153,9 @@
 {{define "pager"}}{{/* .Page .Pages .Base (url with trailing ? or &) .P */}}
 {{if gt .Pages 1}}
 <nav class="pager">
-  {{if gt .Page 1}}<a class="btn subtle" rel="prev" href="{{.Base}}page={{sub .Page 1}}">{{icon "chevron-left"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-left"}}</span>{{end}}
+  {{if gt .Page 1}}<a class="btn subtle" rel="prev" title="{{t .Lang "pager.previous"}}" href="{{.Base}}page={{sub .Page 1}}">{{icon "chevron-left"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-left"}}</span>{{end}}
   {{$page := .Page}}{{$base := .Base}}{{range pageNumbers .Page .Pages}}{{if eq . 0}}<span class="gap">…</span>{{else if eq . $page}}<span class="btn" aria-current="page">{{.}}</span>{{else}}<a class="btn subtle" href="{{$base}}page={{.}}">{{.}}</a>{{end}}{{end}}
-  {{if lt .Page .Pages}}<a class="btn subtle" rel="next" href="{{.Base}}page={{add .Page 1}}">{{icon "chevron-right"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-right"}}</span>{{end}}
+  {{if lt .Page .Pages}}<a class="btn subtle" rel="next" title="{{t .Lang "pager.next"}}" href="{{.Base}}page={{add .Page 1}}">{{icon "chevron-right"}}</a>{{else}}<span class="btn subtle off">{{icon "chevron-right"}}</span>{{end}}
 </nav>
 {{end}}
 {{end}}
@@ -163,7 +163,7 @@
 {{define "collection_dialog"}}{{/* .P page, .Lot, .ID, .Collections, .Next */}}
 {{$p := .P}}{{$x := .}}
 <dialog id="dlg-collection">
-  <div class="head"><h3>{{t $p.Lang "collection.add_to"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
+  <div class="head"><h3>{{t $p.Lang "collection.add_to"}}</h3><button class="btn subtle icon-only" data-close title="{{t $p.Lang "action.close"}}">{{icon "x"}}</button></div>
   <div class="stack">
   {{range .Collections}}
     <form method="post" action="/collections/{{.ID}}/add" class="card stack" style="padding:.6rem .8rem">
@@ -171,7 +171,7 @@
       <input type="hidden" name="next" value="{{$x.Next}}">
       <div class="row between"><strong>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</strong>
         {{if ne .UserID $p.User.ID}}<span class="badge gray">{{.OwnerName}}</span>{{end}}
-        <button class="btn sm outline">{{icon "plus"}}</button></div>
+        <button class="btn sm outline" title="{{t $p.Lang "collection.add_to"}}">{{icon "plus"}}</button></div>
       {{range .Template}}<input name="info_{{.Name}}" placeholder="{{.Name}}" {{if eq .Type "number"}}type="number"{{else if eq .Type "date"}}type="date"{{end}}>{{end}}
     </form>
   {{end}}
@@ -191,7 +191,7 @@
 
 {{define "collection_edit"}}{{$p := .P}}{{$c := .C}}
 <dialog id="{{.ID}}">
-  <div class="head"><h3>{{if $c}}{{t $p.Lang "action.edit"}}{{else}}{{t $p.Lang "collection.new"}}{{end}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
+  <div class="head"><h3>{{if $c}}{{t $p.Lang "action.edit"}}{{else}}{{t $p.Lang "collection.new"}}{{end}}</h3><button class="btn subtle icon-only" data-close title="{{t $p.Lang "action.close"}}">{{icon "x"}}</button></div>
   <form method="post" action="/collections" class="stack">
     {{if $c}}<input type="hidden" name="id" value="{{$c.ID}}"><input type="hidden" name="next" value="/collections/{{$c.ID}}">{{end}}
     <div><label>{{t $p.Lang "collection.name"}}</label><input name="name" required maxlength="100" value="{{if $c}}{{$c.Name}}{{end}}" {{if $c}}{{if and $c.System (ne $c.System "custom")}}readonly{{end}}{{end}}></div>

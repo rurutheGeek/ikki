@@ -160,6 +160,14 @@ func (s *Store) afterSeenChange(ctx context.Context, userID, metadataID string) 
 func (s *Store) TouchUserEntity(ctx context.Context, userID, lot, id string) {
 	s.DB.ExecContext(ctx, `INSERT INTO user_to_entity(user_id, entity_lot, entity_id) VALUES (?,?,?)
 		ON CONFLICT(user_id, entity_lot, entity_id) DO UPDATE SET last_updated_on = excluded.last_updated_on`, userID, lot, id)
+	if s.Incomplete == nil || lot != "metadata" {
+		return
+	}
+	var partial bool
+	s.DB.QueryRowContext(ctx, `SELECT is_partial = 1 AND source <> 'custom' FROM metadata WHERE id = ?`, id).Scan(&partial)
+	if partial {
+		s.Incomplete()
+	}
 }
 
 // InLibrary reports whether the work is in a user's media lists.

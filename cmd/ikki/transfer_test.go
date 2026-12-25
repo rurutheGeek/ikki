@@ -114,6 +114,54 @@ func TestExportImportRoundTrip(t *testing.T) {
 	}
 }
 
+// TR-9: what no source knows, and entries that look alike, are in the file too.
+func TestExportLosesNothing(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	alice.signup("alice")
+	ub := bob.signup("bob")
+	r := alice.post("/media/video_game/create", "title", "Home made", "description", "A game", "image", "https://img.test/a.png", "genres", "Puzzle, Cozy", "platforms", "PC")
+	game := strings.TrimPrefix(r.Location, "/item/")
+	alice.post("/item/"+game+"/seen", "state", "completed", "platform", "PC", "completion", "extra", "hours", "4.5")
+	show := alice.open("show", "s1")
+	for _, ep := range []string{"1", "2", "3"} { // in one evening
+		alice.post("/item/"+show+"/seen", "state", "completed", "season", "1", "episode", ep, "finished_on", "2026-01-02")
+	}
+	film := alice.open("movie", "f1")
+	for range 2 {
+		alice.post("/item/"+film+"/seen", "state", "completed", "finished_on", "2026-01-03")
+	}
+	alice.post("/collections", "name", "Fantasy", "description", "Dragons")
+	var col string
+	a.st.DB.QueryRow(`SELECT id FROM collection WHERE name = 'Fantasy'`).Scan(&col)
+	alice.post("/review", "entity_lot", "collection", "entity_id", col, "rating", "4", "text", "a good list")
+	file := []byte(alice.get("/settings/export").Body)
+
+	if err := a.st.ForgetMetadata(t.Context(), alice.me().ID, game); err != nil { // as on another server
+		t.Fatal(err)
+	}
+	for range 2 {
+		bob.importFile("generic_json", "export.json", file)
+		if errs := waitImports(t, a, ub.ID); errs[0] != "" {
+			t.Fatalf("import error: %v", errs)
+		}
+	}
+	for q, want := range map[string]int{
+		`SELECT count(*) FROM seen s JOIN metadata m ON m.id = s.metadata_id WHERE s.user_id = ? AND m.lot = 'show'`:                                       3,
+		`SELECT count(*) FROM seen s JOIN metadata m ON m.id = s.metadata_id WHERE s.user_id = ? AND m.lot = 'movie'`:                                      2,
+		`SELECT count(*) FROM seen WHERE user_id = ? AND extra->>'platform' = 'PC' AND extra->>'completion' = 'extra' AND manual_time_spent_minutes = 270`: 1,
+		`SELECT count(*) FROM metadata WHERE created_by_user_id = ? AND title = 'Home made' AND description = 'A game' AND images LIKE '%a.png%' AND specifics LIKE '%PC%'
+			AND (SELECT count(*) FROM metadata_to_genre g WHERE g.metadata_id = metadata.id) = 2`: 1,
+		`SELECT count(*) FROM collection WHERE user_id = ? AND name = 'Fantasy' AND description = 'Dragons'`:   1,
+		`SELECT count(*) FROM review WHERE user_id = ? AND entity_lot = 'collection' AND text = 'a good list'`: 1,
+	} {
+		var n int
+		if err := a.st.DB.QueryRow(q, ub.ID).Scan(&n); err != nil || n != want {
+			t.Errorf("%s\n%d (want %d) %v", q, n, want, err)
+		}
+	}
+}
+
 // TR-4, TR-5: bad files are reported; a second import waits; no import keeps running.
 func TestBadImports(t *testing.T) {
 	a := newApp(t)

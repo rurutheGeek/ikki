@@ -1,4 +1,4 @@
-{{define "title"}}{{.Data.C.Name}} · ikki{{end}}
+{{define "title"}}{{if .Data.C.System}}{{t .Lang (printf "collection.system.%s" .Data.C.System)}}{{else}}{{.Data.C.Name}}{{end}} · ikki{{end}}
 {{define "content"}}
 {{$p := .}}{{$c := .Data.C}}{{$next := printf "/collections/%s" $c.ID}}
 <div class="row between mb">
@@ -7,7 +7,7 @@
     {{with $c.Description}}<p>{{.}}</p>{{end}}</div>
   {{if eq $c.UserID .User.ID}}<div class="row">
     <button class="btn outline" data-open="dlg-edit">{{icon "pencil"}} {{t .Lang "action.edit"}}</button>
-    {{if not $c.System}}<form method="post" action="/collections/{{$c.ID}}/delete"><button class="btn danger outline" data-confirm="{{t .Lang "confirm.delete"}}">{{icon "trash"}}</button></form>{{end}}
+    {{if not $c.System}}<form method="post" action="/collections/{{$c.ID}}/delete"><button class="btn danger outline" title="{{t .Lang "action.delete"}}" data-confirm="{{t .Lang "confirm.delete"}}">{{icon "trash"}}</button></form>{{end}}
   </div>{{end}}
 </div>
 {{if .Data.Cards}}
@@ -25,7 +25,7 @@
   </div>
   {{end}}
 </div>
-{{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" (printf "%s?" $next))}}
+{{template "pager" (dict "Lang" $.Lang "Page" .Data.Page "Pages" .Data.Pages "Base" (printf "%s?" $next))}}
 {{else}}<p class="dim">{{t .Lang "collection.empty"}}</p>{{end}}
 
 <h2 class="mt">{{t .Lang "tab.reviews"}}</h2>

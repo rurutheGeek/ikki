@@ -324,7 +324,7 @@ func (s *Service) notifyTrackers(ctx context.Context, metadataID string, ch Chan
 			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.new_episode", ch.Title, ch.NewEpisodes)+"\n"+link)
 		}
 		if ch.StatusChanged != "" && n.StatusChanged {
-			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.status_changed", ch.Title, ch.StatusChanged)+"\n"+link)
+			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.status_changed", ch.Title, i18n.Status(lang, ch.StatusChanged))+"\n"+link)
 		}
 		if ch.ReleasedToday && n.ReleaseDate {
 			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.released", ch.Title)+"\n"+link)

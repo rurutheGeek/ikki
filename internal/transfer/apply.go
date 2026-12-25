@@ -3,8 +3,10 @@ package transfer
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -58,21 +60,28 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 	}
 	for _, c := range in.Collections {
 		id := collectionID(c.Name)
-		if id == "" || len(c.InformationTemplate) == 0 {
+		if id == "" {
 			continue
 		}
+		res.Reviews += applyRatings(ctx, st, userID, "collection", id, c.Reviews)
 		old, err := st.Collection(ctx, id)
-		if err != nil || len(old.Template) > 0 {
+		if err != nil {
 			continue
 		}
-		old.Template = nil
-		for _, f := range c.InformationTemplate {
-			old.Template = append(old.Template, store.InformationField{Name: f.Name, Type: f.Lot})
+		// what the list says here stays
+		changed := false
+		if len(old.Template) == 0 && len(c.InformationTemplate) > 0 {
+			old.Template, changed = nil, true
+			for _, f := range c.InformationTemplate {
+				old.Template = append(old.Template, store.InformationField{Name: f.Name, Type: f.Lot})
+			}
 		}
-		if c.Description != nil {
-			old.Description = *c.Description
+		if old.Description == "" && c.Description != nil && *c.Description != "" {
+			old.Description, changed = *c.Description, true
 		}
-		st.SaveCollection(ctx, userID, *old)
+		if changed {
+			st.SaveCollection(ctx, userID, *old)
+		}
 	}
 
 	for _, m := range in.Metadata {
@@ -87,6 +96,12 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 		if title == "" {
 			title = m.Identifier
 		}
+		if m.Source == media.Custom && m.Details != nil {
+			if err := ensureCustom(ctx, st, userID, title, m); err != nil {
+				res.Failed = append(res.Failed, fmt.Sprintf("%s: %v", title, err))
+				continue
+			}
+		}
 		mid, err := st.EnsurePartial(ctx, media.SearchItem{Lot: m.Lot, Source: m.Source, Identifier: m.Identifier, Title: title})
 		if err != nil {
 			res.Failed = append(res.Failed, fmt.Sprintf("%s: %v", title, err))
@@ -94,6 +109,10 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 		}
 		res.Metadata++
 		st.TouchUserEntity(ctx, userID, "metadata", mid)
+		known, err := knownSeen(ctx, st.DB, userID, mid)
+		if err != nil {
+			return res, err
+		}
 		for _, s := range m.SeenHistory {
 			x := store.Seen{UserID: userID, MetadataID: mid, State: media.SeenState(s.State), StartedOn: dateStr(s.StartedOn), FinishedOn: dateStr(s.EndedOn)}
 			if x.State == "" {
@@ -126,7 +145,9 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 			if len(s.ProvidersConsumedOn) > 0 {
 				x.ProviderWatchedOn = strings.Join(s.ProvidersConsumedOn, ", ")
 			}
-			if dupSeen(ctx, st.DB, userID, mid, x) {
+			x.Extra.Platform, x.Extra.Completion = s.Platform, s.Completion
+			if k := seenKey(x); known[k] > 0 {
+				known[k]--
 				continue
 			}
 			if _, err := st.AddSeen(ctx, x); err == nil {
@@ -165,11 +186,56 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 	return res, nil
 }
 
-func dupSeen(ctx context.Context, d *sql.DB, userID, mid string, x store.Seen) bool {
-	var n int
-	d.QueryRowContext(ctx, `SELECT count(*) FROM seen WHERE user_id = ? AND metadata_id = ? AND state = ?
-		AND coalesce(started_on,'') = ? AND coalesce(finished_on,'') = ?`, userID, mid, x.State, x.StartedOn, x.FinishedOn).Scan(&n)
-	return n > 0
+// ensureCustom creates a work that somebody entered by hand on another server.
+// One that is here already stays as it is.
+func ensureCustom(ctx context.Context, st *store.Store, userID, title string, m MetadataItem) error {
+	if _, err := st.MetadataBySource(ctx, media.Custom, m.Lot, m.Identifier); err == nil {
+		return nil
+	}
+	d := *m.Details
+	d.Lot, d.Identifier = m.Lot, m.Identifier
+	d.People, d.Groups, d.Suggestions, d.ExternalIDs = nil, nil, nil, nil
+	if d.Title == "" {
+		d.Title = title
+	}
+	d.Images = slices.DeleteFunc(slices.Clone(d.Images), func(x string) bool {
+		return !strings.HasPrefix(x, "https://") && !strings.HasPrefix(x, "http://")
+	})
+	_, err := st.CreateCustom(ctx, userID, d)
+	return err
+}
+
+// knownSeen counts the history a user already has of a work, so that importing
+// the same file again adds nothing. Several entries of one day can be alike: a
+// season watched in one go, or something read twice.
+func knownSeen(ctx context.Context, d *sql.DB, userID, mid string) (map[string]int, error) {
+	rows, err := d.QueryContext(ctx, `SELECT state, coalesce(started_on,''), coalesce(finished_on,''), extra FROM seen WHERE user_id = ? AND metadata_id = ?`, userID, mid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var x store.Seen
+		var extra string
+		if err := rows.Scan(&x.State, &x.StartedOn, &x.FinishedOn, &extra); err != nil {
+			return nil, err
+		}
+		json.Unmarshal([]byte(extra), &x.Extra)
+		out[seenKey(x)]++
+	}
+	return out, rows.Err()
+}
+
+// seenKey is what makes two entries the same. How far somebody is counts only
+// for what is finished: they may have gone on since the file was written. The
+// platform and the completion do not count, because older files lack them.
+func seenKey(x store.Seen) string {
+	key := fmt.Sprint(x.State, "|", db.ParseTime(x.StartedOn).Unix(), "|", db.ParseTime(x.FinishedOn).Unix())
+	if e := x.Extra; x.State == media.Completed {
+		key += fmt.Sprint("|", e.Season, "|", e.Episode, "|", e.Volume, "|", e.Chapter, "|", e.PodcastEpisode)
+	}
+	return key
 }
 
 func applyRatings(ctx context.Context, st *store.Store, userID, lot, id string, rs []Rating) int {

@@ -4,7 +4,7 @@
 <div class="row between mb">
   <div><h1 style="margin:0">{{$g.Title}}</h1><div class="row"><span class="badge">{{lotName .Lang $g.Lot}}</span><span class="badge gray">{{sourceName .Lang $g.Source}}</span></div></div>
   <div class="row"><button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
-  {{with $g.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
+  {{with $g.SourceURL}}<a class="btn subtle" title="{{sourceName $p.Lang $g.Source}}" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
 </div>
 {{with $g.Description}}<p class="desc">{{.}}</p>{{end}}
 <div class="posters">{{range .Data.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>

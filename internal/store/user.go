@@ -14,7 +14,12 @@ import (
 	"github.com/rurutheGeek/ikki/internal/media"
 )
 
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB *sql.DB
+	// Incomplete is told when something is recorded on a work that lacks its
+	// details. Optional.
+	Incomplete func()
+}
 
 type ReviewScale string
 

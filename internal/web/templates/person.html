@@ -12,7 +12,7 @@
     </div>
     {{with $x.Description}}<p class="desc">{{.}}</p>{{end}}
     <div class="row"><button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
-      {{with $x.SourceURL}}<a class="btn subtle" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
+      {{with $x.SourceURL}}<a class="btn subtle" title="{{sourceName $p.Lang $x.Source}}" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
   </div>
 </div>
 <h2 class="mt">{{t .Lang "person.works"}}</h2>

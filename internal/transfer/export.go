@@ -58,6 +58,9 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 		for _, f := range c.Template {
 			item.InformationTemplate = append(item.InformationTemplate, TemplateField{Name: f.Name, Lot: f.Type})
 		}
+		if item.Reviews, err = exportRatings(ctx, st, userID, "collection", c.ID); err != nil {
+			return err
+		}
 		for _, u := range c.Collaborators {
 			item.Collaborators = append(item.Collaborators, Collaborator{Collaborator: Named{ID: u}})
 		}
@@ -94,6 +97,17 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 			}
 			item := MetadataItem{Lot: m.Lot, SourceID: m.SourceTitle, Identifier: m.Identifier, Source: m.Source, Reviews: ratings, Collections: colls,
 				Memo: st.Memo(ctx, userID, m.ID)}
+			if m.Source == media.Custom {
+				item.Details = &media.Details{Lot: m.Lot, Source: m.Source, Identifier: m.Identifier, Title: m.SourceTitle, OriginalTitle: m.OriginalTitle,
+					Description: m.Description, PublishYear: m.PublishYear, PublishDate: m.PublishDate, Images: m.Images, FreeCreators: m.FreeCreators, Specifics: m.Specifics}
+				genres, err := st.MetadataGenres(ctx, m.ID)
+				if err != nil {
+					return err
+				}
+				for _, g := range genres {
+					item.Details.Genres = append(item.Details.Genres, g.Name)
+				}
+			}
 			hist, err := st.History(ctx, userID, m.ID)
 			if err != nil {
 				return err
@@ -102,7 +116,8 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 				x := hist[i]
 				s := Seen{State: string(x.State), Progress: ptr(x.Progress), StartedOn: tptr(x.StartedOn), EndedOn: tptr(x.FinishedOn),
 					ShowSeasonNumber: iptr(x.Extra.Season), MangaVolumeNumber: iptr(x.Extra.Volume),
-					MangaChapterNumber: fptr(x.Extra.Chapter), PodcastEpisodeNumber: iptr(x.Extra.PodcastEpisode)}
+					MangaChapterNumber: fptr(x.Extra.Chapter), PodcastEpisodeNumber: iptr(x.Extra.PodcastEpisode),
+					Platform: x.Extra.Platform, Completion: x.Extra.Completion}
 				if m.Lot == media.Show {
 					s.ShowEpisodeNumber = iptr(x.Extra.Episode)
 				} else if m.Lot == media.Anime {

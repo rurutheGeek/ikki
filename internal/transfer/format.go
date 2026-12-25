@@ -24,7 +24,8 @@ type MetadataItem struct {
 	Reviews     []Rating           `json:"reviews"`
 	Collections []CollectionEntity `json:"collections"`
 	SeenHistory []Seen             `json:"seen_history"`
-	Memo        string             `json:"memo,omitempty"` // ikki only
+	Memo        string             `json:"memo,omitempty"`    // ikki only
+	Details     *media.Details     `json:"details,omitempty"` // ikki only: a work entered by hand, which no source knows
 }
 
 type GroupItem struct {
@@ -57,6 +58,8 @@ type Seen struct {
 	PodcastEpisodeNumber *int       `json:"podcast_episode_number,omitempty"`
 	ManualTimeSpent      *float64   `json:"manual_time_spent,omitempty"` // minutes
 	ProvidersConsumedOn  []string   `json:"providers_consumed_on,omitempty"`
+	Platform             string     `json:"platform,omitempty"`   // ikki only
+	Completion           string     `json:"completion,omitempty"` // ikki only
 }
 
 type Review struct {
@@ -110,6 +113,7 @@ type CollectionItem struct {
 	Creator             Named           `json:"creator"`
 	Collaborators       []Collaborator  `json:"collaborators"`
 	InformationTemplate []TemplateField `json:"information_template,omitempty"`
+	Reviews             []Rating        `json:"reviews,omitempty"` // ikki only
 }
 
 type Collaborator struct {

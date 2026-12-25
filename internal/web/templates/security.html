@@ -5,7 +5,7 @@
 <div class="stack" style="max-width:640px">
 {{with $v.Codes}}
   <dialog data-now id="codes">
-    <div class="head"><h3>{{t $p.Lang "security.recovery"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
+    <div class="head"><h3>{{t $p.Lang "security.recovery"}}</h3><button class="btn subtle icon-only" data-close title="{{t $p.Lang "action.close"}}">{{icon "x"}}</button></div>
     <pre class="codes">{{range .}}{{.}}
 {{end}}</pre>
     <p class="small">{{t $p.Lang "security.codes_once"}}</p>

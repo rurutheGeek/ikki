@@ -100,3 +100,35 @@ func TestResumeFetchesWhatIsLeft(t *testing.T) {
 		t.Fatalf("seen = %v, %d more", seen, len(got))
 	}
 }
+
+// TR-10: something recorded on a work that lacks its details has them fetched,
+// without a restart. Many at once start one fetch.
+func TestNudge(t *testing.T) {
+	j, _ := fillJobs(t, 2)
+	got := make(chan string, 10)
+	j.FillDetails = func(ctx context.Context, id string) error {
+		j.Store.DB.ExecContext(ctx, `UPDATE metadata SET is_partial = 0 WHERE id = ?`, id)
+		got <- id
+		return nil
+	}
+	j.sleep = func(time.Duration) { time.Sleep(20 * time.Millisecond) }
+	j.Store.Incomplete = j.Nudge
+	j.Store.DB.Exec(`DELETE FROM user_to_entity WHERE entity_id = 'met_1'`)
+	for range 5 {
+		j.Store.TouchUserEntity(context.Background(), "u1", "metadata", "met_other")
+	}
+	seen := map[string]bool{}
+	for range 2 {
+		select {
+		case id := <-got:
+			seen[id] = true
+		case <-time.After(5 * time.Second):
+			t.Fatal("nothing fetched")
+		}
+	}
+	j.Store.TouchUserEntity(context.Background(), "u1", "metadata", "met_other") // complete by now
+	time.Sleep(100 * time.Millisecond)
+	if !seen["met_0"] || !seen["met_other"] || len(got) != 0 {
+		t.Fatalf("seen = %v, %d more", seen, len(got))
+	}
+}

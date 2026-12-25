@@ -12,7 +12,7 @@
     <div class="row">
       <span class="badge">{{lotName .Lang $m.Lot}}</span>
       <span class="badge gray">{{sourceName .Lang $m.Source}}</span>
-      {{with $m.ProductionStatus}}<span class="badge gray">{{.}}</span>{{end}}
+      {{with $m.ProductionStatus}}<span class="badge gray">{{statusName $p.Lang .}}</span>{{end}}
       {{if $m.IsNSFW}}<span class="badge red">NSFW</span>{{end}}
     </div>
     <div class="facts">
@@ -148,8 +148,9 @@
 <div class="tabpanel" id="tab-{{.Plugin}}.{{.ID}}"><div class="plugin-place" data-plugin="{{.Plugin}}" data-place="item_tabs" data-id="{{.ID}}" data-item="{{$m.ID}}"></div></div>
 {{end}}
 
+{{if eq $m.Lot "video_game"}}<datalist id="platforms">{{range $m.Specifics.Platforms}}<option value="{{.}}">{{end}}</datalist>{{end}}
 <dialog id="dlg-seen">
-  <div class="head"><h3>{{t .Lang "action.mark_seen"}}</h3><button class="btn subtle icon-only" data-close>{{icon "x"}}</button></div>
+  <div class="head"><h3>{{t .Lang "action.mark_seen"}}</h3><button class="btn subtle icon-only" data-close title="{{t $p.Lang "action.close"}}">{{icon "x"}}</button></div>
   <form method="post" action="/item/{{$m.ID}}/seen" class="stack">
     <input type="hidden" name="next" value="{{$next}}#history">
     {{template "seen_fields" (dict "M" $m "X" nil "P" $p "Today" $d.Today)}}
@@ -203,8 +204,7 @@
 <div class="grid2">
   {{if eq $m.Lot "video_game"}}
   <div><label>{{t $p.Lang "progress.platform"}}</label>
-    <input name="platform" list="platforms" value="{{if $x}}{{$x.Extra.Platform}}{{end}}">
-    <datalist id="platforms">{{range $m.Specifics.Platforms}}<option value="{{.}}">{{end}}</datalist></div>
+    <input name="platform" list="platforms" value="{{if $x}}{{$x.Extra.Platform}}{{end}}"></div>
   <div><label>{{t $p.Lang "progress.completion"}}</label>
     <select name="completion"><option value=""></option>{{range (list "main" "extra" "complete")}}<option value="{{.}}" {{if $x}}{{if eq . $x.Extra.Completion}}selected{{end}}{{end}}>{{t $p.Lang (printf "completion.%s" .)}}</option>{{end}}</select></div>
   {{end}}

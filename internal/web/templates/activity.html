@@ -5,6 +5,6 @@
 {{template "people_chips" (dict "P" $p "Current" "")}}
 {{if .Data.Feed}}
 <div class="stack mt">{{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" (printf "/activity?page=%d" $p.Data.Page))}}{{end}}</div>
-{{template "pager" (dict "Page" .Data.Page "Pages" .Data.Pages "Base" "/activity?")}}
+{{template "pager" (dict "Lang" $.Lang "Page" .Data.Page "Pages" .Data.Pages "Base" "/activity?")}}
 {{else}}<p class="dim">{{t .Lang "dashboard.no_reviews"}}</p>{{end}}
 {{end}}

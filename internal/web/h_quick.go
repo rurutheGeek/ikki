@@ -198,12 +198,21 @@ func (s *Server) newResultSave(w http.ResponseWriter, r *http.Request, u *store.
 		s.serverError(w, r, err)
 		return
 	}
-	if fetched, err := s.ensureDetails(r.Context(), m, false); err != nil {
-		s.Log.Warn("details not fetched", "id", id, "err", err) // the item page tries again
-	} else {
-		m = fetched
+	s.applyQuick(w, r, u, s.withDetails(r.Context(), m))
+}
+
+// withDetails fetches what a work lacks before something is recorded on it:
+// finishing needs to know how long it is. Without an answer it goes on.
+func (s *Server) withDetails(ctx context.Context, m *store.Metadata) *store.Metadata {
+	if !m.IsPartial {
+		return m
 	}
-	s.applyQuick(w, r, u, m)
+	full, err := s.ensureDetails(ctx, m, false)
+	if err != nil {
+		s.Log.Warn("details not fetched", "id", m.ID, "err", err) // tried again in the background
+		return m
+	}
+	return full
 }
 
 func (s *Server) quickSave(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -212,7 +221,7 @@ func (s *Server) quickSave(w http.ResponseWriter, r *http.Request, u *store.User
 		http.NotFound(w, r)
 		return
 	}
-	s.applyQuick(w, r, u, m)
+	s.applyQuick(w, r, u, s.withDetails(r.Context(), m))
 }
 
 // applyQuick records what was chosen in the menu of a stored work.
