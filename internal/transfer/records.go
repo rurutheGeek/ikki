@@ -85,14 +85,21 @@ func recordKey(kind store.RecordKind, record json.RawMessage) string {
 }
 
 // applyRecords hands records to the plugins they belong to, and turns those
-// plugins on. A record that is already there stays as it is.
+// plugins on. A record that is already there stays as it is. What belongs to no
+// installed plugin is reported: a second import after adding it brings it in.
 func applyRecords(ctx context.Context, st *store.Store, userID string, in CompleteExport, res *Result) error {
 	if st.Records == nil || len(in.Records) == 0 {
 		return nil
 	}
 	have := map[string]map[string]json.RawMessage{}
 	var used []string
-	for _, kind := range st.Records() {
+	kinds := st.Records()
+	for _, name := range slices.Sorted(maps.Keys(in.Records)) {
+		if !slices.ContainsFunc(kinds, func(k store.RecordKind) bool { return k.Name == name }) {
+			res.NoPlugin = append(res.NoPlugin, name)
+		}
+	}
+	for _, kind := range kinds {
 		for _, record := range in.Records[kind.Name] {
 			if have[kind.Plugin] == nil {
 				var err error

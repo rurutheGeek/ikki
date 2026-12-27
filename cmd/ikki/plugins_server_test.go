@@ -305,7 +305,7 @@ func TestPluginLinks(t *testing.T) {
 	if len(ps) != 1 {
 		t.Fatalf("platforms = %+v", ps)
 	}
-	a.srv.Notifier.ToUser(ctx, u.ID, "ikki", "news")
+	a.srv.Notifier.ToUser(ctx, u.ID, store.Notification{Kind: "news", Message: "news"})
 	hear(t, said, `/bell {"room":"hall","title":"ikki","message":"news"}`)
 
 	// without the plugin they stay, and say so

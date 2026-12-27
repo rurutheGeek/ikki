@@ -24,7 +24,7 @@ var (
 type Field struct {
 	Name     string `json:"name"`
 	Label    Text   `json:"label"`
-	Type     string `json:"type"` // text | password | url | number | checkbox | file
+	Type     string `json:"type"` // text | password | url | number | checkbox | file | code
 	Required bool   `json:"required"`
 }
 
@@ -40,7 +40,9 @@ type Source struct {
 type Link struct {
 	ID     string  `json:"id"`
 	Name   Text    `json:"name"`
-	Kind   string  `json:"kind"` // integrations: sink | yank | push
+	Kind   string  `json:"kind"`  // integrations: sink | yank | push
+	Every  int     `json:"every"` // yank: minutes between two fetches
+	Login  string  `json:"login"` // yank: where the user logs in first
 	Fields []Field `json:"fields"`
 }
 
@@ -96,7 +98,16 @@ func (v *ServerPart) check() error {
 			if what == "integrations" && !slices.Contains([]string{"sink", "yank", "push"}, x.Kind) {
 				return fmt.Errorf("integrations: the kind of %s must be sink, yank or push", x.ID)
 			}
+			if x.Every < 0 || x.Every > 0 && x.Kind != "yank" {
+				return fmt.Errorf("%s: every is for a yank, in minutes", what)
+			}
+			if x.Login != "" && (x.Kind != "yank" || !strings.HasPrefix(x.Login, "https://")) {
+				return fmt.Errorf("%s: login is for a yank, and an https address", what)
+			}
 			types := []string{"text", "password", "url", "number"}
+			if x.Login != "" {
+				types = append(types, "code")
+			}
 			switch what {
 			case "integrations":
 				types = append(types, "checkbox")

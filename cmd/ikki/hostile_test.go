@@ -114,6 +114,7 @@ func TestHostileInput(t *testing.T) {
 	alice, bob := a.client(), a.client()
 	u := alice.signup("alice")
 	bob.signup("bob")
+	notes := zipOf(t, zipped{name: "plugin.json", body: notesJSON}, zipped{name: "main.js", body: "export default () => {}"})
 	a.srv.Integrations.Log, a.srv.Notifier.Log = a.srv.Log, a.srv.Log
 	for _, p := range a.srv.Plugins.All() {
 		if p.Native {
@@ -124,6 +125,7 @@ func TestHostileInput(t *testing.T) {
 
 	ids := []string{u.ID, bob.me().ID}
 	seed := func() {
+		alice.upload(notes)
 		for lot, id := range map[string]string{"anime": "1", "manga": "m1", "show": "s1", "movie": "f1", "podcast": "p1"} {
 			m := alice.open(lot, id)
 			alice.post("/item/"+m+"/seen", "state", "in_progress", "progress", "10")
@@ -153,7 +155,7 @@ func TestHostileInput(t *testing.T) {
 		}
 	}
 	seed()
-	ids = append(ids, "anime", "steam", "calendar", "recommendations", "nope", "anilist", "metadata")
+	ids = append(ids, "anime", "jellyfin", "calendar", "notes", "nope", "anilist", "metadata")
 
 	number, _ := strconv.ParseUint(os.Getenv("IKKI_HOSTILE_SEED"), 10, 64)
 	if number == 0 {
@@ -196,7 +198,7 @@ func TestHostileInput(t *testing.T) {
 			there[path] = there[as]
 		}
 		there["media"], there["search"] = []string{"anime", "manga", "show", "movie", "podcast"}, []string{"anime", "movie"}
-		there["plugins"], there["p"] = []string{"steam", "calendar", "recommendations"}, []string{"recommendations"}
+		there["plugins"], there["p"] = []string{"jellyfin", "calendar", "notes"}, []string{"notes"}
 	}
 	good := map[string][]string{"lot": {"anime", "manga", "show", "movie", "podcast", "ntfy", "email", "discord", "metadata"}, "source": {"anilist", "tmdb", "itunes", "custom", "generic_json", "goodreads"},
 		"identifier": {"1", "2", "m1", "s1", "f1", "p1"}, "entity_lot": {"metadata", "person", "metadata_group"}, "provider": {"generic_json_sink", "kavita", "radarr", "jellyfin_sink"},
@@ -257,7 +259,7 @@ func TestHostileInput(t *testing.T) {
 		if i%400 == 0 {
 			for _, c := range []*client{alice, bob} { // with everything on
 				if u := c.me(); u != nil {
-					u.Preferences.FeaturesOff, u.Preferences.Plugins = nil, []string{"recommendations"}
+					u.Preferences.FeaturesOff, u.Preferences.Plugins = nil, []string{"notes"}
 					a.st.SetPreferences(t.Context(), u.ID, u.Preferences)
 				}
 			}

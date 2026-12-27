@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"maps"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -34,7 +33,7 @@ var (
 	idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
 	ErrNotFound = errors.New("there is no such plugin")
-	ErrBuiltIn  = errors.New("a plugin that comes with ikki has this id")
+	ErrNative   = errors.New("a part of ikki has this id")
 )
 
 // Text is a text in several languages. In plugin.json it is either a string or
@@ -103,12 +102,11 @@ type Plugin struct {
 
 	ServerPart
 
-	BuiltIn bool   `json:"-"`
-	Native  bool   `json:"-"` // a part of ikki itself, without files
-	Script  bool   `json:"-"` // has a main.js
-	Style   bool   `json:"-"` // has a style.css
-	Server  bool   `json:"-"` // has a server.js
-	GitHub  Origin `json:"-"` // where it was added from
+	Native bool   `json:"-"` // a part of ikki itself, without files
+	Script bool   `json:"-"` // has a main.js
+	Style  bool   `json:"-"` // has a style.css
+	Server bool   `json:"-"` // has a server.js
+	GitHub Origin `json:"-"` // where it was added from
 }
 
 // Record is a list in an export whose entries the plugin keeps, each under the
@@ -166,12 +164,13 @@ type Problem struct{ Folder, Reason string }
 
 // Set is the plugins of a server.
 type Set struct {
-	Native  []*Plugin
-	BuiltIn fs.FS
-	Dir     string // where installed plugins are; "" for none
-	Log     *slog.Logger
-	Data    Data
-	Runner  Runner
+	Native []*Plugin
+	Dir    string // where installed plugins are; "" for none
+	List   string // where the list of plugins to choose from is; "" for CommunityList
+	Files  string // where single files of repositories come from; "" for GitHub
+	Log    *slog.Logger
+	Data   Data
+	Runner Runner
 
 	mu       sync.RWMutex
 	list     []*Plugin
@@ -188,13 +187,11 @@ func (s *Set) Load() {
 	for _, p := range s.Native {
 		list, known[p.ID] = append(list, p), true
 	}
-	add := func(fsys fs.FS, builtIn bool) {
+	if s.Dir != "" {
+		fsys := os.DirFS(s.Dir)
 		entries, err := fs.ReadDir(fsys, ".")
-		if err != nil {
-			if !errors.Is(err, fs.ErrNotExist) {
-				problems = append(problems, Problem{s.Dir, err.Error()})
-			}
-			return
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			problems = append(problems, Problem{s.Dir, err.Error()})
 		}
 		for _, e := range entries {
 			name := e.Name()
@@ -211,21 +208,14 @@ func (s *Set) Load() {
 			case p.ID != name:
 				err = fmt.Errorf("the folder must have the name of the plugin's id, %q", p.ID)
 			case known[p.ID]:
-				err = ErrBuiltIn
+				err = ErrNative
 			}
 			if err != nil {
 				problems = append(problems, Problem{name, err.Error()})
 				continue
 			}
-			p.BuiltIn, known[p.ID] = builtIn, true
 			list = append(list, p)
 		}
-	}
-	if s.BuiltIn != nil {
-		add(s.BuiltIn, true)
-	}
-	if s.Dir != "" {
-		add(os.DirFS(s.Dir), false)
 	}
 	states := map[string]State{}
 	for _, p := range list {
@@ -318,9 +308,6 @@ func (s *Set) File(id, name string) ([]byte, error) {
 			return nil, fs.ErrNotExist
 		}
 	}
-	if p.BuiltIn {
-		return fs.ReadFile(s.BuiltIn, path.Join(id, name))
-	}
 	f, err := os.OpenInRoot(filepath.Join(s.Dir, id), filepath.FromSlash(name))
 	if err != nil {
 		return nil, fs.ErrNotExist
@@ -346,7 +333,7 @@ func Read(fsys fs.FS) (*Plugin, error) {
 		return nil, fmt.Errorf("plugin.json: %w", err)
 	}
 	switch {
-	case !idPattern.MatchString(p.ID):
+	case !idPattern.MatchString(p.ID) || slices.Contains([]string{"browse", "install", "remove"}, p.ID): // pages of the settings
 		return nil, errors.New("plugin.json: id must be 1 to 63 lowercase letters, digits and hyphens")
 	case p.Name.In("en") == "":
 		return nil, errors.New("plugin.json: name is required")

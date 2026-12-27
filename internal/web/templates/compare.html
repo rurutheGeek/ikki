@@ -17,7 +17,7 @@
     <td style="width:46px">{{with .Metadata.Image}}<img src="{{.}}" alt="" style="width:40px;border-radius:4px" loading="lazy" referrerpolicy="no-referrer">{{end}}</td>
     <td><a href="/item/{{.Metadata.ID}}">{{.Metadata.Title}}</a><div class="dim small">{{lotName $p.Lang .Metadata.Lot}}</div></td>
     <td>{{rating $scale .A}}</td><td>{{rating $scale .B}}</td>
-    <td><strong>{{rating "out_of_hundred" .Diff}}</strong></td>
+    <td><strong>{{ratingDiff $scale .A .B}}</strong></td>
   </tr>
   {{end}}
   </tbody>

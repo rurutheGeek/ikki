@@ -363,20 +363,25 @@ func TestWhatAScriptHas(t *testing.T) {
 // SV-6: a plugin.json with a mistake is refused with a reason.
 func TestServerManifest(t *testing.T) {
 	for part, want := range map[string]string{
-		`"hosts":["https://a.example"]`:                              "is not a host",
-		`"hosts":["*"]`:                                              "is not a host",
-		`"sources":[{"id":"x","name":"X"}]`:                          "has no lots",
-		`"sources":[{"id":"x","name":"X","lots":["song"]}]`:          `no lot "song"`,
-		`"sources":[{"id":"X!","name":"X","lots":["music"]}]`:        "an id of its own",
-		`"integrations":[{"id":"x","name":"X"}]`:                     "must be sink, yank or push",
-		`"importers":[{"id":"x"}]`:                                   "has no name",
-		`"settings":[{"name":"k","label":"K","type":"color"}]`:       "must be one of",
-		`"settings":[{"name":"action","label":"K"}]`:                 "cannot have the name",
-		`"settings":[{"name":"k"}]`:                                  "has no label",
-		`"notifications":[{"id":"x","name":"X","fields":[{}]}]`:      "needs a name",
-		`"hosts":["a.example","*.b.example:8443","192.168.1.5:80"]`:  "",
-		`"integrations":[{"id":"x","name":"X","kind":"yank"}]`:       "",
-		`"sources":[{"id":"x_y","name":{"ja":"X"},"lots":["book"]}]`: "",
+		`"hosts":["https://a.example"]`:                             "is not a host",
+		`"hosts":["*"]`:                                             "is not a host",
+		`"sources":[{"id":"x","name":"X"}]`:                         "has no lots",
+		`"sources":[{"id":"x","name":"X","lots":["song"]}]`:         `no lot "song"`,
+		`"sources":[{"id":"X!","name":"X","lots":["music"]}]`:       "an id of its own",
+		`"integrations":[{"id":"x","name":"X"}]`:                    "must be sink, yank or push",
+		`"importers":[{"id":"x"}]`:                                  "has no name",
+		`"settings":[{"name":"k","label":"K","type":"color"}]`:      "must be one of",
+		`"settings":[{"name":"action","label":"K"}]`:                "cannot have the name",
+		`"settings":[{"name":"k"}]`:                                 "has no label",
+		`"notifications":[{"id":"x","name":"X","fields":[{}]}]`:     "needs a name",
+		`"hosts":["a.example","*.b.example:8443","192.168.1.5:80"]`: "",
+		`"integrations":[{"id":"x","name":"X","kind":"yank"}]`:      "",
+		// SV-19
+		`"integrations":[{"id":"x","name":"X","kind":"sink","login":"https://a.example"}]`:                                                   "login is for a yank",
+		`"integrations":[{"id":"x","name":"X","kind":"yank","login":"javascript:alert(1)"}]`:                                                 "an https address",
+		`"integrations":[{"id":"x","name":"X","kind":"yank","fields":[{"name":"c","label":"C","type":"code"}]}]`:                             "must be one of",
+		`"integrations":[{"id":"x","name":"X","kind":"yank","login":"https://a.example","fields":[{"name":"c","label":"C","type":"code"}]}]`: "",
+		`"sources":[{"id":"x_y","name":{"ja":"X"},"lots":["book"]}]`:                                                                         "",
 	} {
 		_, err := Read(fstest.MapFS{"plugin.json": {Data: []byte(`{"id":"p","name":"P","version":"1","api":1,` + part + `}`)}, "server.js": {}})
 		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {

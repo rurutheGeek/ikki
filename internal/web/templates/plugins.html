@@ -1,11 +1,11 @@
 {{define "title"}}{{t .Lang "nav.plugins"}} · ikki{{end}}
 {{define "content"}}
 {{$p := .}}
-<h1>{{t .Lang "nav.plugins"}}</h1>
+<div class="row between" style="max-width:640px"><h1>{{t .Lang "nav.plugins"}}</h1>{{if .User.IsAdmin}}<a class="btn outline" href="/settings/plugins/browse">{{icon "search"}} {{t .Lang "plugins.browse"}}</a>{{end}}</div>
 <div class="stack" style="max-width:640px">
 <form method="post" action="/settings/plugins" class="card stack">
   <h3>{{t .Lang "plugins.mine"}}</h3>
-  <div>{{range .Data.Mine}}<div class="row between plugin">
+  <div>{{range .Data.Mine}}<div class="row between plugin" id="plugin-{{.ID}}">
     <label class="check" style="margin:0"><input type="checkbox" name="plugin" value="{{.ID}}" {{if $p.User.Preferences.PluginOn .ID}}checked{{end}}> {{.Name.In $p.Lang}}</label>
     <div class="row">{{template "plugin_by" (dict "P" $p "X" .)}}</div>
   </div>{{end}}</div>
@@ -36,7 +36,7 @@
 {{end}}
 </div>
 {{end}}
-{{define "plugin_native"}}<label class="check"><input type="checkbox" name="server" value="{{.X.ID}}" {{if index .P.Data.Allowed .X.ID}}checked{{end}}> {{.X.Name.In .P.Lang}}</label>{{end}}
-{{define "plugin_by"}}<span class="dim small">{{if .X.BuiltIn}}ikki{{else}}{{with .X.Author}}{{.}} · {{end}}{{.X.Version}}{{end}}</span>
+{{define "plugin_native"}}<label class="check" id="plugin-{{.X.ID}}"><input type="checkbox" name="server" value="{{.X.ID}}" {{if index .P.Data.Allowed .X.ID}}checked{{end}}> {{.X.Name.In .P.Lang}}</label>{{end}}
+{{define "plugin_by"}}<span class="dim small">{{if .X.Native}}ikki{{else}}{{with .X.Author}}{{.}} · {{end}}{{.X.Version}}{{end}}</span>
 {{if and .P.User.IsAdmin (not .X.Native)}}<a class="btn subtle icon-only" href="/settings/plugins/{{.X.ID}}" title="{{t .P.Lang "nav.settings"}}">{{icon "settings"}}</a>
 {{else}}{{with .X.Homepage}}<a class="btn subtle icon-only" href="{{.}}" target="_blank" rel="noopener noreferrer" aria-label="{{.}}">{{icon "external-link"}}</a>{{end}}{{end}}{{end}}

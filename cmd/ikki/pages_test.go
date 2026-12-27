@@ -22,9 +22,10 @@ func TestAllPages(t *testing.T) {
 	i18n.OnMissing = func(k string) { mu.Lock(); missing[k] = true; mu.Unlock() }
 	defer func() { i18n.OnMissing = nil }()
 
-	a := newApp(t)
+	a, _ := pluginApp(t)
 	c := a.client()
 	u := c.signup("alice")
+	c.upload(zipOf(t, zipped{name: "plugin.json", body: notesJSON}, zipped{name: "main.js", body: "export default () => {}"}))
 	bob := a.client()
 	bob.signup("bob")
 	f := c.open("anime", "1")
@@ -52,12 +53,12 @@ func TestAllPages(t *testing.T) {
 	c.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
 	c.post("/media/anime/create", "title", "Hand made")
 	_ = u
-	c.post("/settings/plugins", "plugin", "recommendations", "plugin", "genres", "plugin", "calendar", "plugin", "statistics", "plugin", "compare")
+	c.post("/settings/plugins", "plugin", "notes", "plugin", "genres", "plugin", "calendar", "plugin", "statistics", "plugin", "compare")
 
 	pages := []string{"/", "/activity", "/compare", "/calendar", "/statistics", "/collections", "/collections/" + col,
 		"/genres", "/genres/" + genre, "/group/grp_1", "/person/per_1",
 		"/item/" + f, "/item/" + m, "/item/" + s, "/item/" + mv, "/item/" + p,
-		"/settings", "/settings/imports", "/settings/sharing", "/settings/integrations", "/settings/notifications", "/settings/users", "/settings/plugins", "/p/recommendations/list",
+		"/settings", "/settings/imports", "/settings/sharing", "/settings/integrations", "/settings/notifications", "/settings/users", "/settings/plugins", "/settings/plugins/notes", "/p/notes/all",
 		share, "/manifest.webmanifest", "/sw.js", "/healthz"}
 	for _, l := range media.Lots {
 		pages = append(pages, "/media/"+string(l), "/media/"+string(l)+"/search?q=e", "/media/"+string(l)+"/create")

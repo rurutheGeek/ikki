@@ -20,7 +20,7 @@
 {{if .User}}
 <div class="shell">
   <nav class="nav">
-    <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</a>
+    <div class="head"><a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="">ikki</a>{{template "bell" .}}</div>
     <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form>
     {{$p := .}}{{range menu .User "top"}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}
     {{with shownLots .User}}<div class="section">{{t $p.Lang "nav.media"}}</div>
@@ -36,10 +36,10 @@
     <form method="post" action="/auth/logout"><button class="link" type="submit">{{icon "logout"}} {{t .Lang "nav.logout"}} <span class="dim small">({{.User.Name}})</span></button></form>
   </nav>
   <div class="nav-handle" aria-hidden="true"></div>
-  <button type="button" class="btn outline icon-only nav-open" data-nav aria-label="menu">{{icon "menu-2"}}</button>
+  <button type="button" class="btn outline icon-only nav-open {{if .Unread}}unread{{end}}" data-nav aria-label="menu">{{icon "menu-2"}}</button>
   <div class="main">
     <div class="topbar"><button class="btn subtle icon-only" data-nav aria-label="menu">{{icon "menu-2"}}</button><a class="brand" href="/">ikki</a>
-      <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form></div>
+      <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form>{{template "bell" .}}</div>
     <div class="container">
       {{block "content" .}}{{end}}
     </div>
@@ -64,4 +64,5 @@
 </body>
 </html>{{end}}
 
+{{define "bell"}}<a class="btn subtle icon-only bell" href="/notifications" title="{{t .Lang "settings.notifications"}}" aria-label="{{t .Lang "settings.notifications"}}{{if .Unread}} ({{.Unread}}){{end}}">{{icon "bell"}}{{if .Unread}}<span class="n">{{if gt .Unread 99}}99+{{else}}{{.Unread}}{{end}}</span>{{end}}</a>{{end}}
 {{define "navlink"}}<a class="link {{if eq .P.Path .Item.Href}}active{{end}}" href="{{.Item.Href}}">{{icon .Item.Icon}} {{t .P.Lang (printf "nav.%s" .Item.Key)}}</a>{{end}}

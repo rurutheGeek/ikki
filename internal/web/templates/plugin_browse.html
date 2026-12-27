@@ -1,0 +1,37 @@
+{{define "title"}}{{t .Lang "plugins.browse_title"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<h1>{{t .Lang "plugins.browse_title"}}</h1>
+<div class="stack" style="max-width:640px">
+{{if .Data.Failed}}<div class="error" style="margin:0">{{t .Lang "plugins.list_failed"}}</div>{{end}}
+{{range .Data.List}}
+<div class="card stack" id="{{.ID}}">
+  <div class="row between" style="flex-wrap:nowrap">
+    <div style="min-width:0"><strong>{{.Name.In $p.Lang}}</strong>{{if .Official}} <span class="badge">{{t $p.Lang "plugins.official"}}</span>{{end}}</div>
+    <div class="row" style="flex-wrap:nowrap;flex:none">
+      <a class="btn subtle icon-only" href="{{.GitHub}}" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub">{{icon "external-link"}}</a>
+      {{if .Have}}<a class="btn sm outline" href="/settings/plugins/{{.ID}}">{{t $p.Lang "nav.settings"}}</a>
+      {{else if .TooNew}}<span class="badge gray">{{t $p.Lang "plugins.needs" .Ikki}}</span>
+      {{else}}<form method="post" action="/settings/plugins/install"><button class="btn sm" name="github" value="{{.GitHub}}">{{icon "plus"}} {{t $p.Lang "plugins.install"}}</button></form>{{end}}
+    </div>
+  </div>
+  {{with .Description.In $p.Lang}}<div>{{.}}</div>{{end}}
+  {{template "plugin_maker" (dict "P" $p "X" .)}}
+</div>
+{{else}}{{if not .Data.Failed}}<p class="dim">{{t .Lang "plugins.list_empty"}}</p>{{end}}{{end}}
+<h2>{{t .Lang "plugins.included"}}</h2>
+{{range .Data.Included}}
+<h3>{{t $p.Lang .Title}}</h3>
+<div class="grid2 plugins">{{range .List}}
+<div class="card" id="{{.ID}}">
+  <div class="row between" style="flex-wrap:nowrap">
+    <div style="min-width:0"><strong>{{.Name.In $p.Lang}}</strong> <span class="badge">{{t $p.Lang "plugins.official"}}</span></div>
+    <a class="btn sm outline" style="flex:none" href="/settings/plugins#plugin-{{.ID}}">{{t $p.Lang "nav.settings"}}</a>
+  </div>
+  {{template "plugin_maker" (dict "P" $p "X" .)}}
+</div>{{end}}</div>
+{{end}}
+<div><a class="btn subtle" href="/settings/plugins">{{t .Lang "nav.plugins"}}</a></div>
+</div>
+{{end}}
+{{define "plugin_maker"}}<div class="row small dim" style="overflow-wrap:anywhere">{{with .X.Author}}<span>{{t $.P.Lang "plugins.author"}}: {{.}}</span>{{end}}{{with .X.Version}}<span>{{t $.P.Lang "plugins.version"}}: {{.}}</span>{{end}}</div>{{end}}

@@ -124,7 +124,7 @@ func TestIntegrationPlugins(t *testing.T) {
 		t.Fatal("turning it on again did not bring it back")
 	}
 	// the other form of the page changes nothing here
-	alice.post(pluginsPath, "plugin", "recommendations")
+	alice.post(pluginsPath, "plugin", "calendar")
 	if !a.srv.Plugins.State("jellyfin").On {
 		t.Fatal("turned off by the other form")
 	}

@@ -23,6 +23,7 @@ type Result struct {
 	Reviews  int      `json:"reviews"`
 	Records  int      `json:"records,omitempty"` // of plugins
 	Failed   []string `json:"failed,omitempty"`
+	NoPlugin []string `json:"no_plugin,omitempty"` // lists that were left out, because no plugin wants them
 }
 
 func dateStr(t *time.Time) string {

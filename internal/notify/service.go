@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -155,49 +156,83 @@ func (s *Service) TestPlatform(ctx context.Context, userID, id string) error {
 	return sql.ErrNoRows
 }
 
-// ToUser sends a message to all enabled platforms of a user.
-func (s *Service) ToUser(ctx context.Context, userID, title, msg string) {
+// ToUser stores a notification for a user and sends it to all of their
+// enabled platforms.
+func (s *Service) ToUser(ctx context.Context, userID string, n store.Notification) {
+	if ps := s.keep(ctx, userID, n); len(ps) > 0 {
+		s.sendAll(ctx, ps, n)
+	}
+}
+
+// keep stores a notification and returns the platforms it is still to be sent to.
+func (s *Service) keep(ctx context.Context, userID string, n store.Notification) []PlatformRow {
 	ps, err := s.Platforms(ctx, userID)
 	if err != nil {
-		return
+		return nil
 	}
-	s.Store.DB.ExecContext(ctx, `INSERT INTO notification(id, user_id, lot, message, is_sent) VALUES (?,?,?,?,?)`,
-		db.NewID("msg"), userID, "info", title+"\n"+msg, len(ps) > 0)
+	ps = slices.DeleteFunc(ps, func(p PlatformRow) bool { return p.IsDisabled })
+	if err := s.Store.AddNotification(ctx, userID, n, len(ps) > 0); err != nil && s.Log != nil {
+		s.Log.Warn("notification not stored", "err", err)
+	}
+	return ps
+}
+
+func (s *Service) sendAll(ctx context.Context, ps []PlatformRow, n store.Notification) {
+	msg := n.Message
+	if path := n.Path(); path != "" {
+		msg += "\n" + s.BaseURL + path
+	}
 	for _, p := range ps {
-		if p.IsDisabled {
-			continue
-		}
-		if err := s.send(ctx, p, title, msg); err != nil {
+		if err := s.send(ctx, p, "ikki", msg); err != nil {
 			s.Log.Warn("notification failed", "platform", p.Lot, "err", err)
 		}
 	}
 }
 
-// Event handles events from the web layer: review_reply, new_review.
-func (s *Service) Event(ctx context.Context, userID, kind, actor, entityID string) {
+// Event tells a user what actor did: a new review, or with commentID a reply to one.
+func (s *Service) Event(ctx context.Context, userID, actor string, rv *store.Review, commentID string) {
 	u, err := s.Store.User(ctx, userID)
 	if err != nil {
 		return
 	}
-	n := u.Preferences.Notifications
-	lang := u.Preferences.Language
-	title := ""
-	if m, err := s.Store.Metadata(ctx, entityID); err == nil {
-		title = m.Title
-	}
-	link := s.BaseURL + "/item/" + entityID
-	switch kind {
-	case "review_reply":
-		if !n.ReviewReply {
-			return
+	n := store.Notification{Kind: store.NotifyNewReview, EntityLot: rv.EntityLot, EntityID: rv.EntityID, ReviewID: rv.ID, CommentID: commentID}
+	text, on := "notify.msg.new_review", u.Preferences.Notifications.NewReview
+	if commentID != "" {
+		n.Kind, text, on = store.NotifyReviewReply, "notify.msg.thread_reply", u.Preferences.Notifications.ReviewReply
+		if rv.UserID == userID {
+			text = "notify.msg.review_reply"
 		}
-		go s.ToUser(context.Background(), userID, "ikki", i18n.T(lang, "notify.msg.review_reply", actor, title)+"\n"+link)
-	case "new_review":
-		if !n.NewReview {
-			return
-		}
-		go s.ToUser(context.Background(), userID, "ikki", i18n.T(lang, "notify.msg.new_review", actor, title)+"\n"+link)
 	}
+	if !on {
+		return
+	}
+	n.Message = i18n.T(u.Preferences.Language, text, actor, s.title(ctx, rv.EntityLot, rv.EntityID))
+	if ps := s.keep(ctx, userID, n); len(ps) > 0 {
+		go s.sendAll(context.Background(), ps, n)
+	}
+}
+
+// title names what a notification is about.
+func (s *Service) title(ctx context.Context, lot, id string) string {
+	switch lot {
+	case "metadata":
+		if m, err := s.Store.Metadata(ctx, id); err == nil {
+			return m.Title
+		}
+	case "metadata_group":
+		if g, err := s.Store.Group(ctx, id); err == nil {
+			return g.Title
+		}
+	case "person":
+		if p, err := s.Store.Person(ctx, id); err == nil {
+			return p.Name
+		}
+	case "collection":
+		if c, err := s.Store.Collection(ctx, id); err == nil {
+			return c.Name
+		}
+	}
+	return ""
 }
 
 // EnsureMonitor starts the monitor loop if any platform exists and it is not running.
@@ -313,21 +348,23 @@ func (s *Service) notifyTrackers(ctx context.Context, metadataID string, ch Chan
 		users = append(users, u)
 	}
 	rows.Close()
-	link := s.BaseURL + "/item/" + metadataID
 	for _, uid := range users {
 		u, err := s.Store.User(ctx, uid)
 		if err != nil {
 			continue
 		}
 		n, lang := u.Preferences.Notifications, u.Preferences.Language
+		tell := func(kind, msg string) {
+			s.ToUser(ctx, uid, store.Notification{Kind: kind, Message: msg, EntityLot: "metadata", EntityID: metadataID})
+		}
 		if ch.NewEpisodes > 0 && n.NewEpisode {
-			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.new_episode", ch.Title, ch.NewEpisodes)+"\n"+link)
+			tell(store.NotifyNewEpisode, i18n.T(lang, "notify.msg.new_episode", ch.Title, ch.NewEpisodes))
 		}
 		if ch.StatusChanged != "" && n.StatusChanged {
-			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.status_changed", ch.Title, i18n.Status(lang, ch.StatusChanged))+"\n"+link)
+			tell(store.NotifyStatusChanged, i18n.T(lang, "notify.msg.status_changed", ch.Title, i18n.Status(lang, ch.StatusChanged)))
 		}
 		if ch.ReleasedToday && n.ReleaseDate {
-			s.ToUser(ctx, uid, "ikki", i18n.T(lang, "notify.msg.released", ch.Title)+"\n"+link)
+			tell(store.NotifyReleased, i18n.T(lang, "notify.msg.released", ch.Title))
 		}
 	}
 }
@@ -366,11 +403,12 @@ func (s *Service) reminders(ctx context.Context) {
 		if err != nil || !u.Preferences.Notifications.ReminderDue {
 			continue
 		}
-		title := r.id
-		if m, err := s.Store.Metadata(ctx, r.id); err == nil {
-			title = m.Title
+		title := s.title(ctx, r.lot, r.id)
+		if title == "" {
+			title = r.id
 		}
-		s.ToUser(ctx, r.user, "ikki", i18n.T(u.Preferences.Language, "notify.msg.reminder", title, r.text))
+		s.ToUser(ctx, r.user, store.Notification{Kind: store.NotifyReminder, EntityLot: r.lot, EntityID: r.id,
+			Message: i18n.T(u.Preferences.Language, "notify.msg.reminder", title, r.text)})
 	}
 	s.Store.DB.ExecContext(ctx, `DELETE FROM cache WHERE expires_on < ?`, db.Now())
 }

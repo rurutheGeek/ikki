@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"net/url"
 
 	"github.com/rurutheGeek/ikki/internal/store"
 )
@@ -15,16 +16,21 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, u *store.User
 		works[i] = inProg[i].Metadata
 	}
 	upcoming, _ := s.Store.Upcoming(ctx, u.ID, 12)
-	feed, _ := s.Store.RecentReviews(ctx, u.ID, 10, 0)
+	feed, _ := s.Store.RecentReviews(ctx, u.ID, store.FeedFilter{Limit: 10})
 	sums, _ := s.Store.Summaries(ctx, u.ID)
 	s.render(w, r, "dashboard", map[string]any{"InProgress": s.cards(ctx, u, works), "Upcoming": upcoming, "Feed": feed, "Summaries": sums})
 }
 
 func (s *Server) activity(w http.ResponseWriter, r *http.Request, u *store.User) {
 	pg := max(atoi(r.URL.Query().Get("page"), 1), 1)
-	feed, _ := s.Store.RecentReviews(r.Context(), u.ID, pageSize, (pg-1)*pageSize)
-	total := s.Store.CountRecentReviews(r.Context(), u.ID)
-	s.render(w, r, "activity", map[string]any{"Feed": feed, "Page": pg, "Pages": (total + pageSize - 1) / pageSize})
+	f := store.FeedFilter{UserID: r.URL.Query().Get("user"), Limit: pageSize, Offset: (pg - 1) * pageSize}
+	feed, _ := s.Store.RecentReviews(r.Context(), u.ID, f)
+	total := s.Store.CountRecentReviews(r.Context(), u.ID, f)
+	base := "/activity?"
+	if f.UserID != "" {
+		base += "user=" + url.QueryEscape(f.UserID) + "&"
+	}
+	s.render(w, r, "activity", map[string]any{"Feed": feed, "Who": f.UserID, "Base": base, "Page": pg, "Pages": (total + pageSize - 1) / pageSize})
 }
 
 func (s *Server) compare(w http.ResponseWriter, r *http.Request, u *store.User) {

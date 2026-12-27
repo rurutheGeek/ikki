@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/integrations"
@@ -11,6 +12,11 @@ import (
 )
 
 func (s *Server) integrationsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
+	s.showIntegrations(w, r, u, "")
+}
+
+// showIntegrations opens the form at the provider that was sent, when that failed.
+func (s *Server) showIntegrations(w http.ResponseWriter, r *http.Request, u *store.User, failed string) {
 	list, err := s.Integrations.List(r.Context(), u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -20,14 +26,22 @@ func (s *Server) integrationsPage(w http.ResponseWriter, r *http.Request, u *sto
 		Name   string
 		Kind   string
 		Fields []integrations.Field
+		Login  string
+		Open   bool
 	}
 	var ps []prov
 	usable := map[string]bool{}
 	for _, n := range s.Integrations.Providers() {
 		usable[n] = true
-		ps = append(ps, prov{Name: n, Kind: s.Integrations.Kind(n), Fields: s.Integrations.FieldsFor(n)})
+		ps = append(ps, prov{Name: n, Kind: s.Integrations.Kind(n), Fields: s.Integrations.FieldsFor(n), Login: s.Integrations.LoginURL(n), Open: n == r.FormValue("provider")})
 	}
-	s.render(w, r, "integrations", map[string]any{"List": list, "Providers": ps, "Usable": usable, "BaseURL": s.Cfg.BaseURL})
+	if !slices.ContainsFunc(ps, func(p prov) bool { return p.Open }) && len(ps) > 0 {
+		ps[0].Open = true
+	}
+	if failed != "" {
+		w.WriteHeader(http.StatusBadRequest)
+	}
+	s.render(w, r, "integrations", map[string]any{"List": list, "Providers": ps, "Usable": usable, "BaseURL": s.Cfg.BaseURL, "Failed": failed})
 }
 
 func (s *Server) integrationsPost(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -47,6 +61,10 @@ func (s *Server) integrationsPost(w http.ResponseWriter, r *http.Request, u *sto
 			settings["never_pause"] = "on"
 		}
 		_, err = s.Integrations.Create(ctx, u.ID, prov, strings.TrimSpace(r.FormValue("name")), settings, atof(r.FormValue("min")), atof(r.FormValue("max")))
+		if err != nil {
+			s.showIntegrations(w, r, u, err.Error())
+			return
+		}
 	case "delete":
 		err = s.Integrations.Delete(ctx, u.ID, id)
 	case "disable":

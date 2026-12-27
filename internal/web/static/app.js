@@ -21,7 +21,11 @@
     document.querySelectorAll(".tabs a[data-tab]").forEach(function (a) {
       var on = a.dataset.tab === name; a.classList.toggle("active", on); if (on) found = true;
     });
-    if (!found) return;
+    if (!found) { // a review: open the tab it is on
+      var el = name && document.getElementById(name), panel = el && el.closest(".tabpanel:not(.active)");
+      if (panel) { showTab(panel.id.slice(4)); el.scrollIntoView(); }
+      return;
+    }
     document.querySelectorAll(".tabpanel").forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + name); });
   }
   document.querySelectorAll("dialog[data-now]").forEach(function (d) { d.showModal(); });

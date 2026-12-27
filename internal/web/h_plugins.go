@@ -239,6 +239,33 @@ func (s *Server) requireAdminSession(h func(http.ResponseWriter, *http.Request, 
 	return s.requireSession(func(w http.ResponseWriter, r *http.Request, u *store.User) { s.requireAdmin(h)(w, r) })
 }
 
+// pluginBrowse shows the plugins to add and those that come with ikki.
+func (s *Server) pluginBrowse(w http.ResponseWriter, r *http.Request, u *store.User) {
+	s.Plugins.Load()
+	list, err := s.Plugins.Community(r.Context())
+	if err != nil {
+		s.Log.Warn("the list of plugins", "err", err)
+	}
+	var pages, integrations, platforms []plugins.Plugin
+	for _, p := range s.Plugins.All() {
+		if !p.Native {
+			continue
+		}
+		in := *p
+		in.Version = s.Plugins.Runner.Version // these have none of their own
+		switch {
+		case len(in.Integrations) > 0:
+			integrations = append(integrations, in)
+		case len(in.Notifications) > 0:
+			platforms = append(platforms, in)
+		default:
+			pages = append(pages, in)
+		}
+	}
+	s.render(w, r, "plugin_browse", map[string]any{"List": list, "Failed": err != nil, "Included": []map[string]any{
+		{"Title": "plugins.pages", "List": pages}, {"Title": "settings.integrations", "List": integrations}, {"Title": "notify.platforms", "List": platforms}}})
+}
+
 func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request, u *store.User) {
 	r.Body = http.MaxBytesReader(w, r.Body, plugins.MaxZip+(1<<20))
 	p, err := s.installFrom(r)
@@ -292,7 +319,7 @@ type apiPlugin struct {
 }
 
 func (s *Server) toAPIPlugin(p *plugins.Plugin, pr store.Preferences) apiPlugin {
-	return apiPlugin{Server: s.Plugins.State(p.ID).Allows(p), ID: p.ID, Name: p.Name, Version: p.Version, Author: p.Author, Homepage: p.Homepage, BuiltIn: p.BuiltIn, Enabled: pr.PluginOn(p.ID)}
+	return apiPlugin{Server: s.Plugins.State(p.ID).Allows(p), ID: p.ID, Name: p.Name, Version: p.Version, Author: p.Author, Homepage: p.Homepage, BuiltIn: p.Native, Enabled: pr.PluginOn(p.ID)}
 }
 
 func (s *Server) apiPlugins(w http.ResponseWriter, r *http.Request, u *store.User) {

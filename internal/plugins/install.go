@@ -68,8 +68,8 @@ func (s *Set) installZip(r io.ReaderAt, size int64, from *Origin, id string) (*P
 	if id != "" && p.ID != id {
 		return nil, fmt.Errorf("the plugin there now has the id %q", p.ID)
 	}
-	if x := s.Get(p.ID); x != nil && x.BuiltIn {
-		return nil, ErrBuiltIn
+	if x := s.Get(p.ID); x != nil && x.Native {
+		return nil, ErrNative
 	}
 	dst := filepath.Join(s.Dir, p.ID)
 	if err := os.Rename(dst, old); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -93,8 +93,8 @@ func (s *Set) Remove(id string) error {
 	if p == nil {
 		return ErrNotFound
 	}
-	if p.BuiltIn {
-		return ErrBuiltIn
+	if p.Native {
+		return ErrNative
 	}
 	if err := os.RemoveAll(filepath.Join(s.Dir, id)); err != nil {
 		return err

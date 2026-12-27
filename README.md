@@ -48,7 +48,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | :--- | :---: | :---: |
 | Ratings and reviews (public or private, with replies) | ✅ | ✅ |
 | History, collections, calendar, statistics | ✅ | ✅ |
-| Recommendations | ✅ | ✅ |
+| Recommendations | Plugin | ✅ |
 | Everyone's ratings on the card of a work | ✅ | ❌ |
 | Feed of everyone's new reviews | ✅ | ❌ |
 | Reviews by person, comparing ratings | ✅ | ❌ |
@@ -61,7 +61,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Private memo on each work | ✅ | ❌ |
 | Entering time played or watched | ✅ | ✅ |
 | Share links, shared collections | ✅ | ✅ |
-| Workouts and body measurements | ✅ | ✅ |
+| Workouts and body measurements | Plugin | ✅ |
 | Entering the API keys of sources in the interface | ✅ | ❌ |
 | Two-factor authentication, OpenID Connect | ✅ | ✅ |
 | Kavita and Navidrome | ✅ | ❌ |
@@ -155,6 +155,8 @@ curl -fsSLO https://raw.githubusercontent.com/rurutheGeek/ikki/main/scripts/ryot
 docker exec -i ryot-db psql -U postgres -v user=NAME < ryot-export.sql > ryot.json
 ```
 
+For workouts and measurements, first add the plugin **Fitness** under **Settings → Plugins → Browse**.
+
 In ikki, open **Settings → Import and export**, choose **Ryot / ikki (JSON)** and upload `ryot.json`.
 History, ratings, reviews, collections, the works you entered by hand, workouts and measurements come
 over. It only reads the database, one user at a time, and is tested with Ryot 10.6.0. A file from
@@ -206,7 +208,6 @@ internal/notify       notification platforms
 internal/transfer     Ryot-compatible import and export
 internal/plugins      loads plugins and runs their server.js
 cmd/ikki-plugin       the process a server.js runs in
-plugins               the plugins that come with ikki
 ```
 
 ### Adding a language

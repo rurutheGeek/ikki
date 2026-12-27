@@ -2,9 +2,9 @@
 {{define "content"}}
 {{$p := .}}
 <h1>{{t .Lang "nav.activity"}}</h1>
-{{template "people_chips" (dict "P" $p "Current" "")}}
+{{template "people_chips" (dict "P" $p "Current" .Data.Who)}}
 {{if .Data.Feed}}
-<div class="stack mt">{{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" (printf "/activity?page=%d" $p.Data.Page))}}{{end}}</div>
-{{template "pager" (dict "Lang" $.Lang "Page" .Data.Page "Pages" .Data.Pages "Base" "/activity?")}}
+<div class="stack mt">{{range .Data.Feed}}{{template "feed_item" (dict "A" . "P" $p "Next" (printf "%spage=%d" $p.Data.Base $p.Data.Page))}}{{end}}</div>
+{{template "pager" (dict "Lang" $.Lang "Page" .Data.Page "Pages" .Data.Pages "Base" .Data.Base)}}
 {{else}}<p class="dim">{{t .Lang "dashboard.no_reviews"}}</p>{{end}}
 {{end}}

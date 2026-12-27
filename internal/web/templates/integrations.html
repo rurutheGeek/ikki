@@ -21,15 +21,17 @@
 </div>
 {{end}}
 {{if .Data.Providers}}
+{{with .Data.Failed}}<div class="error" style="max-width:640px">{{t $p.Lang "integrations.not_created"}}<div class="small">{{.}}</div></div>{{end}}
 <form method="post" class="card stack" style="max-width:640px">
   <input type="hidden" name="action" value="create">
   <div><label>{{t .Lang "integrations.provider"}}</label>
     <select name="provider" id="int-prov" onchange="document.querySelectorAll('.int-fields').forEach(function(e){var on=e.dataset.p===document.getElementById('int-prov').value;e.hidden=!on;e.querySelectorAll('input').forEach(function(i){i.disabled=!on})})">
-      {{range .Data.Providers}}<option value="{{.Name}}">{{t $p.Lang (printf "integration.%s" .Name)}} · {{t $p.Lang (printf "integration.kind.%s" .Kind)}}</option>{{end}}
+      {{range .Data.Providers}}<option value="{{.Name}}" {{if .Open}}selected{{end}}>{{t $p.Lang (printf "integration.%s" .Name)}} · {{t $p.Lang (printf "integration.kind.%s" .Kind)}}</option>{{end}}
     </select></div>
-  <div class="stacked">{{range $i, $pr := .Data.Providers}}<div class="int-fields grid2" data-p="{{$pr.Name}}" {{if $i}}hidden{{end}}>
-    {{range $pr.Fields}}<div>{{if eq .Type "checkbox"}}<label class="check"><input type="checkbox" name="{{$pr.Name}}_{{.Name}}" {{if $i}}disabled{{end}}> {{t $p.Lang .Label}}</label>
-      {{else}}<label>{{t $p.Lang .Label}}</label><input name="{{$pr.Name}}_{{.Name}}" type="{{.Type}}" {{if .Required}}required{{end}} {{if $i}}disabled{{end}}>{{end}}</div>{{end}}
+  <div class="stacked">{{range $pr := .Data.Providers}}<div class="int-fields grid2" data-p="{{$pr.Name}}" {{if not $pr.Open}}hidden{{end}}>
+    {{with $pr.Login}}<div style="grid-column:1/-1"><a class="btn outline" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}} {{t $p.Lang "integrations.log_in"}}</a></div>{{end}}
+    {{range $pr.Fields}}<div {{if eq .Type "code"}}style="grid-column:1/-1"{{end}}>{{if eq .Type "checkbox"}}<label class="check"><input type="checkbox" name="{{$pr.Name}}_{{.Name}}" {{if not $pr.Open}}disabled{{end}}> {{t $p.Lang .Label}}</label>
+      {{else}}<label>{{t $p.Lang .Label}}</label><input name="{{$pr.Name}}_{{.Name}}" type="{{if eq .Type "code"}}text{{else}}{{.Type}}{{end}}" {{if eq .Type "code"}}autocomplete="off" spellcheck="false"{{end}} {{if .Required}}required{{end}} {{if not $pr.Open}}disabled{{end}}>{{end}}</div>{{end}}
   </div>{{end}}</div>
   <div class="grid2">
     <div><label>{{t .Lang "collection.name"}}</label><input name="name"></div>

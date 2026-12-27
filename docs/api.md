@@ -22,6 +22,8 @@ they see: other people's private reviews and collections stay hidden.
 | PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
 | GET | `/users/{id}/ratings[?lot=anime][&unrecorded=true][&sort=rating][&limit=][&offset=]` | The works somebody reviewed (`item`, `rating`, `posted_on`), newest first or best first. Private reviews are only in your own. `unrecorded=true` leaves out the works you have history or a rating of |
+| GET | `/notifications[?limit=][&offset=]` | `unread` and your newest notifications (`items`): `kind` (`new_review`, `review_reply`, `new_episode`, `status_changed`, `released`, `reminder`), `message`, `reply` (the text of a reply), `is_spoiler`, `path` (the page it leads to), `read`, `created_on` |
+| POST | `/notifications/read` | Mark all of them as read |
 | GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
 | GET | `/translation` | Whether descriptions are translated into Japanese: `enabled`, `state`, `translated`, `pending` |
 | PATCH | `/translation` | Turn translation on or off: `{"enabled": true}` (admins). `409` when `IKKI_TRANSLATION` fixes it |
@@ -94,7 +96,7 @@ finish (completed). Completing a work also tells the integrations that push prog
 | POST | `/reviews/{id}/comments` | Reply: `{"text"}` |
 | DELETE | `/comments/{id}` | Delete your reply |
 | POST | `/comments/{id}/like` | Like a reply, or take the like back. Answers `{"liked", "likes"}` |
-| GET | `/activity[?limit=&offset=]` | Newest reviews you can see |
+| GET | `/activity[?user=&limit=&offset=]` | Newest reviews you can see, of everyone or of one person |
 | GET | `/compare?user={id}[&limit=]` | Works you and another person both rated publicly, largest difference first |
 
 A new public review tells the people tracking the work; a reply tells the review's author.

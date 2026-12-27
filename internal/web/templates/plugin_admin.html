@@ -38,6 +38,6 @@
 </form>
 {{end}}
 <div class="row between"><a class="btn subtle" href="/settings/plugins">{{t .Lang "nav.plugins"}}</a>
-{{if not $x.BuiltIn}}<form method="post" action="/settings/plugins/remove"><button class="btn danger outline" name="remove" value="{{$x.ID}}" data-confirm="{{t .Lang "plugins.confirm_remove" ($x.Name.In .Lang)}}">{{icon "trash"}} {{t .Lang "action.delete"}}</button></form>{{end}}</div>
+{{if not $x.Native}}<form method="post" action="/settings/plugins/remove"><button class="btn danger outline" name="remove" value="{{$x.ID}}" data-confirm="{{t .Lang "plugins.confirm_remove" ($x.Name.In .Lang)}}">{{icon "trash"}} {{t .Lang "action.delete"}}</button></form>{{end}}</div>
 </div>
 {{end}}

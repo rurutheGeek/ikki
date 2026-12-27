@@ -206,12 +206,23 @@ func TestImportFromRyot(t *testing.T) {
 // TR-12: workouts, templates, measurements and exercises go to the plugin that
 // declares them, which is on afterwards, and come out again as they went in.
 func TestRecordsOfPlugins(t *testing.T) {
-	a := newApp(t)
+	a, _ := pluginApp(t)
 	alice, bob := a.client(), a.client()
 	ua, ub := alice.signup("alice"), bob.signup("bob")
 	file, err := os.ReadFile("testdata/ryot.json")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// without the plugin the records are not lost in silence
+	const left = "Left out, the plugin is not installed: "
+	alice.importFile("generic_json", "ryot.json", file)
+	if errs := waitImports(t, a, ua.ID); errs[0] != "" {
+		t.Fatalf("import error: %v", errs)
+	}
+	mustContain(t, alice.get("/settings/imports").Body, left+"exercises, measurements, workout_templates, workouts")
+	if r := alice.upload(zipOf(t, zipped{name: "main.js", body: "export default () => {}"}, zipped{name: "plugin.json", body: `{"id":"fitness","name":"Fitness","version":"1","api":1,
+		"records":[{"name":"workouts","key":"details.id"},{"name":"workout_templates","key":"details.id"},{"name":"measurements","key":"timestamp"},{"name":"exercises","key":"id"}]}`})); r.Code != 303 {
+		t.Fatalf("install = %d %s", r.Code, r.Body)
 	}
 	if alice.me().Preferences.PluginOn("fitness") {
 		t.Fatal("on before there is anything")
@@ -285,7 +296,9 @@ func TestRecordsOfPlugins(t *testing.T) {
 	if errs := waitImports(t, a, ua.ID); errs[0] != "" {
 		t.Errorf("import error: %v", errs)
 	}
-	mustContain(t, alice.get("/settings/imports").Body, "workouts: a record has no details.id")
+	page := alice.get("/settings/imports").Body
+	mustContain(t, page, "workouts: a record has no details.id")
+	mustContain(t, page, left+"other")
 }
 
 // TR-4, TR-5: bad files are reported; a second import waits; no import keeps running.

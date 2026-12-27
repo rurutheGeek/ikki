@@ -222,6 +222,7 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	} else {
 		m = m2
 	}
+	s.Store.ReadNotifications(ctx, u.ID, m.ID)
 	genres, _ := s.Store.MetadataGenres(ctx, m.ID)
 	people, _ := s.Store.MetadataPeople(ctx, m.ID)
 	groups, _ := s.Store.MetadataGroups(ctx, m.ID)
@@ -231,13 +232,24 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 	cols, _ := s.Store.Collections(ctx, u.ID)
 	avg, nRatings := s.Store.AverageRating(ctx, u.ID, "metadata", m.ID)
 	mine, _ := s.Store.RatedReview(ctx, u.ID, m.ID)
+	// the user's own review is the form; the rest is listed, and the ratings of others lead there
+	listed, reviewOf := []*store.Review{}, map[string]string{}
+	for _, x := range reviews {
+		if mine != nil && x.ID == mine.ID {
+			continue
+		}
+		listed = append(listed, x)
+		if x.Rating != nil && reviewOf[x.UserID] == "" {
+			reviewOf[x.UserID] = x.ID
+		}
+	}
 	s.Store.AddOthers(ctx, u.ID, []*store.Metadata{m})
 	lists, _ := s.quickLists(ctx, u, m.ID)
 	marks, _ := s.Store.CardMarks(ctx, u.ID, m.ID)
 	scale := u.Preferences.ReviewScale
 	rating := ratingInputValue(scale, marks.Rating)
 	s.render(w, r, "item", map[string]any{"M": m, "Genres": genres, "People": people, "Groups": groups,
-		"Suggestions": s.cards(ctx, u, sugg), "History": history, "Reviews": reviews, "Mine": mine,
+		"Suggestions": s.cards(ctx, u, sugg), "History": history, "Reviews": listed, "ReviewOf": reviewOf, "Mine": mine,
 		"Marks": marks, "Choices": quickRatings(scale, rating), "Rating": rating, "Lists": lists,
 		"Collections": cols, "Memo": marks.Memo, "Avg": avg, "NRatings": nRatings,
 		"InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),

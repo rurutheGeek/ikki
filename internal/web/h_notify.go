@@ -7,6 +7,25 @@ import (
 	"github.com/rurutheGeek/ikki/internal/store"
 )
 
+// noticesPage lists the notifications. Opening it reads them; those that were
+// new stand out this once.
+func (s *Server) noticesPage(w http.ResponseWriter, r *http.Request, u *store.User) {
+	pg := max(atoi(r.URL.Query().Get("page"), 1), 1)
+	ns, err := s.Store.Notifications(r.Context(), u.ID, pageSize+1, (pg-1)*pageSize)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	pages := pg
+	if len(ns) > pageSize {
+		ns, pages = ns[:pageSize], pg+1
+	}
+	if !strings.Contains(r.Header.Get("Sec-Purpose"), "prefetch") {
+		s.Store.ReadNotifications(r.Context(), u.ID, "")
+	}
+	s.render(w, r, "notices", map[string]any{"Notices": ns, "Page": pg, "Pages": pages})
+}
+
 func (s *Server) notificationsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
 	s.showNotifications(w, r, u, "")
 }

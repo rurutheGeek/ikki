@@ -1,0 +1,14 @@
+{{define "title"}}{{t .Lang "settings.notifications"}} · ikki{{end}}
+{{define "content"}}
+{{$p := .}}
+<div class="row between mb"><h1 style="margin:0">{{t .Lang "settings.notifications"}}</h1><a class="btn subtle icon-only" href="/settings#notifications" title="{{t .Lang "nav.settings"}}" aria-label="{{t .Lang "nav.settings"}}">{{icon "settings"}}</a></div>
+{{if .Data.Notices}}
+<div class="notices">
+  {{range .Data.Notices}}<a class="card notice {{if not .IsRead}}new{{end}}" {{with .Path}}href="{{.}}"{{end}}>
+    <span class="img">{{with .Metadata}}{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}{{icon (lotIcon .Lot)}}{{end}}{{else}}{{icon "bell"}}{{end}}</span>
+    <span class="text"><span class="msg">{{.Message}}</span>{{if and .Reply (or (not .IsSpoiler) $p.User.Preferences.ShowSpoilers)}}<span class="reply">{{.Reply}}</span>{{end}}<span class="dim small">{{ago $p.Lang .CreatedOn}}</span></span>
+  </a>{{end}}
+</div>
+{{template "pager" (dict "Lang" .Lang "Page" .Data.Page "Pages" .Data.Pages "Base" "/notifications?")}}
+{{else}}<p class="dim">{{t .Lang "notify.empty"}}</p>{{end}}
+{{end}}

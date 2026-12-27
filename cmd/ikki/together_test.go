@@ -98,6 +98,76 @@ func TestRatingsOfOthers(t *testing.T) {
 	x.must("GET", "/users/nobody/ratings", nil, nil, 404)
 }
 
+// TG-8 to TG-12: reading and answering what the other person wrote.
+func TestReviewsBetweenTwo(t *testing.T) {
+	a := newApp(t)
+	alice, bob := a.client(), a.client()
+	ua, ub := alice.signup("alice"), bob.signup("bob")
+	first, second := alice.open("anime", "1"), alice.open("anime", "2")
+	review := func(u, m string) (id string) {
+		t.Helper()
+		if err := a.st.DB.QueryRow(`SELECT id FROM review WHERE user_id = ? AND entity_id = ?`, u, m).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	alice.post("/item/"+first+"/quick", "do", "rate", "value", "5")
+	bob.post("/item/"+first+"/quick", "do", "rate", "value", "4")
+	ra, rb := review(ua.ID, first), review(ub.ID, first)
+
+	// TG-8: one's own review is the form, the other's is in the list, and the rating leads to it
+	page := bob.get("/item/" + first).Body
+	mustContain(t, page, `<div class="review" id="review-`+ra+`"`)
+	mustNotContain(t, page, `<div class="review" id="review-`+rb+`"`)
+	mustContain(t, page, `<a class="chip" href="#review-`+ra+`"`)
+	mustContain(t, page, `formaction="/review/`+rb+`/delete"`)
+	mustNotContain(t, page, `formaction="/review/`+ra+`/delete"`)
+
+	// TG-9: replies to one's own review are under the form
+	mustNotContain(t, page, `action="/review/`+rb+`/comment"`)
+	alice.post("/review/"+rb+"/comment", "text", "why not five?")
+	page = bob.get("/item/" + first).Body
+	mustContain(t, page, "why not five?")
+	mustContain(t, page, `action="/review/`+rb+`/comment"`)
+
+	// TG-10: the first text on a bare rating brings it back to the top, an edit does not
+	alice.post("/item/"+second+"/quick", "do", "rate", "value", "1")
+	a.st.DB.Exec(`UPDATE review SET posted_on = '2020-01-01T00:00:00.000Z' WHERE id = ?`, ra)
+	posted := func() (s string) {
+		a.st.DB.QueryRow(`SELECT posted_on FROM review WHERE id = ?`, ra).Scan(&s)
+		return s
+	}
+	was := posted()
+	alice.post("/item/"+first+"/quick", "do", "rate", "value", "4")
+	if posted() != was {
+		t.Error("another rating moved the review")
+	}
+	alice.post("/review", "own", "1", "entity_id", first, "text", "made me cry", "visibility", "public")
+	now := posted()
+	if now == was {
+		t.Error("the first text did not move the review")
+	}
+	alice.post("/review", "own", "1", "entity_id", first, "text", "made me cry twice", "visibility", "public")
+	if posted() != now {
+		t.Error("an edit moved the review")
+	}
+
+	// TG-11: a person's page has what they wrote, and the way to all of their reviews
+	alice.post("/review", "own", "1", "entity_id", second, "text", "between us", "visibility", "private")
+	page = bob.get("/user/" + ua.ID).Body
+	mustContain(t, page, "made me cry twice")
+	mustNotContain(t, page, "between us")
+	mustNotContain(t, bob.get("/user/"+ua.ID+"?lot=anime").Body, "made me cry twice")
+	page = bob.get("/activity?user=" + ua.ID).Body
+	mustContain(t, page, "made me cry twice")
+	mustNotContain(t, page, "between us")
+	mustNotContain(t, page, `id="review-`+rb+`"`)
+
+	// TG-12: the difference is in the steps the ratings are shown in
+	bob.post("/item/"+first+"/quick", "do", "rate", "value", "2")
+	mustContain(t, bob.get("/compare?user="+ua.ID).Body, "<td><strong>2</strong></td>")
+}
+
 // TG-3: one more episode, chapter or volume.
 func TestNext(t *testing.T) {
 	a := newApp(t)

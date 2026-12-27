@@ -211,6 +211,10 @@ func (s *Store) ForgetMetadata(ctx context.Context, userID, metadataID string) e
 			return err
 		}
 	}
+	// integrations do not bring it back
+	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO forgotten(user_id, metadata_id) SELECT ?, id FROM metadata WHERE id = ?`, userID, metadataID); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 

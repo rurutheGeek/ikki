@@ -8,7 +8,9 @@ package integrations
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/rurutheGeek/ikki/internal/media"
 )
@@ -17,7 +19,7 @@ import (
 type Field struct {
 	Name     string // settings key
 	Label    string // i18n key
-	Type     string // text | password | url | number | checkbox
+	Type     string // text | password | url | number | checkbox | code (only for the login, not kept)
 	Required bool
 }
 
@@ -53,6 +55,10 @@ type Progress struct {
 	// the media server does not send the show's own ID. With Identifier
 	// empty, the show is looked up from them and from Title (the show's name).
 	EpisodeIDs map[string]string `json:"episode_ids"`
+	// StoreIDs is the number of a game in the store it was bought in ("steam",
+	// "gog" or "epic"). The game goes to the Owned collection, once. It is the
+	// one IGDB has for that number; Source and Identifier are for when IGDB has none.
+	StoreIDs map[string]string `json:"store_ids"`
 }
 
 // Sink parses webhook requests.
@@ -68,6 +74,24 @@ type Yank interface {
 	Provider() string
 	Fields() []Field
 	Fetch(ctx context.Context, settings map[string]string) ([]Progress, error)
+}
+
+// WithLogin is a Yank whose user logs in to the service first, and which then
+// has a session instead of a password. The session is kept with the integration
+// and goes when that is deleted.
+type WithLogin interface {
+	Yank
+	LoginURL() string
+	// Login turns what the user filled in into a session.
+	Login(ctx context.Context, settings map[string]string) (json.RawMessage, error)
+	// FetchAs is Fetch with the session. keep replaces it at once: with some
+	// services the old one is worth nothing after that.
+	FetchAs(ctx context.Context, settings map[string]string, session json.RawMessage, keep func(json.RawMessage) error) ([]Progress, error)
+}
+
+// Seldom is a Yank that has news less often than ikki fetches.
+type Seldom interface {
+	Every() time.Duration
 }
 
 // PushEvent is what a push integration is told about.

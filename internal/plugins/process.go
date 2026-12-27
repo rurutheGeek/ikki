@@ -82,6 +82,7 @@ type running struct {
 	done  chan *wire.Answer
 	user  string
 	given []string
+	keep  func(json.RawMessage) error
 }
 
 // Call is a call of a function of server.js.
@@ -93,6 +94,9 @@ type Call struct {
 	// Addresses are URLs that the user filled in. The script may connect there,
 	// though to the own network only when an administrator allowed that.
 	Addresses []string
+	// Keep replaces the session of an integration, when the script gets a new
+	// one while it runs. nil when it has none.
+	Keep func(json.RawMessage) error
 }
 
 // Call runs a function of a plugin's server.js and reads its result into out.
@@ -108,7 +112,7 @@ func (s *Set) Call(ctx context.Context, id string, c Call, out any) error {
 	if err != nil {
 		return err
 	}
-	r := &running{done: make(chan *wire.Answer, 1), user: c.User}
+	r := &running{done: make(chan *wire.Answer, 1), user: c.User, keep: c.Keep}
 	for _, a := range c.Addresses {
 		if u, err := url.Parse(strings.TrimSpace(a)); err == nil && u.Host != "" {
 			r.given = append(r.given, address(u))
@@ -422,7 +426,8 @@ func (pr *process) answer(a *wire.Ask, fetches chan struct{}) *wire.Answer {
 }
 
 const (
-	maxValue = 1 << 20
+	maxValue   = 1 << 20
+	maxSession = 64 << 10
 )
 
 // data reads and changes what the plugin keeps.
@@ -434,6 +439,18 @@ func (pr *process) data(a *wire.Ask) (json.RawMessage, error) {
 	}
 	if err := json.Unmarshal(a.Args, &in); err != nil {
 		return nil, err
+	}
+	if a.Do == "session.keep" {
+		pr.mu.Lock()
+		r := pr.calls[in.Scope]
+		pr.mu.Unlock()
+		switch {
+		case r == nil || r.keep == nil:
+			return nil, errors.New("keep: the call has ended")
+		case len(in.Value) > maxSession:
+			return nil, errors.New("keep: a session has at most 64 KB")
+		}
+		return nil, r.keep(in.Value)
 	}
 	user := ""
 	if in.Scope != 0 {

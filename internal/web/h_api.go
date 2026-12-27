@@ -112,6 +112,8 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("POST /api/v1/comments/{id}/like", s.apiCommentLike)
 	h("GET /api/v1/activity", s.apiActivity)
 	h("GET /api/v1/compare", s.apiCompare)
+	h("GET /api/v1/notifications", s.apiNotifications)
+	h("POST /api/v1/notifications/read", s.apiNotificationsRead)
 	// collections
 	h("GET /api/v1/collections", s.apiCollections)
 	h("POST /api/v1/collections", s.apiCollectionSave)
@@ -953,7 +955,7 @@ func (s *Server) apiCommentLike(w http.ResponseWriter, r *http.Request, u *store
 
 func (s *Server) apiActivity(w http.ResponseWriter, r *http.Request, u *store.User) {
 	limit, offset := pageOf(r, 30, 200)
-	feed, err := s.Store.RecentReviews(r.Context(), u.ID, limit, offset)
+	feed, err := s.Store.RecentReviews(r.Context(), u.ID, store.FeedFilter{UserID: r.URL.Query().Get("user"), Limit: limit, Offset: offset})
 	if err != nil {
 		apiFail(w, err, "activity")
 		return
@@ -1319,4 +1321,28 @@ func (s *Server) apiImportStart(w http.ResponseWriter, r *http.Request, u *store
 		return
 	}
 	writeJSON(w, 202, map[string]string{"id": id})
+}
+
+// apiNotifications lists the caller's notifications, newest first.
+func (s *Server) apiNotifications(w http.ResponseWriter, r *http.Request, u *store.User) {
+	limit, offset := pageOf(r, 50, 200)
+	ns, err := s.Store.Notifications(r.Context(), u.ID, limit, offset)
+	if err != nil {
+		apiFail(w, err, "notifications")
+		return
+	}
+	out := []map[string]any{}
+	for _, n := range ns {
+		out = append(out, map[string]any{"id": n.ID, "kind": n.Kind, "message": n.Message, "reply": n.Reply, "is_spoiler": n.IsSpoiler, "path": n.Path(),
+			"entity_lot": n.EntityLot, "entity_id": n.EntityID, "review_id": n.ReviewID, "read": n.IsRead, "created_on": n.CreatedOn})
+	}
+	writeJSON(w, 200, map[string]any{"unread": s.Store.UnreadNotifications(r.Context(), u.ID), "items": out})
+}
+
+func (s *Server) apiNotificationsRead(w http.ResponseWriter, r *http.Request, u *store.User) {
+	if err := s.Store.ReadNotifications(r.Context(), u.ID, ""); err != nil {
+		apiFail(w, err, "notifications")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

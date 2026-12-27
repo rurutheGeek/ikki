@@ -42,6 +42,10 @@ func (s *Server) userPage(w http.ResponseWriter, r *http.Request, u *store.User)
 			}
 		}
 	}
-	s.render(w, r, "user", map[string]any{"Who": who, "Items": items, "Total": total, "Lots": lots, "Filter": f, "Query": q,
+	var reviews []store.ActivityItem // what they wrote, above the works, until the works are narrowed down
+	if len(q) == 0 {
+		reviews, _ = s.Store.RecentReviews(ctx, u.ID, store.FeedFilter{UserID: who.ID, WithText: true, Limit: 4})
+	}
+	s.render(w, r, "user", map[string]any{"Who": who, "Reviews": reviews, "Items": items, "Total": total, "Lots": lots, "Filter": f, "Query": q,
 		"Page": pg, "Pages": (total + pageSize - 1) / pageSize})
 }

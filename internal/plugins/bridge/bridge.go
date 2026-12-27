@@ -4,6 +4,7 @@ package bridge
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -76,7 +77,11 @@ func Collect(set *plugins.Set, own Own) Parts {
 			case "sink":
 				out.Integrations = append(out.Integrations, &sink{base})
 			case "yank":
-				out.Integrations = append(out.Integrations, &yank{base})
+				if y := (yank{base}); d.Login != "" {
+					out.Integrations = append(out.Integrations, &loginYank{y})
+				} else {
+					out.Integrations = append(out.Integrations, &y)
+				}
 			case "push":
 				out.Integrations = append(out.Integrations, &push{base})
 			}
@@ -246,7 +251,10 @@ type link struct {
 // call passes the fields somebody filled in. Those of the type url say where
 // the script may connect to.
 func (l *link) call(ctx context.Context, kind string, fields map[string]string, args map[string]any, file []byte, out any) error {
-	c := plugins.Call{Kind: kind, Name: l.def.ID, File: file}
+	return l.callWith(ctx, plugins.Call{Kind: kind, Name: l.def.ID, File: file}, fields, args, out)
+}
+
+func (l *link) callWith(ctx context.Context, c plugins.Call, fields map[string]string, args map[string]any, out any) error {
 	own := map[string]string{}
 	for _, f := range l.def.Fields {
 		if v := fields[f.Name]; v != "" {
@@ -290,14 +298,41 @@ func (s *sink) Parse(settings map[string]string, r *http.Request, body []byte) (
 
 type yank struct{ integration }
 
+func (y *yank) Every() time.Duration { return time.Duration(y.def.Every) * time.Minute }
+
 func (y *yank) Fetch(ctx context.Context, settings map[string]string) ([]integrations.Progress, error) {
-	args := map[string]any{"since": nil}
+	return y.fetch(ctx, plugins.Call{}, settings, map[string]any{})
+}
+
+func (y *yank) fetch(ctx context.Context, c plugins.Call, settings map[string]string, args map[string]any) ([]integrations.Progress, error) {
+	args["since"] = nil
 	if v := settings["_since"]; v != "" {
 		args["since"] = v
 	}
+	c.Kind, c.Name = "integration", y.def.ID
 	var out []integrations.Progress
-	err := y.call(ctx, "integration", settings, args, nil, &out)
+	err := y.callWith(ctx, c, settings, args, &out)
 	return out, err
+}
+
+// loginYank is a yank whose user logs in to the service first.
+type loginYank struct{ yank }
+
+func (y *loginYank) LoginURL() string { return y.def.Login }
+
+func (y *loginYank) Login(ctx context.Context, settings map[string]string) (json.RawMessage, error) {
+	var out json.RawMessage
+	if err := y.call(ctx, "login", settings, map[string]any{}, nil, &out); err != nil {
+		return nil, err
+	}
+	if len(out) == 0 || string(out) == "null" {
+		return nil, fmt.Errorf("the plugin %s gave no session", y.plugin)
+	}
+	return out, nil
+}
+
+func (y *loginYank) FetchAs(ctx context.Context, settings map[string]string, session json.RawMessage, keep func(json.RawMessage) error) ([]integrations.Progress, error) {
+	return y.fetch(ctx, plugins.Call{Keep: keep}, settings, map[string]any{"session": session})
 }
 
 type push struct{ integration }

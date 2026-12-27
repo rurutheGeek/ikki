@@ -151,7 +151,7 @@ func TestPluginInstall(t *testing.T) {
 		"bad json":          zipOf(t, js, zipped{name: "plugin.json", body: "{"}),
 		"no script":         zipOf(t, zipped{name: "plugin.json", body: notesJSON}),
 		"path as id":        zipOf(t, js, with(`"notes"`, `"../notes"`)),
-		"built-in id":       zipOf(t, js, with(`"notes"`, `"recommendations"`)),
+		"id of ikki":        zipOf(t, js, with(`"notes"`, `"calendar"`)),
 		"newer api":         zipOf(t, js, with(`"api":1`, `"api":99`)),
 		"script as link":    zipOf(t, js, with(`"version"`, `"homepage":"javascript:alert(1)","version"`)),
 		"unknown home page": zipOf(t, js, with(`"page":"all"`, `"page":"nope"`)),
@@ -188,7 +188,7 @@ func TestPluginInstall(t *testing.T) {
 	if r := bob.post(pluginsPath+"/remove", "remove", "notes"); r.Code != 403 {
 		t.Fatalf("remove by a normal user = %d", r.Code)
 	}
-	for _, id := range []string{"recommendations", "..", ".", "", "nope"} {
+	for _, id := range []string{"calendar", "..", ".", "", "nope"} {
 		if r := alice.post(pluginsPath+"/remove", "remove", id); r.Code != 400 {
 			t.Fatalf("remove %q = %d", id, r.Code)
 		}
@@ -272,7 +272,7 @@ func TestPluginData(t *testing.T) {
 		who  *api
 		path string
 		code int
-	}{{bo, "/plugins/notes/data/set.2026-01-01", 404}, {al, "/plugins/recommendations/data/set.2026-01-01", 404},
+	}{{bo, "/plugins/notes/data/set.2026-01-01", 404}, {al, "/plugins/jellyfin/data/set.2026-01-01", 404},
 		{al, "/plugins/nope/data", 404}, {al, "/plugins/notes/data/a%20b", 400}} {
 		if code := x.who.call("GET", x.path, nil, nil); code != x.code {
 			t.Errorf("%s = %d, want %d", x.path, code, x.code)

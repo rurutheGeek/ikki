@@ -38,7 +38,7 @@
   <div class="mine">
     <div id="mine" data-live data-item="{{$m.ID}}">
       <div class="everyone"><span class="dim small">{{t .Lang "item.everyone_rating" $d.NRatings}}{{if $d.NRatings}} {{rating $scale $d.Avg}}{{end}}</span>
-        {{range $m.Others}}<a class="chip" href="/user/{{.UserID}}"><span class="avatar">{{initial .UserName}}</span> {{.UserName}} {{template "rating" (dict "V" .Rating "Scale" $scale)}}</a>{{end}}</div>
+        {{range $m.Others}}<a class="chip" href="{{with index $d.ReviewOf .UserID}}#review-{{.}}{{else}}/user/{{.UserID}}{{end}}"><span class="avatar">{{initial .UserName}}</span> {{.UserName}} {{template "rating" (dict "V" .Rating "Scale" $scale)}}</a>{{end}}</div>
       {{if $d.Choices}}<div class="q-rate">{{$stars := eq (print $scale) "out_of_five"}}
         {{range $d.Choices}}<button type="button" class="q-star {{if .On}}on{{end}} {{if $stars}}star{{end}}" data-do="rate" data-value="{{.Value}}" aria-pressed="{{.Current}}" aria-label="{{.Value}}">{{if $stars}}{{icon "star-filled"}}{{else}}{{.Label}}{{end}}</button>{{end}}
       </div>{{else}}<div class="q-rate"><input type="number" name="rate" min="0" max="100" value="{{$d.Rating}}" placeholder="0–100" data-do="rate"></div>{{end}}
@@ -83,10 +83,11 @@
   {{else}}<p class="dim">{{t $.Lang "item.no_description"}}</p>{{end}}
 
   <h2 class="mt" id="reviews">{{t .Lang "tab.reviews"}}</h2>
-  <div class="card mb">
+  <div class="card mb"{{with $d.Mine}} id="review-{{.ID}}"{{end}}>
     {{template "review_form" (dict "P" $p "Lot" "metadata" "ID" $m.ID "Mine" $d.Mine "Next" (printf "%s#reviews" $next) "Own" true)}}
+    <div id="live-replies" data-live>{{with $d.Mine}}{{if .Comments}}{{template "comments" (dict "R" . "P" $p "Next" (printf "%s#reviews" $next))}}{{end}}{{end}}</div>
   </div>
-  <div id="live-reviews" data-live>{{range $d.Reviews}}{{template "review" (dict "R" . "P" $p "Next" (printf "%s#reviews" $next))}}{{else}}<p class="dim">{{t $.Lang "review.none"}}</p>{{end}}</div>
+  <div id="live-reviews" data-live>{{range $d.Reviews}}{{template "review" (dict "R" . "P" $p "Next" (printf "%s#reviews" $next))}}{{else}}{{if not $d.Mine}}<p class="dim">{{t $.Lang "review.none"}}</p>{{end}}{{end}}</div>
   {{if $d.Groups}}<h3 class="mt">{{t .Lang "item.groups"}}</h3><div class="row">{{range $d.Groups}}<a class="badge" href="/group/{{.ID}}">{{.Title}}{{if .Part}} #{{.Part}}{{end}}</a>{{end}}</div>{{end}}
   {{if $d.People}}<h3 class="mt">{{t .Lang "item.people"}}</h3>
   <div class="people">{{range $d.People}}

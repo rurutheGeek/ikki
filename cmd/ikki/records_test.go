@@ -147,7 +147,7 @@ func TestReviewsAndComments(t *testing.T) {
 
 	bob.post("/review/"+rid+"/comment", "text", "why?")
 	mustContain(t, bob.get("/activity").Body, "why?")
-	mustContain(t, bob.get("/").Body, `/item/`+mid+`#reviews`) // how many there are, with the way to them
+	mustContain(t, bob.get("/").Body, `/item/`+mid+`#review-`+rid+`" title=`) // how many there are, with the way to them
 	reply := `action="/review/` + rid + `/comment"`
 	mustContain(t, bob.get("/activity").Body, reply)
 	mustNotContain(t, bob.get("/").Body, reply) // the first page is for reading

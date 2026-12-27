@@ -1,0 +1,15 @@
+{
+  "id": "shop",
+  "name": "Shop",
+  "version": "1.0.0",
+  "api": 1,
+  "hosts": ["shop.example"],
+  "integrations": [{
+    "id": "shop_library",
+    "name": "Shop: owned games",
+    "kind": "yank",
+    "every": 1440,
+    "login": "https://shop.example/login",
+    "fields": [{"name": "code", "label": "Code", "type": "code", "required": true}]
+  }]
+}

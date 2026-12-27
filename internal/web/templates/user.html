@@ -3,6 +3,10 @@
 {{$p := .}}{{$d := .Data}}{{$f := $d.Filter}}{{$self := eq $d.Who.ID .User.ID}}{{$base := printf "/user/%s?" $d.Who.ID}}
 <h1>{{t .Lang "nav.activity"}}</h1>
 {{template "people_chips" (dict "P" $p "Current" $d.Who.ID)}}
+{{if $d.Reviews}}
+<div class="row between"><h2 style="margin:0">{{t .Lang "dashboard.recent_reviews"}}</h2><a href="/activity?user={{$d.Who.ID}}" class="small">{{t .Lang "action.see_all"}}</a></div>
+<div class="feed mt mb">{{range $d.Reviews}}{{template "feed_card" (dict "A" . "P" $p)}}{{end}}</div>
+{{end}}
 <div class="row between mb">
   <nav class="chips">
     <a class="chip {{if not $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}">{{t .Lang "filter.every_kind"}}</a>

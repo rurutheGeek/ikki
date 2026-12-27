@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/media"
@@ -35,5 +36,41 @@ func showFinder(reg *media.Registry) func(context.Context, map[string]string, st
 			}
 		}
 		return "", integrations.ErrNoShowFinder
+	}
+}
+
+// gameFinder looks up games on IGDB by their numbers in a store, else by their
+// titles there. Like TMDb, IGDB may come and go while the server runs.
+func gameFinder(reg *media.Registry) func(context.Context, string, []string, map[string]string) (map[string][]string, error) {
+	return func(ctx context.Context, shop string, numbers []string, titles map[string]string) (map[string][]string, error) {
+		if p, ok := reg.Get(media.IGDB); ok {
+			if g, ok := p.(interface {
+				FindByStore(context.Context, string, []string) (map[string][]string, error)
+				FindByTitle(context.Context, string, []string) (map[string]string, error)
+			}); ok {
+				found, err := g.FindByStore(ctx, shop, numbers)
+				if err != nil {
+					return nil, err
+				}
+				var names []string
+				for number, title := range titles {
+					if len(found[number]) == 0 {
+						names = append(names, title)
+					}
+				}
+				slices.Sort(names)
+				byTitle, err := g.FindByTitle(ctx, shop, slices.Compact(names))
+				if err != nil {
+					return nil, err
+				}
+				for number, title := range titles {
+					if id := byTitle[title]; id != "" && len(found[number]) == 0 {
+						found[number] = []string{id}
+					}
+				}
+				return found, nil
+			}
+		}
+		return nil, integrations.ErrNoGameFinder
 	}
 }

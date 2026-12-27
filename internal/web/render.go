@@ -33,6 +33,7 @@ type page struct {
 	Cfg     any
 	Data    map[string]any
 	Plugins []*plugins.Plugin // those the user turned on
+	Unread  int               // notifications
 }
 
 func (s *Server) funcs() template.FuncMap {
@@ -49,6 +50,9 @@ func (s *Server) funcs() template.FuncMap {
 		"icon":        icon,
 		"rating":      formatRating,
 		"ratingInput": ratingInputValue,
+		"ratingDiff": func(scale store.ReviewScale, a, b float64) string { // between the two values as they are shown
+			return trimFloat(math.Abs(atof(ratingInputValue(scale, &a)) - atof(ratingInputValue(scale, &b))))
+		},
 		"stars":       stars,
 		"date":        formatDate,
 		"datetime":    formatDateTime,
@@ -174,6 +178,7 @@ func (s *Server) newPage(w http.ResponseWriter, r *http.Request, data map[string
 	if p.User != nil {
 		p.Users, _ = s.Store.Users(r.Context())
 		p.Plugins = s.pluginsOf(p.User)
+		p.Unread = s.Store.UnreadNotifications(r.Context(), p.User.ID)
 	}
 	return p
 }

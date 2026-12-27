@@ -34,11 +34,18 @@ type Service struct {
 	// without a TMDb key).
 	FindShow func(ctx context.Context, episodeIDs map[string]string, showTitle string) (string, error)
 
+	// FindGames finds the IGDB identifiers of games by their numbers in a store
+	// (nil without a key for IGDB). titles, by number, are those of games to look
+	// up by name when IGDB does not know the number.
+	FindGames func(ctx context.Context, shop string, numbers []string, titles map[string]string) (map[string][]string, error)
+
 	mu          sync.Mutex
 	own, added  kinds // ikki's integrations, and those of plugins
 	off         map[string]bool
 	yankRunning bool
 	showCache   map[string]string
+
+	sessions sync.Mutex // one fetch with a session at a time
 }
 
 // kinds holds integrations by their provider's name.
@@ -246,6 +253,19 @@ func (s *Service) Create(ctx context.Context, userID, provider, name string, set
 			return "", fmt.Errorf("missing %s", f.Name)
 		}
 	}
+	if y, ok := s.yank(provider).(WithLogin); ok {
+		session, err := y.Login(ctx, settings)
+		if err != nil {
+			return "", err
+		}
+		settings = maps.Clone(settings)
+		for _, f := range y.Fields() {
+			if f.Type == "code" {
+				delete(settings, f.Name)
+			}
+		}
+		settings[sessionKey] = string(session)
+	}
 	if minP <= 0 {
 		minP = 2
 	}
@@ -365,7 +385,14 @@ var errNoMatch = errors.New("no matching work")
 func (s *Service) Apply(ctx context.Context, it *Integration, items []Progress) (string, error) {
 	n := 0
 	var errs, unmatched []string
+	bought := map[string][]Progress{}
 	for _, p := range items {
+		if len(p.StoreIDs) > 0 {
+			for shop := range p.StoreIDs {
+				bought[shop] = append(bought[shop], p)
+			}
+			continue
+		}
 		err := s.applyOne(ctx, it, p)
 		switch {
 		case errors.Is(err, errNoMatch):
@@ -375,6 +402,10 @@ func (s *Service) Apply(ctx context.Context, it *Integration, items []Progress) 
 		default:
 			n++
 		}
+	}
+	for _, shop := range slices.Sorted(maps.Keys(bought)) {
+		added, un, es := s.ownGames(ctx, it, shop, bought[shop])
+		n, unmatched, errs = n+added, append(unmatched, un...), append(errs, es...)
 	}
 	msg := fmt.Sprintf("%d updated", n)
 	if len(unmatched) > 0 {
@@ -672,9 +703,28 @@ func (s *Service) yankOnce(ctx context.Context) {
 		if y == nil {
 			continue
 		}
+		if x, ok := y.(Seldom); ok && !s.due(ctx, it, x.Every()) {
+			continue
+		}
 		msg, err := s.fetchOne(ctx, y, it)
 		s.record(context.Background(), it, err, msg)
 	}
+}
+
+// due reports whether a fetch that is made only every so often should run: the
+// last good one is that long ago, and a failed one at least an hour.
+func (s *Service) due(ctx context.Context, it *Integration, every time.Duration) bool {
+	if every <= everyYank {
+		return true
+	}
+	ago := func(ok string) time.Duration {
+		var last string
+		if s.Store.DB.QueryRowContext(ctx, `SELECT created_on FROM integration_log WHERE integration_id = ?`+ok+` ORDER BY created_on DESC LIMIT 1`, it.ID).Scan(&last) != nil {
+			return every
+		}
+		return time.Since(db.ParseTime(last)) + everyYank/2 // the rounds are not exact
+	}
+	return ago(" AND ok = 1") >= every && ago("") >= min(every, time.Hour)
 }
 
 // fetchOne runs one fetch. A panic (an answer the code did not expect) is
@@ -687,11 +737,48 @@ func (s *Service) fetchOne(ctx context.Context, y Yank, it *Integration) (msg st
 			err = fmt.Errorf("unexpected answer: %v", p)
 		}
 	}()
-	items, err := y.Fetch(ctx, s.withSince(ctx, it))
+	items, err := s.fetch(ctx, y, it, s.withSince(ctx, it))
 	if err != nil {
 		return "", err
 	}
 	return s.Apply(ctx, it, items)
+}
+
+// sessionKey is where the session of an integration with a login is, among its
+// settings. No field can have this name.
+const sessionKey = "_session"
+
+func (s *Service) fetch(ctx context.Context, y Yank, it *Integration, settings map[string]string) ([]Progress, error) {
+	l, ok := y.(WithLogin)
+	if !ok {
+		return y.Fetch(ctx, settings)
+	}
+	s.sessions.Lock()
+	defer s.sessions.Unlock()
+	// Somebody who leaves the page must not stop it between the service's new
+	// session and keep.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
+	defer cancel()
+	now, err := s.get(ctx, it.ID) // another run may have changed the session meanwhile
+	if err != nil {
+		return nil, err
+	}
+	session := now.Settings[sessionKey]
+	if session == "" {
+		return nil, errors.New("log in again: create the integration anew")
+	}
+	return l.FetchAs(ctx, settings, json.RawMessage(session), func(v json.RawMessage) error {
+		_, err := s.Store.DB.ExecContext(ctx, `UPDATE integration SET settings = json_set(settings, '$.`+sessionKey+`', ?) WHERE id = ?`, string(v), it.ID)
+		return err
+	})
+}
+
+// LoginURL is where users of an integration log in first, or "".
+func (s *Service) LoginURL(provider string) string {
+	if y, ok := s.yank(provider).(WithLogin); ok {
+		return y.LoginURL()
+	}
+	return ""
 }
 
 // RunNow runs a yank integration immediately (from the settings page).
@@ -704,7 +791,7 @@ func (s *Service) RunNow(ctx context.Context, userID, id string) error {
 	if y == nil {
 		return fmt.Errorf("%s is turned off, or does not fetch", it.Provider)
 	}
-	items, err := y.Fetch(ctx, it.Settings) // a manual run looks at everything again
+	items, err := s.fetch(ctx, y, it, it.Settings) // a manual run looks at everything again
 	msg := ""
 	if err == nil {
 		msg, err = s.Apply(ctx, it, items)

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -105,22 +106,29 @@ func (s *Server) saveReview(ctx context.Context, u *store.User, rv store.Review)
 		return "", errEmpty
 	}
 	rv.UserID = u.ID
-	isNew := rv.ID == ""
+	var old *store.Review
+	if rv.ID != "" {
+		old, _ = s.Store.Review(ctx, rv.ID)
+	}
 	id, err := s.Store.SaveReview(ctx, rv)
 	if err != nil {
 		return "", err
 	}
-	if isNew && rv.Visibility != "private" && rv.EntityLot == "metadata" && s.Notify != nil {
+	rv.ID = id
+	// what others can read for the first time: the review, or the text after the stars
+	news := old == nil || old.Visibility == "private" || old.Text == "" && strings.TrimSpace(rv.Text) != ""
+	if news && rv.Visibility != "private" && rv.EntityLot == "metadata" && s.Notify != nil {
 		for _, uid := range s.Store.Trackers(ctx, rv.EntityID) {
 			if uid != u.ID {
-				s.Notify(ctx, uid, "new_review", u.Name, rv.EntityID)
+				s.Notify(ctx, uid, u.Name, &rv, "")
 			}
 		}
 	}
 	return id, nil
 }
 
-// addComment replies to a review u can see and tells its author.
+// addComment replies to a review u can see and tells its author and the others
+// who replied.
 func (s *Server) addComment(ctx context.Context, u *store.User, rv *store.Review, text string) (string, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
@@ -133,8 +141,14 @@ func (s *Server) addComment(ctx context.Context, u *store.User, rv *store.Review
 	if err != nil {
 		return "", err
 	}
-	if s.Notify != nil && rv.UserID != u.ID {
-		s.Notify(ctx, rv.UserID, "review_reply", u.Name, rv.EntityID)
+	if s.Notify != nil {
+		people := append(s.Store.Commenters(ctx, rv.ID), rv.UserID)
+		slices.Sort(people)
+		for _, uid := range slices.Compact(people) {
+			if uid != u.ID && rv.CanSee(uid) {
+				s.Notify(ctx, uid, u.Name, rv, id)
+			}
+		}
 	}
 	return id, nil
 }

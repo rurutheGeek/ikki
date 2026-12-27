@@ -87,7 +87,7 @@
 
 {{define "review"}}{{/* .R *store.Review, .P page, .Next */}}
 {{$r := .R}}{{$p := .P}}
-<div class="review">
+<div class="review" id="review-{{$r.ID}}">
   <div class="row between">
     <div class="who">
       <a class="avatar" href="/user/{{$r.UserID}}" tabindex="-1" aria-hidden="true">{{initial $r.UserName}}</a>
@@ -105,10 +105,15 @@
     </div>
   </div>
   {{if $r.Text}}<div class="body {{if and $r.IsSpoiler (not $p.User.Preferences.ShowSpoilers)}}spoiler{{end}}">{{$r.Text}}</div>{{end}}
+  {{template "comments" .}}
+</div>
+{{end}}
+
+{{define "comments"}}{{/* the replies to a review and the field for one more: .R *store.Review, .P page, .Next */}}{{$r := .R}}{{$p := .P}}
   <div class="comments">
     {{range $r.Comments}}
     <div class="comment row between">
-      <div><strong>{{.UserName}}</strong> {{.Text}} <span class="dim small">{{ago $p.Lang .PostedOn}}</span></div>
+      <div><a class="name" href="/user/{{.UserID}}">{{.UserName}}</a> {{.Text}} <span class="dim small">{{ago $p.Lang .PostedOn}}</span></div>
       <div class="row">
         <form method="post" action="/comment/{{.ID}}/like"><input type="hidden" name="next" value="{{$.Next}}">
           <button class="btn subtle sm" title="{{t $p.Lang "review.like"}}" aria-pressed="{{.LikedByMe}}">{{if .LikedByMe}}{{icon "heart-filled"}}{{else}}{{icon "heart"}}{{end}} {{if .Likes}}{{.Likes}}{{end}}</button></form>
@@ -122,7 +127,6 @@
       <button class="btn sm outline">{{t $p.Lang "review.reply"}}</button>
     </form>
   </div>
-</div>
 {{end}}
 
 {{define "review_form"}}{{/* .P page, .Lot entity lot, .ID entity id, .Mine *store.Review, .Next, .Own when the rating is set elsewhere */}}
@@ -143,7 +147,8 @@
       <option value="private" {{if eq $vis "private"}}selected{{end}}>{{t $p.Lang "review.private"}}</option>
     </select>
     <div class="grow"></div>
-    <button class="btn">{{icon "check"}} {{t $p.Lang "action.save"}}</button>
+    <button class="btn" style="order:1">{{icon "check"}} {{t $p.Lang "action.save"}}</button>
+    {{if .Own}}<span id="live-forget" data-live>{{if .Mine}}<button class="btn subtle icon-only" formaction="/review/{{.Mine.ID}}/delete" formnovalidate data-confirm="{{t $p.Lang "confirm.delete"}}" title="{{t $p.Lang "action.delete"}}">{{icon "trash"}}</button>{{else}}<button type="button" class="btn subtle icon-only" disabled aria-label="{{t $p.Lang "action.delete"}}">{{icon "trash"}}</button>{{end}}</span>{{end}}
   </div>
 </form>
 {{end}}
@@ -195,7 +200,7 @@
     <a class="title" href="/item/{{$m.ID}}">{{$m.Title}}</a>
     {{if $r.Rating}}<div class="rate">{{template "rating" (dict "V" $r.Rating "Scale" $p.User.Preferences.ReviewScale)}}</div>{{end}}
     <div class="fold-in">{{if $r.Text}}<div class="body {{if and $r.IsSpoiler (not $p.User.Preferences.ShowSpoilers)}}spoiler{{end}}">{{$r.Text}}</div>{{end}}</div>
-    <div class="by"><a href="/user/{{$r.UserID}}">{{$r.UserName}}</a><span>{{ago $p.Lang $r.PostedOn}}</span>{{with reviewProgress $p.Lang $r.Progress}}<span class="at" title="{{.}}">{{.}}</span>{{end}}{{with $r.Comments}}<a href="/item/{{$m.ID}}#reviews" title="{{t $p.Lang "review.reply"}}">{{icon "message"}} {{len .}}</a>{{end}}{{if eq $r.Visibility "private"}}<span title="{{t $p.Lang "review.private"}}">{{icon "eye-off"}}</span>{{end}}<button type="button" data-fold data-less="{{t $p.Lang "item.less"}}" hidden>{{t $p.Lang "item.more"}}</button></div>
+    <div class="by"><a href="/user/{{$r.UserID}}">{{$r.UserName}}</a><a href="/item/{{$m.ID}}#review-{{$r.ID}}">{{ago $p.Lang $r.PostedOn}}</a>{{with reviewProgress $p.Lang $r.Progress}}<span class="at" title="{{.}}">{{.}}</span>{{end}}{{with $r.Comments}}<a href="/item/{{$m.ID}}#review-{{$r.ID}}" title="{{t $p.Lang "review.reply"}}">{{icon "message"}} {{len .}}</a>{{end}}{{if eq $r.Visibility "private"}}<span title="{{t $p.Lang "review.private"}}">{{icon "eye-off"}}</span>{{end}}<button type="button" data-fold data-less="{{t $p.Lang "item.less"}}" hidden>{{t $p.Lang "item.more"}}</button></div>
   </div>
 </article>
 {{end}}

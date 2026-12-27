@@ -14,6 +14,7 @@ for example `IKKI_TMDB_ACCESS_TOKEN_FILE=/run/secrets/tmdb`.
 | `IKKI_DEFAULT_LANGUAGE` | `en` | The code of a language of the interface (`en`, `ja`), used before a user picks one |
 | `IKKI_DISABLE_SIGNUP` | `false` | Only the first account can sign up; admins add the rest |
 | `IKKI_TRANSLATION` | | `on` or `off` fixes [translation into Japanese](translation.md); empty leaves it to **Settings → Translation** |
+| `IKKI_PLUGIN_LIST` | | Address of another list for **Settings → Plugins → Browse**; empty for [the one of ikki](plugins.md#installing) |
 | `IKKI_DISABLE_LOCAL_AUTH` | `false` | Turn off name/password login and sign-up (use OIDC only). The first person to sign in through OIDC becomes the admin |
 | `IKKI_SECURE_COOKIES` | `true` when the base URL is https | Mark cookies Secure |
 | `GOMEMLIMIT` | `64MiB` | Soft memory limit for the Go runtime |

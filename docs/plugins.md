@@ -13,12 +13,6 @@ Plugins you add are off at first, and a plugin that nobody uses costs the server
 runs in a process of its own (about 15 MB of memory) that starts when it is needed and ends
 after a minute without use.
 
-| Comes with ikki | What it does |
-|---|---|
-| Fitness | Workouts, templates, exercises and measurements. Takes over those of Ryot |
-| Recommendations | Works you may like, from what you rated well and from what others on the server rated well |
-| Steam | Games from the Steam store, in the language of the server (`IKKI_DEFAULT_LANGUAGE`). No key is needed |
-
 Parts of ikki itself are turned on and off in the same place. They are written in Go, so
 they start no process of their own:
 
@@ -33,7 +27,29 @@ until it is on again. What was set up before the update to this version stays on
 
 ## Installing
 
-Under **Settings → Plugins**, an administrator enters the address of a public repository on
+**Settings → Plugins → Browse** shows the plugins on [a list](https://github.com/rurutheGeek/ikki-plugins)
+that anybody can add theirs to. The ones marked **Official** are made by ikki's developer:
+
+| Plugin | What it does |
+|---|---|
+| [GOG](https://github.com/rurutheGeek/ikki-plugin-gog) | Adds the games you own on GOG |
+| [Epic Games](https://github.com/rurutheGeek/ikki-plugin-epic) | Adds the games you own on the Epic Games Store |
+| [Steam](https://github.com/rurutheGeek/ikki-plugin-steam) | Games from the Steam store, without a key, and the games you own there |
+| [Fitness](https://github.com/rurutheGeek/ikki-plugin-fitness) | Workouts, templates, exercises and measurements. Takes over those of Ryot |
+| [Recommendations](https://github.com/rurutheGeek/ikki-plugin-recommendations) | Works you may like, from what you rated well and from what others on the server rated well |
+
+Steam, Fitness and Recommendations were part of ikki up to 0.1.33. After an update add them
+here once; what was turned on and what they stored is still there. Steam asks to be allowed
+again, because it talks to one more address now.
+
+The parts of ikki that are turned on and off are on that page too, below the ones to add.
+
+ikki reads the list and the version of each plugin on it from GitHub when an administrator
+opens that page, and at no other time.
+`IKKI_PLUGIN_LIST` is the address of another list to use instead. Being on the list does not
+mean that every version of a plugin was looked at.
+
+For any other plugin, an administrator enters the address of a public repository on
 GitHub, such as `https://github.com/owner/name`. A branch, a tag or a folder works too:
 `https://github.com/owner/name/tree/main/folder`. **Update** on the plugin's page gets the
 newest version from there; ikki never does that by itself. A zip file is the other way, and
@@ -134,9 +150,12 @@ ikki.source("shelf", {
 An administrator enters the key and allows it, and Shelf is in the search for books.
 
 To share a plugin, put its folder in a public repository on GitHub, with `plugin.json` at
-the top. [`plugins/recommendations`](../plugins/recommendations),
-[`plugins/fitness`](../plugins/fitness) and [`plugins/steam`](../plugins/steam) are complete examples. The plugins that come with ikki
-use only what is described here.
+the top. To have it under **Browse**, open a pull request in
+[ikki-plugins](https://github.com/rurutheGeek/ikki-plugins), which only holds the list.
+People get what is in your repository when they add or update the plugin; the list needs no
+change for a new version. [Recommendations](https://github.com/rurutheGeek/ikki-plugin-recommendations) is a small
+example for the browser, [Fitness](https://github.com/rurutheGeek/ikki-plugin-fitness) a large one, and
+[Steam](https://github.com/rurutheGeek/ikki-plugin-steam) one for the server.
 
 ### plugin.json
 
@@ -164,7 +183,7 @@ What `server.js` adds is declared too:
 | `hosts` | Where it connects to: `api.example.com`, `*.example.com` for everything below it, or `example.com:8443` for a port other than 80 and 443 |
 | `settings` | What an administrator fills in, for `ikki.settings` |
 | `sources` | Sources of works. `lots` are the kinds: `anime`, `manga`, `video_game`, `movie`, `show`, `book`, `audio_book`, `podcast`, `music`, `comic_book`, `visual_novel`. `site` is linked from the page of credits |
-| `integrations` | Each user sets these up under **Settings → Integrations**. `kind` is `sink` (receives webhooks), `yank` (fetches every 10 minutes) or `push` (is told what the user does) |
+| `integrations` | Each user sets these up under **Settings → Integrations**. `kind` is `sink` (receives webhooks), `yank` (fetches every 10 minutes, or less often with `every`, in minutes) or `push` (is told what the user does). `login` is for a `yank` whose user [logs in](#logging-in) first |
 | `importers` | Under **Settings → Import and export** |
 | `notifications` | Platforms under **Settings → Notifications** |
 
@@ -187,7 +206,8 @@ A list of `name` and `key`, such as `{"name": "workouts", "key": "details.id"}`.
 then has a list `workouts` with everything that is stored under keys that start with
 `workouts:`. An import stores each entry of such a list under `workouts:` and the entry's own
 id, which is found at `key`, and turns the plugin on for that user. What is already stored
-under the same key stays. An id that does not fit into a key is replaced by its hash, so
+under the same key stays. A list that no installed plugin declares is left out, and the result
+of the import says so. An id that does not fit into a key is replaced by its hash, so
 read the id from the entry, not from the key. A time is written in UTC.
 
 ### main.js
@@ -267,6 +287,37 @@ whole work rather than the episode or chapter. `owned_only: true` adds the work 
 collection and records nothing. `watched_on` names the app. For an episode of which only its
 own IDs are known, leave out `identifier` and give the show's name as `title` and
 `episode_ids` (`{tvdb, imdb, tmdb}`).
+
+#### Logging in
+
+Some services have no key to fill in, only a login on their site that ends with a code. Put
+the address of that login into `login` in `plugin.json`, and a field of the type `code` into
+`fields`. The form then has a button that opens the address. `ikki.integration` gets two
+functions:
+
+```js
+ikki.integration("shelf_sync", {
+  async login({ settings }) {           // when somebody sets it up
+    const { refresh_token } = await exchange(settings.code);
+    return { refresh_token };           // the session; an error is shown in the form
+  },
+  async run({ settings, since, session, keep }) {
+    const { access_token, refresh_token } = await refresh(session.refresh_token);
+    await keep({ refresh_token });      // the session from now on
+    // …
+  },
+});
+```
+
+A `code` is given to `login` only and not stored. The session is any JSON up to 64 KB. It is
+stored with the integration, is shown nowhere, and goes when the integration is deleted. Runs
+with a session do not overlap. [GOG](https://github.com/rurutheGeek/ikki-plugin-gog) is an example.
+
+For a game somebody owns, `store_ids` has its number in the store: `{"steam": "620"}`, or
+`gog` or `epic`. ikki looks it up on IGDB and adds it to the Owned collection, once: list all
+games every time. `source` and `identifier` are for games IGDB does not have. Without them a
+game whose number IGDB does not know is looked up by its exact `title`, and logged as not
+found when no game or several games have it.
 
 **`ikki.importer(id, run)`** gets `settings` and `file` (`await file.text()` or
 `await file.arrayBuffer()`, at most 10 MB) and answers the same document as **Settings →

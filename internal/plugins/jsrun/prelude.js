@@ -156,7 +156,11 @@
       if (group) on("group", id, group);
       if (person) on("person", id, person);
     },
-    integration: (id, f) => on("integration", id, f),
+    integration(id, f) {
+      const { login, run } = typeof f === "function" ? { run: f } : f;
+      on("integration", id, run);
+      if (login) on("login", id, login);
+    },
     importer: (id, f) => on("import", id, f),
     notification: (id, f) => on("notification", id, f),
     method: (name, f) => on("method", name, f),
@@ -191,6 +195,7 @@
     (async () => {
       args = JSON.parse(args);
       if (file) args.file = { text: async () => file.text(), arrayBuffer: async () => file.buffer() };
+      if (args.session !== undefined) args.keep = async (session) => { await ask("session.keep", { scope: id, value: session ?? null }); };
       const v = kind === "method" ? await f(args.args, { user: args.user, data: keep(id) }) : await f(args);
       return JSON.stringify(v === undefined ? null : v) ?? "null";
     })().then(ok, (e) => {

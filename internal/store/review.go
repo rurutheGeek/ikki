@@ -155,8 +155,11 @@ func (s *Store) SaveReview(ctx context.Context, r Review) (string, error) {
 			return "", err
 		}
 	} else {
-		res, err := s.DB.ExecContext(ctx, `UPDATE review SET rating=?, text=?, is_spoiler=?, visibility=?, extra=?, updated_on=?
-			WHERE id=? AND user_id=?`, rating, nullStr(text), r.IsSpoiler, r.Visibility, string(extra), db.Now(), r.ID, r.UserID)
+		// The first text on what was only a rating is news: it goes to the top of the feed.
+		now := db.Now()
+		res, err := s.DB.ExecContext(ctx, `UPDATE review SET posted_on = CASE WHEN coalesce(text,'') = '' AND ? <> '' THEN ? ELSE posted_on END,
+			rating=?, text=?, is_spoiler=?, visibility=?, extra=?, updated_on=? WHERE id=? AND user_id=?`,
+			text, now, rating, nullStr(text), r.IsSpoiler, r.Visibility, string(extra), now, r.ID, r.UserID)
 		if err != nil {
 			return "", err
 		}
@@ -230,19 +233,38 @@ type ActivityItem struct {
 	Metadata *Metadata
 }
 
+// FeedFilter narrows down the feed of reviews.
+type FeedFilter struct {
+	UserID        string // of the reviewer; "" for everyone
+	WithText      bool   // no bare ratings
+	Limit, Offset int
+}
+
+func (f FeedFilter) where(viewerID string) (string, []any) {
+	q, args := ` WHERE r.entity_lot = 'metadata' AND (r.user_id = ? OR r.visibility = 'public')`, []any{viewerID}
+	if f.UserID != "" {
+		q += ` AND r.user_id = ?`
+		args = append(args, f.UserID)
+	}
+	if f.WithText {
+		q += ` AND coalesce(r.text,'') <> ''`
+	}
+	return q, args
+}
+
 // CountRecentReviews is how many reviews RecentReviews can return in all.
-func (s *Store) CountRecentReviews(ctx context.Context, viewerID string) int {
+func (s *Store) CountRecentReviews(ctx context.Context, viewerID string, f FeedFilter) int {
 	var n int
-	s.DB.QueryRowContext(ctx, `SELECT count(*) FROM review r JOIN metadata m ON m.id = r.entity_id
-		WHERE r.entity_lot = 'metadata' AND (r.user_id = ? OR r.visibility = 'public')`, viewerID).Scan(&n)
+	where, args := f.where(viewerID)
+	s.DB.QueryRowContext(ctx, `SELECT count(*) FROM review r JOIN metadata m ON m.id = r.entity_id`+where, args...).Scan(&n)
 	return n
 }
 
 // RecentReviews returns the newest reviews on works visible to viewer.
-func (s *Store) RecentReviews(ctx context.Context, viewerID string, limit, offset int) ([]ActivityItem, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id
-		WHERE r.entity_lot = 'metadata' AND (r.user_id = ? OR r.visibility = 'public')
-		ORDER BY r.posted_on DESC LIMIT ? OFFSET ?`, viewerID, limit, offset)
+func (s *Store) RecentReviews(ctx context.Context, viewerID string, f FeedFilter) ([]ActivityItem, error) {
+	where, args := f.where(viewerID)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id`+where+`
+		ORDER BY r.posted_on DESC LIMIT ? OFFSET ?`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, err
 	}

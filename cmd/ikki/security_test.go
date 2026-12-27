@@ -56,8 +56,11 @@ func TestEscaping(t *testing.T) {
 	c.post("/collections", "name", `<img src=x onerror=alert(1)>`)
 	page := c.get("/item/" + mid).Body
 	mustNotContain(t, page, "<script>alert(1)")
-	mustContain(t, page, "&lt;script&gt;alert(1)&lt;/script&gt;\nline2</div>")      // the review card
 	mustContain(t, page, "&lt;script&gt;alert(1)&lt;/script&gt;\nline2</textarea>") // the edit form
+	for _, p := range []string{"/", "/activity"} {
+		mustNotContain(t, c.get(p).Body, "<script>alert(1)")
+		mustContain(t, c.get(p).Body, "&lt;script&gt;alert(1)&lt;/script&gt;\nline2</div>")
+	}
 	mustNotContain(t, c.get("/collections").Body, "<img src=x")
 	// image and link URLs from a search result cannot run script
 	r := c.get("/open?lot=anime&source=anilist&identifier=3&title=x&image=javascript:alert(1)")

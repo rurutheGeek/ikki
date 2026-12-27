@@ -51,8 +51,8 @@ type Server struct {
 
 	// Hooks set by optional features. nil = feature not wired.
 	Extra []func(mux *http.ServeMux)
-	// Notify sends a notification to a user (set when notifications are enabled).
-	Notify func(ctx context.Context, userID, kind, actor, entityID string)
+	// Notify tells a user about a review, or a reply to it (set when notifications are enabled).
+	Notify func(ctx context.Context, userID, actor string, rv *store.Review, commentID string)
 
 	// KeysChanged is told the keys in force, at start and after a change.
 	KeysChanged func(config.Providers)
