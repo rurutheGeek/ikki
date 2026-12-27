@@ -64,7 +64,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Workouts and body measurements | Plugin | ✅ |
 | Entering the API keys of sources in the interface | ✅ | ❌ |
 | Two-factor authentication, OpenID Connect | ✅ | ✅ |
-| Kavita and Navidrome | ✅ | ❌ |
+| Kavita and Navidrome | Experimental | ❌ |
 | Komga and Audiobookshelf | ❌ | ✅ |
 | Jellyfin, Emby, Plex, Kodi, Radarr and Sonarr | Experimental | ✅ |
 | Recording from streaming sites (browser extension) | ❌ | ✅ |

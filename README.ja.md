@@ -64,7 +64,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | 筋トレ・体重の記録 | プラグイン | ✅ |
 | 作品情報の API キーを画面から登録 | ✅ | ❌ |
 | 二段階認証、OpenID Connect | ✅ | ✅ |
-| Kavita、Navidrome との連携 | ✅ | ❌ |
+| Kavita、Navidrome との連携 | 試験的 | ❌ |
 | Komga、Audiobookshelf との連携 | ❌ | ✅ |
 | Jellyfin、Emby、Plex、Kodi、Radarr、Sonarr との連携 | 試験的 | ✅ |
 | 動画配信サイトの視聴を自動記録（ブラウザ拡張） | ❌ | ✅ |

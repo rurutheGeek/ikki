@@ -14,6 +14,9 @@ A history entry in ikki is one read- or watch-through. Updates move it forward
 Run every 10 minutes; Steam, GOG and Epic Games once a day. Each run looks at what changed since the last successful run;
 **Run now** looks at everything again.
 
+**Experimental:** Kavita and Navidrome are tested with a stand-in for their API, not yet with
+running servers.
+
 ### Kavita
 
 - Server URL: e.g. `http://kavita:5000`
