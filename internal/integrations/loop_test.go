@@ -17,9 +17,8 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 
 // IN-5: the fetch loop runs only while a fetching integration is enabled.
 func TestYankRunsOnlyWhenUsed(t *testing.T) {
-	firstYank, everyYank = 10*time.Millisecond, 10*time.Millisecond
-	defer func() { firstYank, everyYank = 30*time.Second, 10*time.Minute }()
 	s, it, ctx := newService(t)
+	s.first, s.every = 10*time.Millisecond, 10*time.Millisecond
 	s.Register(NewKavitaYank(), NewJellyfinSink())
 	s.EnsureYank()
 	if s.YankRunning() {

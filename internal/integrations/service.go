@@ -1,6 +1,7 @@
 package integrations
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -39,11 +40,12 @@ type Service struct {
 	// up by name when IGDB does not know the number.
 	FindGames func(ctx context.Context, shop string, numbers []string, titles map[string]string) (map[string][]string, error)
 
-	mu          sync.Mutex
-	own, added  kinds // ikki's integrations, and those of plugins
-	off         map[string]bool
-	yankRunning bool
-	showCache   map[string]string
+	mu           sync.Mutex
+	own, added   kinds // ikki's integrations, and those of plugins
+	off          map[string]bool
+	yankRunning  bool
+	first, every time.Duration // of the fetch loop in tests; 0 for firstYank and everyYank
+	showCache    map[string]string
 
 	sessions sync.Mutex // one fetch with a session at a time
 }
@@ -649,21 +651,21 @@ func (s *Service) anyEnabled(kind string) bool {
 	return n > 0
 }
 
-// Wait before the first fetch and between fetches (variables for tests).
-var (
+// Wait before the first fetch and between fetches.
+const (
 	firstYank = 30 * time.Second
 	everyYank = 10 * time.Minute
 )
 
 func (s *Service) yankLoop() {
-	t := time.NewTimer(firstYank)
+	t := time.NewTimer(cmp.Or(s.first, firstYank))
 	defer t.Stop()
 	for range t.C {
 		if s.stopIfUnused() {
 			return
 		}
 		s.yankOnce(context.Background())
-		t.Reset(everyYank)
+		t.Reset(cmp.Or(s.every, everyYank))
 	}
 }
 
