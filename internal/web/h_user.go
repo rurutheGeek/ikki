@@ -43,9 +43,15 @@ func (s *Server) userPage(w http.ResponseWriter, r *http.Request, u *store.User)
 		}
 	}
 	var reviews []store.ActivityItem // what they wrote, above the works, until the works are narrowed down
+	var following []*store.Person
 	if len(q) == 0 {
+		if following, err = s.Store.Following(ctx, who.ID); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		following = following[:min(len(following), 8)]
 		reviews, _ = s.Store.RecentReviews(ctx, u.ID, store.FeedFilter{UserID: who.ID, WithText: true, Limit: 4})
 	}
-	s.render(w, r, "user", map[string]any{"Who": who, "Reviews": reviews, "Items": items, "Total": total, "Lots": lots, "Filter": f, "Query": q,
+	s.render(w, r, "user", map[string]any{"Who": who, "Reviews": reviews, "Following": following, "Items": items, "Total": total, "Lots": lots, "Filter": f, "Query": q,
 		"Page": pg, "Pages": (total + pageSize - 1) / pageSize})
 }

@@ -58,6 +58,7 @@ type NotificationPrefs struct {
 	StatusChanged bool `json:"status_changed"`
 	ReleaseDate   bool `json:"release_date"`
 	NewReview     bool `json:"new_review"`
+	NewWork       bool `json:"new_work"`
 	ReviewReply   bool `json:"review_reply"`
 	ReminderDue   bool `json:"reminder_due"`
 }
@@ -70,7 +71,7 @@ func DefaultPreferences(lang string) Preferences {
 		DefaultVisibility: "public",
 		DateFormat:        "2006-01-02",
 		Notifications: NotificationPrefs{NewEpisode: true, StatusChanged: true, ReleaseDate: true,
-			NewReview: true, ReviewReply: true, ReminderDue: true},
+			NewReview: true, NewWork: true, ReviewReply: true, ReminderDue: true},
 	}
 }
 

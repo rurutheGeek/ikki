@@ -95,6 +95,7 @@ type game struct {
 	ReleaseDates      []releaseDate     `json:"release_dates"`
 	Games             []game            `json:"games"`
 	VersionParent     *int              `json:"version_parent"`
+	GameType          int               `json:"game_type"`
 	Localizations     []struct {
 		Name   string `json:"name"`
 		Region *struct {
@@ -426,9 +427,22 @@ const companyFields = `fields
     developed.id,
     developed.name,
     developed.cover.image_id,
+    developed.first_release_date,
+    developed.game_type,
+    developed.version_parent,
     published.id,
     published.name,
-    published.cover.image_id;`
+    published.cover.image_id,
+    published.first_release_date,
+    published.game_type,
+    published.version_parent;`
+
+// ownGames are the types of games that are news: not extras, bundles, ports,
+// mods, seasons or updates.
+var ownGames = map[int]bool{0: true, 4: true, 8: true, 9: true, 10: true} // main, standalone expansion, remake, remaster, expanded
+
+// TellsNewWorks: IGDB lists the games of a company before they are out.
+func (p *Provider) TellsNewWorks() bool { return true }
 
 func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
 	var out media.PersonDetails
@@ -471,16 +485,26 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 				continue
 			}
 			seen[strconv.Itoa(g.ID)] = true
-			out.Works = append(out.Works, media.PersonWork{
+			w := media.PersonWork{
 				Item: media.SearchItem{
-					Lot:        media.VideoGame,
-					Source:     media.IGDB,
-					Identifier: strconv.Itoa(g.ID),
-					Title:      g.Name,
-					Image:      p.imageURL(g.Cover),
+					Lot:         media.VideoGame,
+					Source:      media.IGDB,
+					Identifier:  strconv.Itoa(g.ID),
+					Title:       g.Name,
+					Image:       p.imageURL(g.Cover),
+					PublishYear: year(g.FirstReleaseDate),
 				},
-				Role: credit,
-			})
+				Role:  credit,
+				Minor: g.VersionParent != nil || !ownGames[g.GameType],
+			}
+			if g.FirstReleaseDate != 0 {
+				day := time.Unix(g.FirstReleaseDate, 0).UTC()
+				w.Release, w.Upcoming = day.Format("2006-01-02"), day.After(time.Now())
+				if w.Upcoming && day.Month() == time.December && day.Day() == 31 {
+					w.Release = day.Format("2006") // how IGDB writes "some time in that year"
+				}
+			}
+			out.Works = append(out.Works, w)
 		}
 	}
 	addWorks(c.Published, "Publishing")

@@ -47,6 +47,7 @@
     {{with $pr.Notifications}}
     <label class="check"><input type="checkbox" name="n_new_review" {{if .NewReview}}checked{{end}}> {{t $p.Lang "notify.new_review"}}</label>
     <label class="check"><input type="checkbox" name="n_review_reply" {{if .ReviewReply}}checked{{end}}> {{t $p.Lang "notify.review_reply"}}</label>
+    <label class="check"><input type="checkbox" name="n_new_work" {{if .NewWork}}checked{{end}}> {{t $p.Lang "notify.new_work"}}</label>
     <label class="check"><input type="checkbox" name="n_new_episode" {{if .NewEpisode}}checked{{end}}> {{t $p.Lang "notify.new_episode"}}</label>
     <label class="check"><input type="checkbox" name="n_release_date" {{if .ReleaseDate}}checked{{end}}> {{t $p.Lang "notify.release_date"}}</label>
     <label class="check"><input type="checkbox" name="n_status_changed" {{if .StatusChanged}}checked{{end}}> {{t $p.Lang "notify.status_changed"}}</label>

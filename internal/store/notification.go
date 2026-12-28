@@ -14,6 +14,7 @@ const (
 	NotifyStatusChanged = "status_changed"
 	NotifyReleased      = "released"
 	NotifyReminder      = "reminder"
+	NotifyNewWork       = "new_work"
 )
 
 // Notification tells a user about something. It is shown in ikki and sent to

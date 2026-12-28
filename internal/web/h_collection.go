@@ -235,14 +235,7 @@ func (s *Server) personPage(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.serverError(w, r, err)
 		return
 	}
-	if prov, ok := s.Registry.Get(p.Source); ok && p.IsPartial {
-		if pp, ok := prov.(media.PersonProvider); ok {
-			if d, err := pp.PersonDetails(ctx, p.Identifier); err == nil {
-				s.Store.SavePersonDetails(ctx, p.ID, d)
-				p, _ = s.Store.Person(ctx, p.ID)
-			}
-		}
-	}
+	p = s.ensurePerson(ctx, p)
 	credits, _ := s.Store.PersonWorks(ctx, p.ID)
 	ms := make([]*store.Metadata, len(credits))
 	for i := range credits {
@@ -258,5 +251,6 @@ func (s *Server) personPage(w http.ResponseWriter, r *http.Request, u *store.Use
 	}
 	reviews, _ := s.Store.EntityReviews(ctx, u.ID, "person", p.ID)
 	cols, _ := s.Store.Collections(ctx, u.ID)
-	s.render(w, r, "person", map[string]any{"P": p, "Works": works, "Reviews": reviews, "Collections": cols})
+	s.render(w, r, "person", map[string]any{"P": p, "Works": works, "Reviews": reviews, "Collections": cols,
+		"Follows": s.Store.Follows(ctx, u.ID, p.ID), "Followable": s.followable(p)})
 }

@@ -109,6 +109,7 @@ func serve(log *slog.Logger) error {
 	}
 	defer st.DB.Close()
 	srv := &web.Server{Cfg: cfg, Store: st, Registry: providers.New(cfg, st), Version: version, Log: log}
+	srv.FillPause = 2 * time.Second
 	wireFeatures(ctx, srv)
 	h := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second}

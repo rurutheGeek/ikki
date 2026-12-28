@@ -7,6 +7,10 @@
 <div class="row between"><h2 style="margin:0">{{t .Lang "dashboard.recent_reviews"}}</h2><a href="/activity?user={{$d.Who.ID}}" class="small">{{t .Lang "action.see_all"}}</a></div>
 <div class="feed mt mb">{{range $d.Reviews}}{{template "feed_card" (dict "A" . "P" $p)}}{{end}}</div>
 {{end}}
+{{if $d.Following}}
+<div class="row between"><h2 style="margin:0">{{t .Lang "nav.following"}}</h2><a href="/following?user={{$d.Who.ID}}" class="small">{{t .Lang "action.see_all"}}</a></div>
+<div class="people mt mb">{{range $d.Following}}{{template "person_link" .}}{{end}}</div>
+{{end}}
 <div class="row between mb">
   <nav class="chips">
     <a class="chip {{if not $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}">{{t .Lang "filter.every_kind"}}</a>

@@ -82,6 +82,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("PATCH /api/v1/me", s.apiMeUpdate)
 	h("GET /api/v1/users", s.apiUsers)
 	h("GET /api/v1/users/{id}/ratings", s.apiUserRatings)
+	h("GET /api/v1/users/{id}/following", s.apiFollowing)
 	h("GET /api/v1/dashboard", s.apiDashboard)
 	h("GET /api/v1/source-keys", s.apiSourceKeys)
 	h("PUT /api/v1/source-keys/{id}", s.apiSourceKeySave)
@@ -129,6 +130,8 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("GET /api/v1/genres/{id}", s.apiGenre)
 	h("GET /api/v1/groups/{id}", s.apiGroup)
 	h("GET /api/v1/people/{id}", s.apiPerson)
+	h("PUT /api/v1/people/{id}/follow", s.apiFollow)
+	h("DELETE /api/v1/people/{id}/follow", s.apiFollow)
 	h("GET /api/v1/suggestions", s.apiSuggestions)
 	// plugins
 	h("GET /api/v1/plugins", s.apiPlugins)
@@ -1246,14 +1249,7 @@ func (s *Server) apiPerson(w http.ResponseWriter, r *http.Request, u *store.User
 		apiErr(w, 404, "not found")
 		return
 	}
-	if prov, ok := s.Registry.Get(p.Source); ok && p.IsPartial {
-		if pp, ok := prov.(media.PersonProvider); ok {
-			if d, err := pp.PersonDetails(ctx, p.Identifier); err == nil {
-				s.Store.SavePersonDetails(ctx, p.ID, d)
-				p, _ = s.Store.Person(ctx, p.ID)
-			}
-		}
-	}
+	p = s.ensurePerson(ctx, p)
 	works, _ := s.Store.PersonWorks(ctx, p.ID)
 	revs, _ := s.Store.EntityReviews(ctx, u.ID, "person", p.ID)
 	ws := []map[string]any{}
@@ -1262,7 +1258,8 @@ func (s *Server) apiPerson(w http.ResponseWriter, r *http.Request, u *store.User
 	}
 	writeJSON(w, 200, map[string]any{"person": map[string]any{"id": p.ID, "source": p.Source, "identifier": p.Identifier,
 		"name": p.Name, "description": p.Description, "gender": p.Gender, "birth_date": p.BirthDate, "death_date": p.DeathDate,
-		"place": p.Place, "website": p.Website, "images": p.Images, "source_url": p.SourceURL},
+		"place": p.Place, "website": p.Website, "images": p.Images, "source_url": p.SourceURL,
+		"followed": s.Store.Follows(ctx, u.ID, p.ID)},
 		"works": ws, "reviews": toAPIReviews(revs)})
 }
 

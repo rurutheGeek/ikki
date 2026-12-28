@@ -18,7 +18,7 @@ import (
 // wireFeatures attaches optional features. Each one starts background work
 // only when it is used or configured, so unused features cost no memory.
 func wireFeatures(ctx context.Context, srv *web.Server) {
-	srv.Imports = &transfer.Jobs{Store: srv.Store, Log: srv.Log, FillDetails: srv.FillDetails, Released: srv.RefreshReleased}
+	srv.Imports = &transfer.Jobs{Store: srv.Store, Log: srv.Log, FillDetails: srv.FillDetails, Released: srv.RefreshReleased, NewWorks: srv.CheckPerson}
 	// importers that need a key follow the keys set on the admin page
 	srv.KeysChanged = func(p config.Providers) {
 		srv.Imports.Replace(append(allImporters(p), transfer.GenericJSON{})...)

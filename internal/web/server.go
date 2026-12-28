@@ -44,6 +44,7 @@ type Server struct {
 	Version      string
 	Log          *slog.Logger
 	Imports      *transfer.Jobs
+	FillPause    time.Duration // between the new works of a person
 	Notifier     *notify.Service
 	Integrations *integrations.Service
 	Translator   *translate.Service

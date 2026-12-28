@@ -655,6 +655,9 @@ type personRecord struct {
 	LogoPath     string `json:"logo_path"`
 }
 
+// TellsNewWorks: TMDB lists films and shows before they are out.
+func (p *Provider) TellsNewWorks() bool { return true }
+
 func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
 	var out media.PersonDetails
 	kind, idStr, ok := strings.Cut(identifier, ":")
@@ -763,7 +766,8 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 			return
 		}
 		seenWorks[key] = true
-		out.Works = append(out.Works, media.PersonWork{Item: item, Role: role, Character: c.Character})
+		out.Works = append(out.Works, media.PersonWork{Item: item, Role: role, Character: c.Character, Release: normDate(date),
+			Minor: role == "Thanks" || strings.HasPrefix(c.Character, "Self")})
 	}
 	for _, c := range credits.Crew {
 		addWork(c)
@@ -779,13 +783,16 @@ func (p *Provider) companyWorks(ctx context.Context, id string) ([]media.PersonW
 	for _, mediaType := range []struct {
 		path string
 		lot  media.Lot
+		// only some pages are read, so the newest have to come first
+		newest string
 	}{
-		{"movie", media.Movie},
-		{"tv", media.Show},
+		{"movie", media.Movie, "primary_release_date.desc"},
+		{"tv", media.Show, "first_air_date.desc"},
 	} {
 		for page := 1; page <= maxPageCnt; page++ {
 			params := p.langParams()
 			params.Set("with_companies", id)
+			params.Set("sort_by", mediaType.newest)
 			params.Set("page", strconv.Itoa(page))
 			var r tmdbList
 			if err := p.get(ctx, "/discover/"+mediaType.path, params, &r); err != nil {
@@ -801,7 +808,8 @@ func (p *Provider) companyWorks(ctx context.Context, id string) ([]media.PersonW
 						Image:       p.image(e.PosterPath),
 						PublishYear: common.Year(e.date()),
 					},
-					Role: "Production Company",
+					Role:    "Production Company",
+					Release: normDate(e.date()),
 				})
 			}
 			if page >= r.TotalPages || len(r.Results) == 0 {

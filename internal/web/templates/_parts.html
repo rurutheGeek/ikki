@@ -223,3 +223,5 @@
   </form>
 </dialog>
 {{end}}
+
+{{define "person_link"}}{{/* a store.Person */}}<a class="person" href="/person/{{.ID}}">{{with first .Images}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer"{{if isCompany $}} class="logo"{{end}}>{{else}}<span class="ph"></span>{{end}}<div>{{.Name}}</div></a>{{end}}

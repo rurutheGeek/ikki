@@ -1,9 +1,9 @@
 {{define "title"}}{{.Data.P.Name}} · ikki{{end}}
 {{define "content"}}
 {{$p := .}}{{$x := .Data.P}}{{$next := printf "/person/%s" $x.ID}}
-<div class="item-head" style="grid-template-columns:180px 1fr">
-  <div class="cover">{{with first $x.Images}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}</div>
-  <div class="stack">
+<div class="item-head who">
+  <div class="cover{{if isCompany $x}} logo{{end}}">{{with first $x.Images}}<img src="{{.}}" alt="" referrerpolicy="no-referrer">{{end}}</div>
+  <div class="stack about">
     <h1 style="margin:0">{{$x.Name}}</h1>
     <div class="facts">
       {{with $x.BirthDate}}<span>{{icon "calendar"}} {{.}}{{with $x.DeathDate}} – {{.}}{{end}}</span>{{end}}
@@ -11,7 +11,7 @@
       {{with $x.Website}}<a href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a>{{end}}
     </div>
     {{with $x.Description}}<p class="desc">{{.}}</p>{{end}}
-    <div class="row"><button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
+    <div class="row">{{if or .Data.Followable .Data.Follows}}<form method="post" action="/person/{{$x.ID}}/follow"><input type="hidden" name="on" value="{{if .Data.Follows}}0{{else}}1{{end}}"><button class="btn follow {{if .Data.Follows}}outline{{end}}" aria-pressed="{{.Data.Follows}}">{{if .Data.Follows}}{{icon "check"}} {{t .Lang "follow.on"}}{{else}}{{icon "plus"}} {{t .Lang "follow.off"}}{{end}}</button></form>{{end}}<button class="btn outline" data-open="dlg-collection">{{icon "stack-2"}} {{t .Lang "collection.add_to"}}</button>
       {{with $x.SourceURL}}<a class="btn subtle" title="{{sourceName $p.Lang $x.Source}}" href="{{.}}" target="_blank" rel="noopener noreferrer">{{icon "external-link"}}</a>{{end}}</div>
   </div>
 </div>

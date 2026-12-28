@@ -62,6 +62,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /genres/{id}", s.feature("genres", s.genrePage))
 	mux.HandleFunc("GET /group/{id}", s.requireUser(s.groupPage))
 	mux.HandleFunc("GET /person/{id}", s.requireUser(s.personPage))
+	mux.HandleFunc("POST /person/{id}/follow", s.requireUser(s.personFollow))
+	mux.HandleFunc("GET /following", s.requireUser(s.followingPage))
 
 	// settings
 	mux.HandleFunc("GET /settings", s.requireUser(s.settingsPage))

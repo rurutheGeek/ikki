@@ -38,9 +38,12 @@ type page struct {
 
 func (s *Server) funcs() template.FuncMap {
 	return template.FuncMap{
-		"t":           func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
-		"lotName":     func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
-		"genreName":   i18n.Genre,
+		"t":         func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
+		"lotName":   func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
+		"genreName": i18n.Genre,
+		"isCompany": func(p *store.Person) bool {
+			return strings.HasPrefix(p.Identifier, "company:") || strings.HasPrefix(p.Identifier, "studio:")
+		},
 		"statusOf":    statusOf,
 		"released":    func(lang string, m *store.Metadata) string { return released(lang, m, time.Now()) },
 		"parts":       func(lang string, m *store.Metadata) []string { return releasedParts(lang, m, time.Now()) },

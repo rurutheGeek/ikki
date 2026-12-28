@@ -4,6 +4,7 @@ package anilist
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -313,15 +314,15 @@ const staffQuery = `query($id: Int) {
   Staff(id: $id) {
     id name { full native } description image { large } gender dateOfBirth { year month day } dateOfDeath { year month day }
     homeTown siteUrl
-    staffMedia(perPage: 50, sort: [START_DATE_DESC]) { edges { staffRole node { id type title { romaji english native } coverImage { large } startDate { year } } } }
-    characterMedia: characterMedia(perPage: 50, sort: [START_DATE_DESC]) { edges { characters { name { full } } node { id type title { romaji english native } coverImage { large } startDate { year } } } }
+    staffMedia(perPage: 50, sort: [START_DATE_DESC]) { edges { staffRole node { id type title { romaji english native } coverImage { large } startDate { year month day } status countryOfOrigin } } }
+    characterMedia: characterMedia(perPage: 50, sort: [START_DATE_DESC]) { edges { characters { name { full } } node { id type title { romaji english native } coverImage { large } startDate { year month day } status countryOfOrigin } } }
   }
 }`
 
 const studioQuery = `query($id: Int) {
   Studio(id: $id) {
     id name siteUrl
-    media(perPage: 50, sort: [START_DATE_DESC]) { nodes { id type title { romaji english native } coverImage { large } startDate { year } } }
+    media(perPage: 50, sort: [START_DATE_DESC]) { nodes { id type title { romaji english native } coverImage { large } startDate { year month day } status countryOfOrigin } }
   }
 }`
 
@@ -332,7 +333,31 @@ type workNode struct {
 	CountryOfOrigin string                 `json:"countryOfOrigin"`
 	CoverImage      struct{ Large string } `json:"coverImage"`
 	StartDate       fuzzyDate              `json:"startDate"`
+	Status          string                 `json:"status"`
 }
+
+// smallParts are roles that are not news to somebody who follows a person: help
+// with one episode, and work on an edition.
+var smallParts = regexp.MustCompile(`(?i)\(eps?\b|^(assistant|translator|translation|lettering|touch-up|editing|editor|endcard|key animation|2nd key animation|in-between|illustration cooperation|special thanks)`)
+
+// work is a work of a person or a studio in some role.
+func (p *Provider) work(n workNode, role, character string) media.PersonWork {
+	release := ""
+	if d := n.StartDate; d.Year > 0 {
+		release = fmt.Sprintf("%04d", d.Year)
+		if d.Month > 0 {
+			release += fmt.Sprintf("-%02d", d.Month)
+			if d.Day > 0 {
+				release += fmt.Sprintf("-%02d", d.Day)
+			}
+		}
+	}
+	return media.PersonWork{Item: p.item(n), Role: role, Character: character, Release: release,
+		Upcoming: n.Status == "NOT_YET_RELEASED", Minor: smallParts.MatchString(role)}
+}
+
+// TellsNewWorks: AniList lists the works of a person or a studio once they are announced.
+func (p *Provider) TellsNewWorks() bool { return true }
 
 func (p *Provider) item(n workNode) media.SearchItem {
 	l := media.Anime
@@ -340,7 +365,7 @@ func (p *Provider) item(n workNode) media.SearchItem {
 		l = media.Manga
 	}
 	return media.SearchItem{Lot: l, Source: media.AniList, Identifier: strconv.Itoa(n.ID), Title: p.pick(n.Title),
-		Image: n.CoverImage.Large, PublishYear: n.StartDate.Year}
+		TitleJa: japanese(n.Title, n.CountryOfOrigin), Image: n.CoverImage.Large, PublishYear: n.StartDate.Year}
 }
 
 func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
@@ -364,7 +389,7 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 		}
 		out.Name, out.SourceURL = data.Studio.Name, data.Studio.SiteURL
 		for _, n := range data.Studio.Media.Nodes {
-			out.Works = append(out.Works, media.PersonWork{Item: p.item(n), Role: "Studio"})
+			out.Works = append(out.Works, p.work(n, "Studio", ""))
 		}
 		return out, nil
 	}
@@ -410,14 +435,14 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 		out.Images = []string{st.Image.Large}
 	}
 	for _, e := range st.StaffMedia.Edges {
-		out.Works = append(out.Works, media.PersonWork{Item: p.item(e.Node), Role: e.StaffRole})
+		out.Works = append(out.Works, p.work(e.Node, e.StaffRole, ""))
 	}
 	for _, e := range st.CharacterMedia.Edges {
 		ch := ""
 		if len(e.Characters) > 0 {
 			ch = e.Characters[0].Name.Full
 		}
-		out.Works = append(out.Works, media.PersonWork{Item: p.item(e.Node), Role: "Voice Actor", Character: ch})
+		out.Works = append(out.Works, p.work(e.Node, "Voice Actor", ch))
 	}
 	return out, nil
 }

@@ -53,6 +53,7 @@ func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *stor
 	n.StatusChanged = r.FormValue("n_status_changed") == "on"
 	n.ReleaseDate = r.FormValue("n_release_date") == "on"
 	n.NewReview = r.FormValue("n_new_review") == "on"
+	n.NewWork = r.FormValue("n_new_work") == "on"
 	n.ReviewReply = r.FormValue("n_review_reply") == "on"
 	n.ReminderDue = r.FormValue("n_reminder_due") == "on"
 	if err := s.Store.SetPreferences(r.Context(), u.ID, p); err != nil {

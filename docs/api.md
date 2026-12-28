@@ -19,10 +19,11 @@ they see: other people's private reviews and collections stay hidden.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/me` | You, the kinds and sources this server has |
-| PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
+| PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `following`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
 | GET | `/users/{id}/ratings[?lot=anime][&unrecorded=true][&sort=rating][&limit=][&offset=]` | The works somebody reviewed (`item`, `rating`, `posted_on`), newest first or best first. Private reviews are only in your own. `unrecorded=true` leaves out the works you have history or a rating of |
-| GET | `/notifications[?limit=][&offset=]` | `unread` and your newest notifications (`items`): `kind` (`new_review`, `review_reply`, `new_episode`, `status_changed`, `released`, `reminder`), `message`, `reply` (the text of a reply), `is_spoiler`, `path` (the page it leads to), `read`, `created_on` |
+| GET | `/users/{id}/following` | The `people` somebody follows, and the works of them that are to come (`coming`: `item`, and `release` as exact as it is known) |
+| GET | `/notifications[?limit=][&offset=]` | `unread` and your newest notifications (`items`): `kind` (`new_review`, `review_reply`, `new_episode`, `status_changed`, `released`, `reminder`, `new_work`), `message`, `reply` (the text of a reply), `is_spoiler`, `path` (the page it leads to), `read`, `created_on` |
 | POST | `/notifications/read` | Mark all of them as read |
 | GET | `/dashboard` | Your works in progress, upcoming releases and totals per kind |
 | GET | `/translation` | Whether descriptions are translated into Japanese: `enabled`, `state`, `translated`, `pending` |
@@ -125,7 +126,9 @@ the collection.
 | GET | `/genres[?q=&limit=&offset=]` | Genres |
 | GET | `/genres/{id}[?limit=&offset=]` | Works in a genre |
 | GET | `/groups/{id}` | A series, its works and reviews |
-| GET | `/people/{id}` | A person, their works and reviews |
+| GET | `/people/{id}` | A person or a company, their works and reviews, and whether you follow them (`followed`) |
+| PUT | `/people/{id}/follow` | Follow them: ikki tells you about their new works. It is the same as adding them to the Monitoring collection |
+| DELETE | `/people/{id}/follow` | Stop following them |
 | GET | `/suggestions[?lot=anime][&limit=][&offset=]` | Works you have not recorded and may like, best first (`items`, and whether there are `more`). `because` is the work of yours that speaks for it the most (`item`), or somebody who rated it well (`user`, `user_id`, `rating`) |
 
 ## Plugins

@@ -212,6 +212,32 @@ func (s *Service) Event(ctx context.Context, userID, actor string, rv *store.Rev
 	}
 }
 
+// NewWork tells the followers of a person about a new work of theirs. Somebody
+// who follows two who made it is told once.
+func (s *Service) NewWork(ctx context.Context, p *store.Person, w store.NewWork) {
+	users, err := s.Store.Followers(ctx, p.ID)
+	if err != nil {
+		s.Log.Error("followers", "err", err)
+		return
+	}
+	for _, id := range users {
+		u, err := s.Store.User(ctx, id)
+		if err != nil || u.IsDisabled || !u.Preferences.Notifications.NewWork || s.Store.Told(ctx, id, store.NotifyNewWork, w.MetadataID) {
+			continue
+		}
+		lang := u.Preferences.Language
+		m, err := s.Store.Metadata(store.WithTitleLang(ctx, lang), w.MetadataID)
+		if err != nil {
+			continue
+		}
+		msg := i18n.T(lang, "notify.msg.new_work", p.Name, m.Title)
+		if w.Release != "" {
+			msg = i18n.T(lang, "notify.msg.new_work_on", p.Name, m.Title, w.Release)
+		}
+		s.ToUser(ctx, id, store.Notification{Kind: store.NotifyNewWork, Message: msg, EntityLot: "metadata", EntityID: m.ID})
+	}
+}
+
 // title names what a notification is about.
 func (s *Service) title(ctx context.Context, lot, id string) string {
 	switch lot {

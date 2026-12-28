@@ -221,6 +221,9 @@ func (s *source) GroupDetails(ctx context.Context, lot media.Lot, identifier str
 	return *d, nil
 }
 
+// TellsNewWorks: a plugin may give the release of works.
+func (s *source) TellsNewWorks() bool { return true }
+
 func (s *source) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
 	var d *media.PersonDetails
 	if err := s.call(ctx, "person", map[string]any{"identifier": identifier}, &d); err != nil {

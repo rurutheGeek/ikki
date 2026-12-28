@@ -235,6 +235,9 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	return d, nil
 }
 
+// TellsNewWorks: MangaUpdates lists every manga of an author.
+func (p *Provider) TellsNewWorks() bool { return true }
+
 func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.PersonDetails, error) {
 	var out media.PersonDetails
 	var a itemAuthor
@@ -251,6 +254,7 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 		Identifier: identifier,
 		Name:       a.Name,
 		Gender:     a.Gender,
+		Undated:    true,
 		Place:      a.Birthplace,
 	}
 	if a.Birthday != nil {

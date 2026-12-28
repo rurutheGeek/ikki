@@ -251,7 +251,7 @@ are empty.
 | `search` | `lot`, `query`, `page` (from 1) | `{items, total, has_next}`. An item has `identifier` and `title` (required, text), `title_ja`, `image`, `publish_year` |
 | `details` | `lot`, `identifier` | A work, or `null` when there is none |
 | `group` | `lot`, `identifier` | A series: `title`, `description`, `images`, `source_url`, `items`. Optional |
-| `person` | `identifier` | `name`, `description`, `gender`, `birth_date`, `death_date`, `place`, `website`, `images`, `source_url`, `works` (`{item, role, character}`). Optional |
+| `person` | `identifier` | `name`, `description`, `gender`, `birth_date`, `death_date`, `place`, `website`, `images`, `source_url`, `works` (`{item, role, character, release, upcoming, minor}`, see below), `undated`. Optional |
 
 A work has a `title` (required), `title_ja`, `original_title`, `description` (plain text),
 `publish_year`, `publish_date` (`2026-01-31`), `production_status`, `provider_rating` (0 to
@@ -276,6 +276,12 @@ Cards show how much is out from `production_status` and `specifics`. The states 
 `finished`, `ongoing`, `hiatus`, `cancelled`, `upcoming`, `in production` and `released`; any other
 is shown as it is. The `volumes` of a manga that is `ongoing` or on `hiatus` are those out so far.
 For anime, `airing_schedule` lists the episodes to come.
+
+People and companies can be followed. ikki asks for `person` once a week and tells the followers
+about works that are to come or came out in the last 90 days: those with a `release` (`2027`,
+`2027-03` or `2027-03-18`) or with `upcoming: true`, unless they are `minor` (an edition, a small
+part). Set `undated: true` when the list is complete but has no dates; then whatever was not in it
+before is new.
 
 **`ikki.integration(id, run)`**
 

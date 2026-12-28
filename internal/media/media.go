@@ -244,12 +244,18 @@ type PersonDetails struct {
 	Images      []string     `json:"images,omitempty"`
 	SourceURL   string       `json:"source_url,omitempty"`
 	Works       []PersonWork `json:"works,omitempty"`
+	// Undated: the source lists all works but not when they came out, so what
+	// was not listed before is new.
+	Undated bool `json:"undated,omitempty"`
 }
 
 type PersonWork struct {
 	Item      SearchItem `json:"item"`
 	Role      string     `json:"role"`
 	Character string     `json:"character,omitempty"`
+	Release   string     `json:"release,omitempty"`  // 2027, 2027-03 or 2027-03-18
+	Upcoming  bool       `json:"upcoming,omitempty"` // the source says that it is to come
+	Minor     bool       `json:"minor,omitempty"`    // an edition, an extra, or a small part in it: no news
 }
 
 // Provider fetches works from one external source.

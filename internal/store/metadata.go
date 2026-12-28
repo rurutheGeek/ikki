@@ -118,29 +118,32 @@ func (s *Store) MetadataMany(ctx context.Context, ids []string) ([]*Metadata, er
 
 // EnsurePartial stores a search result so it has an id. Existing rows are kept.
 func (s *Store) EnsurePartial(ctx context.Context, it media.SearchItem) (string, error) {
-	if m, err := s.MetadataBySource(ctx, it.Source, it.Lot, it.Identifier); err == nil {
-		return m.ID, nil
+	return ensurePartial(ctx, s.DB, it)
+}
+
+// querier is the database or a transaction.
+type querier interface {
+	ExecContext(ctx context.Context, q string, args ...any) (sql.Result, error)
+	QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row
+}
+
+func ensurePartial(ctx context.Context, q querier, it media.SearchItem) (id string, err error) {
+	const find = `SELECT id FROM metadata WHERE source = ? AND lot = ? AND identifier = ?`
+	if err = q.QueryRowContext(ctx, find, it.Source, it.Lot, it.Identifier).Scan(&id); !errors.Is(err, sql.ErrNoRows) {
+		return id, err
 	}
-	id := db.NewID("met")
 	images := "[]"
 	if it.Image != "" {
 		b, _ := json.Marshal([]string{it.Image})
 		images = string(b)
 	}
-	var year any
-	if it.PublishYear > 0 {
-		year = it.PublishYear
-	}
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images, is_partial, title_ja)
-		VALUES (?,?,?,?,?,?,?,1,?) ON CONFLICT(source, lot, identifier) DO NOTHING`, id, it.Lot, it.Source, it.Identifier, it.Title, year, images, nullStr(it.TitleJa))
-	if err != nil {
+	if _, err = q.ExecContext(ctx, `INSERT INTO metadata(id, lot, source, identifier, title, publish_year, images, is_partial, title_ja)
+		VALUES (?,?,?,?,?,?,?,1,?) ON CONFLICT(source, lot, identifier) DO NOTHING`, db.NewID("met"), it.Lot, it.Source, it.Identifier, it.Title,
+		nullInt(max(it.PublishYear, 0)), images, nullStr(it.TitleJa)); err != nil {
 		return "", err
 	}
-	m, err := s.MetadataBySource(ctx, it.Source, it.Lot, it.Identifier)
-	if err != nil {
-		return "", err
-	}
-	return m.ID, nil
+	err = q.QueryRowContext(ctx, find, it.Source, it.Lot, it.Identifier).Scan(&id) // somebody else may have been first
+	return id, err
 }
 
 func nullStr(s string) any {

@@ -207,10 +207,14 @@ h1 + .chips { margin: .25rem 0 1rem; }
 .item-head { display: grid; grid-template: "cover about" auto "cover mine" 1fr / 260px minmax(0, 1fr); gap: 1rem 1.75rem; }
 .item-head .cover { grid-area: cover; align-self: start; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--bg-soft); aspect-ratio: 2/3; }
 .item-head .cover img { width: 100%; height: 100%; object-fit: cover; }
+.item-head.who { grid-template-columns: 180px minmax(0, 1fr); }
+.item-head .logo img, .person img.logo { object-fit: contain; background: #fff; }
+.item-head .facts a { overflow-wrap: anywhere; }
 .item-head .about { grid-area: about; }
 .item-head .mine { grid-area: mine; }
 @media (max-width: 700px) {
   .item-head { grid-template: "cover about" auto "mine mine" auto / 110px minmax(0, 1fr); gap: 1rem; }
+  .item-head.who { grid-template-columns: 110px minmax(0, 1fr); }
   .item-head h1 { font-size: 1.3rem; }
   .item-head .genres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } /* many genres do not push the records off the screen */
   .item-head .genres > * { flex: none; }
@@ -249,6 +253,7 @@ h1 + .chips { margin: .25rem 0 1rem; }
 .desc { white-space: pre-line; }
 .facts { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .85rem; color: var(--text-dim); }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .6rem; }
+.follow { min-width: 9rem; justify-content: center; }
 .person { display: flex; gap: .6rem; align-items: center; color: var(--text); }
 .person img, .person .ph { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--bg-soft); flex-shrink: 0; }
 

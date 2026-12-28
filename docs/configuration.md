@@ -151,6 +151,11 @@ both under **Settings → Credits**.
 | Comics | Metron | `IKKI_METRON_USERNAME`, `IKKI_METRON_PASSWORD` |
 | Visual novels | VNDB | none |
 
+Authors, studios and game companies can be followed on their pages (AniList, IGDB, TMDB and
+MangaUpdates). ikki looks for their new works once a week, lists what is to come under
+**Following**, and tells you about new ones. Games without a release date are not told until
+they have one, because IGDB adds old games without a date all the time.
+
 Works that no source has can be added by hand from any media page.
 
 Cards show how much of an anime, a manga or a show is out and whether it is

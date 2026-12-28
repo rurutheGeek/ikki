@@ -43,12 +43,12 @@ func TestKeepAsksForWhatGoesOn(t *testing.T) {
 		}
 		return j.Store.ReleasedChecked(ctx, id)
 	}
-	j.keepRound(ctx)
+	j.keepWorks(ctx)
 	if want := []string{"a_new", "d_uncounted", "b_old", "c_show"}; !slices.Equal(asked, want) {
 		t.Fatalf("asked %v, want %v", asked, want)
 	}
 	asked = nil
-	j.keepRound(ctx) // only the one that failed
+	j.keepWorks(ctx) // only the one that failed
 	if !slices.Equal(asked, []string{"b_old"}) {
 		t.Fatalf("asked again: %v", asked)
 	}
@@ -59,7 +59,7 @@ func TestKeepAsksForWhatGoesOn(t *testing.T) {
 		asked = append(asked, id)
 		return &common.StatusError{Code: 429}
 	}
-	j.keepRound(ctx)
+	j.keepWorks(ctx)
 	if len(asked) != 1 {
 		t.Fatalf("a busy source was asked %d times", len(asked))
 	}
@@ -68,7 +68,7 @@ func TestKeepAsksForWhatGoesOn(t *testing.T) {
 		asked = append(asked, id)
 		return errors.New("one is broken")
 	}
-	if j.keepRound(ctx); len(asked) < 4 {
+	if j.keepWorks(ctx); len(asked) < 4 {
 		t.Fatalf("one broken work stopped the round: %v", asked)
 	}
 }

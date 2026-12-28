@@ -47,11 +47,14 @@ type Jobs struct {
 	FillDetails func(ctx context.Context, metadataID string) error
 	// Released fetches a work again to see how much of it is out. Optional.
 	Released func(ctx context.Context, metadataID string) error
-	sleep    func(time.Duration) // tests replace the waiting
-	filling  sync.Mutex          // one work at a time, whoever asks for it
-	nudged   atomic.Bool         // a fill is about to start
-	mu       sync.Mutex
-	running  map[string]bool
+	// NewWorks looks for new works of a person somebody follows. Optional.
+	NewWorks  func(ctx context.Context, personID string) error
+	lookingAt atomic.Bool         // the people just followed are about to be looked at
+	sleep     func(time.Duration) // tests replace the waiting
+	filling   sync.Mutex          // one work at a time, whoever asks for it
+	nudged    atomic.Bool         // a fill is about to start
+	mu        sync.Mutex
+	running   map[string]bool
 }
 
 func (j *Jobs) Register(cs ...Converter) {

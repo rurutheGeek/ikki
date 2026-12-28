@@ -90,15 +90,17 @@ type Person struct {
 	Images      []string
 	SourceURL   string
 	IsPartial   bool
+
+	LastUpdatedOn string
 }
 
 func (s *Store) Person(ctx context.Context, id string) (*Person, error) {
 	var p Person
 	var images string
 	err := s.DB.QueryRowContext(ctx, `SELECT id, source, identifier, name, coalesce(description,''), coalesce(gender,''),
-		coalesce(birth_date,''), coalesce(death_date,''), coalesce(place,''), coalesce(website,''), images, coalesce(source_url,''), is_partial
+		coalesce(birth_date,''), coalesce(death_date,''), coalesce(place,''), coalesce(website,''), images, coalesce(source_url,''), is_partial, last_updated_on
 		FROM person WHERE id = ?`, id).Scan(&p.ID, &p.Source, &p.Identifier, &p.Name, &p.Description, &p.Gender, &p.BirthDate,
-		&p.DeathDate, &p.Place, &p.Website, &images, &p.SourceURL, &p.IsPartial)
+		&p.DeathDate, &p.Place, &p.Website, &images, &p.SourceURL, &p.IsPartial, &p.LastUpdatedOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, media.ErrNotFound
 	}
@@ -116,15 +118,75 @@ func (s *Store) SavePersonDetails(ctx context.Context, id string, d media.Person
 	if err != nil {
 		return err
 	}
-	for i, w := range d.Works {
-		mid, err := s.EnsurePartial(ctx, w.Item)
+	// a company can have thousands of works, and most were there the last time
+	have, err := s.personCredits(ctx, id)
+	if err != nil {
+		return err
+	}
+	// together, because each commit takes a while, but not all at once: others write, too
+	const together = 200
+	for from := 0; from < len(d.Works); from += together {
+		if err := s.saveWorks(ctx, id, d.Works[from:min(from+together, len(d.Works))], from, have); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) saveWorks(ctx context.Context, personID string, works []media.PersonWork, from int, have map[string]int) error {
+	var tx *sql.Tx
+	for i, w := range works {
+		if year, ok := have[creditKey(w.Item, w.Role)]; ok && (year > 0 || w.Item.PublishYear == 0) {
+			continue
+		}
+		if tx == nil {
+			var err error
+			if tx, err = s.DB.BeginTx(ctx, nil); err != nil {
+				return err
+			}
+			defer tx.Rollback()
+		}
+		mid, err := ensurePartial(ctx, tx, w.Item)
 		if err != nil {
 			return err
 		}
-		s.DB.ExecContext(ctx, `INSERT OR IGNORE INTO metadata_to_person(metadata_id, person_id, role, character, idx) VALUES (?,?,?,?,?)`,
-			mid, id, w.Role, nullStr(w.Character), 1000+i)
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO metadata_to_person(metadata_id, person_id, role, character, idx) VALUES (?,?,?,?,?)`,
+			mid, personID, w.Role, nullStr(w.Character), 1000+from+i); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE metadata SET publish_year = ? WHERE id = ? AND is_partial = 1 AND publish_year IS NULL`, nullInt(w.Item.PublishYear), mid); err != nil {
+			return err
+		}
 	}
-	return nil
+	if tx == nil {
+		return nil
+	}
+	return tx.Commit()
+}
+
+func creditKey(it media.SearchItem, role string) string {
+	return string(it.Source) + "\x00" + string(it.Lot) + "\x00" + it.Identifier + "\x00" + role
+}
+
+// personCredits are the works of a person that are stored, with their years.
+func (s *Store) personCredits(ctx context.Context, id string) (map[string]int, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.source, m.lot, m.identifier, mp.role, coalesce(m.publish_year, 0)
+		FROM metadata_to_person mp JOIN metadata m ON m.id = mp.metadata_id WHERE mp.person_id = ?`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var it media.SearchItem
+		var role string
+		var year int
+		if err := rows.Scan(&it.Source, &it.Lot, &it.Identifier, &role, &year); err != nil {
+			return nil, err
+		}
+		out[creditKey(it, role)] = year
+	}
+	return out, rows.Err()
 }
 
 type PersonWork struct {

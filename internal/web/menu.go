@@ -13,7 +13,7 @@ type menuItem struct{ Key, Href, Icon string }
 // can hide any of them; settings and logout are always there.
 var menuGroups = map[string][]menuItem{
 	"top": {{"dashboard", "/", "home"}, {"activity", "/activity", "message"}},
-	"library": {{"collections", "/collections", "stack-2"}, {"genres", "/genres", "category"},
+	"library": {{"collections", "/collections", "stack-2"}, {"following", "/following", "user"}, {"genres", "/genres", "category"},
 		{"calendar", "/calendar", "calendar"}, {"statistics", "/statistics", "chart-bar"}, {"compare", "/compare", "arrows-diff"}},
 }
 
