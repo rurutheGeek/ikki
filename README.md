@@ -35,7 +35,7 @@
 
 ikki is a review site written in Go and based on [Ryot](https://github.com/IgnisDa/ryot). It puts ratings and reviews first, and aims to be quick to use and light to run. It covers eleven kinds of works: anime, manga, video games, movies, shows, books, audiobooks, podcasts, music, comics and visual novels. Their details come from eighteen databases, AniList, IGDB and TMDB among them.
 
-SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as a 13 MB (compressed) container image, or as a binary with a second one for the server side of plugins. The interface is in English and Japanese.
+SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as a 14 MB (compressed) container image, or as a binary with a second one for the server side of plugins. The interface is in English and Japanese.
 
 <p align="center">
   <img src="docs/images/person.png" alt="The page of one person" width="49%">
