@@ -166,18 +166,27 @@ func (s *Server) funcs() template.FuncMap {
 	}
 }
 
+// loadTemplates parses the templates into one set, so that the parts the pages
+// share are in memory once. Every page file defines "title" and "content";
+// they get the name of the page here.
 func (s *Server) loadTemplates() {
 	s.once.Do(func() {
-		s.pages = map[string]*template.Template{}
-		layout := template.Must(template.New("").Funcs(s.funcs()).ParseFS(templateFS, "templates/_*.html"))
+		s.tmpl = template.Must(template.New("").Funcs(s.funcs()).ParseFS(templateFS, "templates/_*.html"))
 		entries, _ := fs.Glob(templateFS, "templates/*.html")
 		for _, e := range entries {
 			name := strings.TrimSuffix(strings.TrimPrefix(e, "templates/"), ".html")
 			if strings.HasPrefix(name, "_") {
 				continue
 			}
-			t := template.Must(template.Must(layout.Clone()).ParseFS(templateFS, e))
-			s.pages[name] = t
+			b, err := templateFS.ReadFile(e)
+			if err != nil {
+				panic(err)
+			}
+			text := strings.NewReplacer(`{{define "title"}}`, `{{define "title:`+name+`"}}`,
+				`{{define "content"}}`, `{{define "content:`+name+`"}}`).Replace(string(b))
+			text += `{{define "page:` + name + `"}}{{template "layout_top" .}}{{template "title:` + name + `" .}}` +
+				`{{template "layout_body" .}}{{template "content:` + name + `" .}}{{template "layout_end" .}}{{end}}`
+			template.Must(s.tmpl.New(e).Parse(text))
 		}
 	})
 }
@@ -194,13 +203,13 @@ func (s *Server) newPage(w http.ResponseWriter, r *http.Request, data map[string
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, data map[string]any) {
-	t, ok := s.pages[name]
-	if !ok {
+	t := s.tmpl.Lookup("page:" + name)
+	if t == nil {
 		http.Error(w, "template "+name+" missing", http.StatusInternalServerError)
 		return
 	}
 	var buf bytes.Buffer
-	if err := t.ExecuteTemplate(&buf, "page", s.newPage(w, r, data)); err != nil {
+	if err := t.Execute(&buf, s.newPage(w, r, data)); err != nil {
 		s.Log.Error("render", "template", name, "err", err)
 		http.Error(w, "render error", http.StatusInternalServerError)
 		return

@@ -16,9 +16,3 @@
   {{template "langswitch" .}}
 </div>
 {{end}}
-{{define "langswitch"}}
-<form method="post" action="/auth/language" class="row" style="justify-content:center;margin-top:1rem">
-  <input type="hidden" name="next" value="{{.Path}}">
-  {{range .Data.Languages}}<button class="btn subtle sm" name="lang" value="{{.Code}}">{{.Name}}</button>{{end}}
-</form>
-{{end}}

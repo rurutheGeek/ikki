@@ -143,7 +143,7 @@ func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 	}
 	s.loadTemplates()
 	var buf bytes.Buffer
-	if err := s.pages["media_list"].ExecuteTemplate(&buf, "quick_menu", data); err != nil {
+	if err := s.tmpl.ExecuteTemplate(&buf, "quick_menu", data); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

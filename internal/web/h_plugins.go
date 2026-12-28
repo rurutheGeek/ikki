@@ -162,7 +162,7 @@ func (s *Server) cardsPart(w http.ResponseWriter, r *http.Request, u *store.User
 	p := page{Lang: s.lang(r), User: u}
 	var buf bytes.Buffer
 	for _, it := range s.cards(r.Context(), u, works) {
-		if err := s.pages["plugin"].ExecuteTemplate(&buf, "card", map[string]any{"It": it, "P": p}); err != nil {
+		if err := s.tmpl.ExecuteTemplate(&buf, "card", map[string]any{"It": it, "P": p}); err != nil {
 			s.serverError(w, r, err)
 			return
 		}

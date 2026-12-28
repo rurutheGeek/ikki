@@ -71,7 +71,7 @@ type Server struct {
 	// passkey registrations and logins the browser has not answered yet
 	ceremonies pending[ceremony]
 	undos      undoLog
-	pages      map[string]*template.Template
+	tmpl       *template.Template
 	oidcState  *oidcClient
 	once       sync.Once
 }

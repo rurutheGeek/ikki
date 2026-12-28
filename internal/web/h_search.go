@@ -74,7 +74,7 @@ func (s *Server) searchPart(w http.ResponseWriter, r *http.Request, u *store.Use
 	rows := s.searchRows(r.Context(), u, lot, src, res.Items[:min(len(res.Items), searchRowLen)])
 	s.loadTemplates()
 	var buf bytes.Buffer
-	if err := s.pages["search"].ExecuteTemplate(&buf, "search_part", map[string]any{"Lang": s.lang(r), "Lot": lot, "Q": q, "Results": rows,
+	if err := s.tmpl.ExecuteTemplate(&buf, "search_part", map[string]any{"Lang": s.lang(r), "Lot": lot, "Q": q, "Results": rows,
 		"Failed": err != nil, "Scale": u.Preferences.ReviewScale}); err != nil {
 		s.serverError(w, r, err)
 		return
