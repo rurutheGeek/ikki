@@ -45,11 +45,13 @@ type Jobs struct {
 	added      map[string]Converter // by plugins
 	// FillDetails fetches full details for imported partial works. Optional.
 	FillDetails func(ctx context.Context, metadataID string) error
-	sleep       func(time.Duration) // tests replace the waiting
-	filling     sync.Mutex          // one work at a time, whoever asks for it
-	nudged      atomic.Bool         // a fill is about to start
-	mu          sync.Mutex
-	running     map[string]bool
+	// Released fetches a work again to see how much of it is out. Optional.
+	Released func(ctx context.Context, metadataID string) error
+	sleep    func(time.Duration) // tests replace the waiting
+	filling  sync.Mutex          // one work at a time, whoever asks for it
+	nudged   atomic.Bool         // a fill is about to start
+	mu       sync.Mutex
+	running  map[string]bool
 }
 
 func (j *Jobs) Register(cs ...Converter) {

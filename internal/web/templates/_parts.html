@@ -7,7 +7,7 @@
     {{if .Date}}<span class="marks" data-keep><span class="tl pill">{{.Date}}</span></span>{{else}}<span class="marks">{{template "marks" (dict "It" .It "Lang" $lang "Scale" $scale)}}</span>{{end}}
   </div>
   <div class="title">{{$m.Title}}</div>
-  <div class="meta">{{lotName $lang $m.Lot}}{{if $m.PublishYear}} · {{$m.PublishYear}}{{end}}</div>
+  <div class="meta"><div><span>{{lotName $lang $m.Lot}}</span>{{if $m.PublishYear}}<span>{{$m.PublishYear}}</span>{{end}}{{with released $lang $m}}<span>{{.}}</span>{{end}}</div></div>
 </a>
 {{template "quick_button" $lang}}
 {{if .Step}}<div class="step"><span class="at" data-step>{{cardPosition $lang .It}}</span>{{if counts $m.Lot}}<button type="button" class="btn outline sm" data-next aria-label="{{t $lang "progress.next"}}" title="{{t $lang "progress.next"}}">+1</button>{{end}}</div>{{end}}
@@ -23,7 +23,7 @@
   <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .Lot)}}</span>{{end}}
     <span class="marks">{{with .Item}}{{template "marks" (dict "It" . "Lang" $lang "Scale" $scale)}}{{end}}</span></div>
   <div class="title">{{if and (eq $lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
-  <div class="meta">{{if .PublishYear}}{{.PublishYear}}{{end}}</div>
+  <div class="meta"><div>{{if .PublishYear}}<span>{{.PublishYear}}</span>{{end}}{{with .Item}}{{with released $lang .Metadata}}<span>{{.}}</span>{{end}}{{end}}</div></div>
 </a>{{template "quick_button" $lang}}</div>
 {{end}}{{end}}
 

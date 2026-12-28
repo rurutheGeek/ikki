@@ -115,7 +115,7 @@ func TestNoIdleGoroutines(t *testing.T) {
 		pprof.Lookup("goroutine").WriteTo(&b, 2)
 		return strings.Count(b.String(), name)
 	}
-	names := []string{"notify.(*Service).loop", "integrations.(*Service).yankLoop", "transfer.(*Jobs).Start", "translate.(*Service).loop"}
+	names := []string{"notify.(*Service).loop", "integrations.(*Service).yankLoop", "transfer.(*Jobs).Start", "translate.(*Service).loop", "transfer.(*Jobs).Keep"}
 	before := map[string]int{}
 	for _, n := range names {
 		before[n] = count(n)
@@ -135,7 +135,7 @@ func TestNoIdleGoroutines(t *testing.T) {
 	// and it does start once used
 	a.turnOn("ntfy")
 	c.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
-	if count(names[0]) <= before[names[0]] {
+	if !a.srv.Notifier.Running() { // not counted: a loop of an earlier test can end just now
 		t.Error("the monitor did not start for a new platform")
 	}
 	_ = context.Background

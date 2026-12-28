@@ -67,6 +67,9 @@ func AtEnd(m *Metadata, e SeenExtra) bool {
 	case media.Anime:
 		return sp.Episodes > 0 && e.Episode >= sp.Episodes
 	case media.Manga:
+		if media.Unfinished(m.ProductionStatus) {
+			return false
+		}
 		return sp.Chapters > 0 && e.Chapter >= sp.Chapters || sp.Volumes > 0 && e.Volume >= sp.Volumes
 	case media.Show:
 		return e.Season > 0 && ProgressFor(m, e) >= 100

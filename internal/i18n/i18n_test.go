@@ -3,8 +3,9 @@ package i18n
 import (
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
+
+	"github.com/rurutheGeek/ikki/internal/media"
 )
 
 func TestGenreNames(t *testing.T) {
@@ -47,9 +48,10 @@ func TestLocales(t *testing.T) {
 
 // Every state of a production has a name in every language; others stay.
 func TestStatus(t *testing.T) {
-	for from := range statuses {
+	for _, from := range []string{media.StatusFinished, media.StatusOngoing, media.StatusUpcoming, media.StatusReleased,
+		media.StatusInProduction, media.StatusCancelled, media.StatusHiatus, "ongoing.anime", "ongoing.manga"} {
 		for _, l := range Languages {
-			if got := Status(l.Code, from); strings.HasPrefix(got, "status.") {
+			if !Has(l.Code, "status."+from) {
 				t.Errorf("%s: %s has no name", l.Code, from)
 			}
 		}

@@ -179,6 +179,17 @@ func (s *Server) ensureDetails(ctx context.Context, m *store.Metadata, force boo
 	if !force && !m.IsPartial && time.Since(db.ParseTime(m.LastUpdatedOn)) < staleAfter {
 		return m, nil
 	}
+	full, err := s.fetchDetails(ctx, m)
+	if err != nil && !full.IsPartial {
+		s.Log.Warn("refresh failed", "id", m.ID, "err", err)
+		return full, nil
+	}
+	return full, err
+}
+
+// fetchDetails asks the source for the details of a work and stores them. The
+// work it returns is the newest one there is, also together with an error.
+func (s *Server) fetchDetails(ctx context.Context, m *store.Metadata) (*store.Metadata, error) {
 	p, ok := s.Registry.Get(m.Source)
 	if !ok {
 		return m, nil
@@ -186,19 +197,26 @@ func (s *Server) ensureDetails(ctx context.Context, m *store.Metadata, force boo
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	d, err := p.Details(ctx, m.Lot, m.Identifier)
+	if errors.Is(err, media.ErrNotFound) && !m.IsPartial {
+		s.Store.ReleasedChecked(ctx, m.ID) // gone: not worth asking every hour
+	}
 	if err != nil {
-		if m.IsPartial {
-			return m, err
-		}
-		s.Log.Warn("refresh failed", "id", m.ID, "err", err)
-		return m, nil
+		return m, err
 	}
 	d.Lot, d.Source, d.Identifier = m.Lot, m.Source, m.Identifier
+	uncounted := s.fillVolumes(ctx, m, &d)
 	if _, err := s.Store.SaveDetails(ctx, d); err != nil {
 		return m, err
 	}
 	s.afterDetailsSaved(ctx, m.ID, d)
-	return s.Store.Metadata(ctx, m.ID)
+	if uncounted == nil {
+		s.Store.ReleasedChecked(ctx, m.ID)
+	}
+	full, err := s.Store.Metadata(ctx, m.ID)
+	if err != nil {
+		return m, err
+	}
+	return full, uncounted
 }
 
 // afterDetailsSaved records release dates for the calendar.

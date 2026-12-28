@@ -227,6 +227,9 @@ func ProgressFor(m *Metadata, e SeenExtra) float64 {
 			return pct(float64(e.Episode), float64(sp.Episodes))
 		}
 	case media.Manga:
+		if media.Unfinished(m.ProductionStatus) {
+			return 0 // what is out is not the length of the work
+		}
 		if sp.Chapters > 0 && e.Chapter > 0 {
 			return pct(e.Chapter, sp.Chapters)
 		}

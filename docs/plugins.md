@@ -272,6 +272,11 @@ character, image}`, for people with a page), `free_creators` (`{name, role}`, fo
 | Podcasts | `total_podcast_episodes`, `podcast_episodes` (`{number, id, title, publish_date, runtime, overview, image}`) |
 | Visual novels | `length` (minutes) |
 
+Cards show how much is out from `production_status` and `specifics`. The states ikki knows are
+`finished`, `ongoing`, `hiatus`, `cancelled`, `upcoming`, `in production` and `released`; any other
+is shown as it is. The `volumes` of a manga that is `ongoing` or on `hiatus` are those out so far.
+For anime, `airing_schedule` lists the episodes to come.
+
 **`ikki.integration(id, run)`**
 
 | Kind | Gets | Answers |

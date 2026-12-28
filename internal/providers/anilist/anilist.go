@@ -128,7 +128,7 @@ func (p *Provider) Search(ctx context.Context, lot media.Lot, q string, page int
 
 const detailsQuery = `query($id: Int, $type: MediaType) {
   Media(id: $id, type: $type) {
-    id title { romaji english native } description(asHtml: false) status isAdult countryOfOrigin
+    id format title { romaji english native } description(asHtml: false) status isAdult countryOfOrigin
     coverImage { extraLarge } bannerImage startDate { year month day } averageScore
     episodes duration chapters volumes genres siteUrl idMal
     tags { name rank isMediaSpoiler }
@@ -155,6 +155,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	data, err := query[struct {
 		Media struct {
 			ID              int                         `json:"id"`
+			Format          string                      `json:"format"`
 			Title           title                       `json:"title"`
 			Description     string                      `json:"description"`
 			Status          string                      `json:"status"`
@@ -227,7 +228,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 		Description: common.StripHTML(m.Description), PublishYear: m.StartDate.Year,
 		PublishDate:      common.Date(m.StartDate.Year, m.StartDate.Month, m.StartDate.Day),
 		ProductionStatus: strings.ToLower(m.Status), ProviderRating: float64(m.AverageScore), IsNSFW: m.IsAdult,
-		SourceURL: m.SiteURL, Genres: m.Genres, ExternalIDs: map[string]string{}}
+		SourceURL: m.SiteURL, Genres: m.Genres, ExternalIDs: map[string]string{}, Novel: m.Format == "NOVEL"}
 	if m.Title.Native != "" && m.Title.Native != d.Title {
 		d.OriginalTitle = m.Title.Native
 	}

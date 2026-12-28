@@ -153,6 +153,12 @@ both under **Settings → Credits**.
 
 Works that no source has can be added by hand from any media page.
 
+Cards show how much of an anime, a manga or a show is out and whether it is
+finished. Works in someone's library that still go on are fetched again once a
+week for this. AniList and MyAnimeList do not count the volumes of a manga while
+it goes on, so ikki looks the work up on MangaUpdates by its title, author and
+year, and shows no count when it is not sure that it found the same work.
+
 ## Commands
 
 ```

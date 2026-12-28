@@ -165,7 +165,11 @@ th, td { padding: .5rem; border-bottom: 1px solid var(--border); text-align: lef
 .poster .img .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.3); }
 .poster .img .bar span { display: block; height: 100%; background: var(--primary); }
 .poster .title { font-size: .88rem; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.poster .meta { font-size: .75rem; color: var(--text-dim); }
+/* one line: when not everything fits, only the end of it, how much is out, stays */
+.poster .meta { font-size: .75rem; color: var(--text-dim); height: 1lh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.poster .meta > div { display: flex; flex-wrap: wrap; flex: none; margin-left: -1.1em; }
+.poster .meta span { padding-left: 1.1em; position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poster .meta span::before { content: "·"; position: absolute; left: 0; width: 1.1em; text-align: center; }
 .pill { background: rgba(0,0,0,.65); color: #fff; padding: .05rem .45rem; border-radius: 999px; font-size: .72rem; font-weight: 600; display: inline-flex; align-items: center; gap: .2rem; }
 .hscroll { display: grid; grid-auto-flow: column; grid-auto-columns: 150px; gap: 1rem; overflow-x: auto; padding-bottom: .5rem; }
 

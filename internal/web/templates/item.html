@@ -12,15 +12,13 @@
     <div class="row">
       <span class="badge">{{lotName .Lang $m.Lot}}</span>
       <span class="badge gray">{{sourceName .Lang $m.Source}}</span>
-      {{with $m.ProductionStatus}}<span class="badge gray">{{statusName $p.Lang .}}</span>{{end}}
+      {{with statusOf $p.Lang $m}}<span class="badge gray">{{.}}</span>{{end}}
       {{if $m.IsNSFW}}<span class="badge red">NSFW</span>{{end}}
     </div>
     <div class="facts">
       {{if $m.PublishDate}}<span>{{icon "calendar"}} {{$m.PublishDate}}</span>{{else if $m.PublishYear}}<span>{{icon "calendar"}} {{$m.PublishYear}}</span>{{end}}
       {{with $m.Specifics}}
-        {{if .Episodes}}<span>{{t $p.Lang "item.episodes" .Episodes}}</span>{{end}}
-        {{if .Chapters}}<span>{{t $p.Lang "item.chapters" .Chapters}}</span>{{end}}
-        {{if .Volumes}}<span>{{t $p.Lang "item.volumes" .Volumes}}</span>{{end}}
+        {{range parts $p.Lang $m}}<span>{{.}}</span>{{end}}
         {{if .Pages}}<span>{{t $p.Lang "item.pages" .Pages}}</span>{{end}}
         {{if .Runtime}}<span>{{icon "clock"}} {{minutes $p.Lang .Runtime}}</span>{{end}}
         {{if .Length}}<span>{{icon "clock"}} {{minutes $p.Lang .Length}}</span>{{end}}
@@ -165,7 +163,7 @@
 {{define "position"}}{{/* how far the user is: .M, .It store.UserMediaItem, .P */}}{{$m := .M}}{{$x := .It.Position}}{{$p := .P}}{{$lang := .P.Lang}}{{$end := eq .It.State "completed"}}
 {{if eq $m.Lot "anime"}}<label><input type="number" name="episode" min="0" value="{{with $x.Episode}}{{.}}{{end}}">{{with $m.Specifics.Episodes}}<span class="dim">/ {{.}}</span>{{end}} {{t $lang "progress.episode"}}</label>{{template "next" (dict "Lang" $lang "Counter" "episode" "End" $end)}}
 {{else if eq $m.Lot "manga"}}<label><input type="number" name="volume" min="0" value="{{with $x.Volume}}{{.}}{{end}}">{{with $m.Specifics.Volumes}}<span class="dim">/ {{.}}</span>{{end}} {{t $lang "progress.volume"}}</label>{{template "next" (dict "Lang" $lang "Counter" "volume" "End" $end)}}
-  <label><input type="number" step="0.1" name="chapter" min="0" value="{{with $x.Chapter}}{{.}}{{end}}">{{with $m.Specifics.Chapters}}<span class="dim">/ {{.}}</span>{{end}} {{t $lang "progress.chapter"}}</label>{{template "next" (dict "Lang" $lang "Counter" "chapter" "End" $end)}}
+  <label><input type="number" step="0.1" name="chapter" min="0" value="{{with $x.Chapter}}{{.}}{{end}}">{{if and $m.Specifics.Chapters (not (unfinished $m))}}<span class="dim">/ {{$m.Specifics.Chapters}}</span>{{end}} {{t $lang "progress.chapter"}}</label>{{template "next" (dict "Lang" $lang "Counter" "chapter" "End" $end)}}
 {{else if eq $m.Lot "show"}}<label>S <input type="number" name="season" min="0" value="{{with $x.Season}}{{.}}{{end}}"></label><label>E <input type="number" name="episode" min="0" value="{{with $x.Episode}}{{.}}{{end}}"></label>{{template "next" (dict "Lang" $lang "Counter" "episode" "End" $end)}}
 {{else if eq $m.Lot "podcast"}}<label># <input type="number" name="podcast_episode" min="0" value="{{with $x.PodcastEpisode}}{{.}}{{end}}"></label>{{template "next" (dict "Lang" $lang "Counter" "podcast_episode" "End" $end)}}
 {{else if or (eq $m.Lot "video_game") (eq $m.Lot "visual_novel")}}<label>{{t $lang (printf "time_label.%s" $m.Lot)}} <input type="text" name="hours" inputmode="decimal" value="{{hoursPart .It.Minutes}}"> {{t $lang "progress.hours_unit"}}</label><label><input type="number" name="minutes" min="0" value="{{minutesPart .It.Minutes}}"> {{t $lang "progress.minutes_unit"}}</label>
@@ -176,7 +174,7 @@
 
 {{define "progress_fields"}}{{$m := .M}}{{$x := .X}}{{$p := .P}}
 {{if eq $m.Lot "anime"}}<label class="small" style="margin:0">{{t $p.Lang "progress.episode"}}</label><input type="number" name="episode" min="0" value="{{$x.Episode}}" style="width:90px">{{if $m.Specifics.Episodes}}<span class="dim small">/ {{$m.Specifics.Episodes}}</span>{{end}}
-{{else if eq $m.Lot "manga"}}<label class="small" style="margin:0">{{t $p.Lang "progress.chapter"}}</label><input type="number" step="0.1" name="chapter" min="0" value="{{$x.Chapter}}" style="width:90px">{{if $m.Specifics.Chapters}}<span class="dim small">/ {{$m.Specifics.Chapters}}</span>{{end}}
+{{else if eq $m.Lot "manga"}}<label class="small" style="margin:0">{{t $p.Lang "progress.chapter"}}</label><input type="number" step="0.1" name="chapter" min="0" value="{{$x.Chapter}}" style="width:90px">{{if and $m.Specifics.Chapters (not (unfinished $m))}}<span class="dim small">/ {{$m.Specifics.Chapters}}</span>{{end}}
   <label class="small" style="margin:0">{{t $p.Lang "progress.volume"}}</label><input type="number" name="volume" min="0" value="{{$x.Volume}}" style="width:80px">
 {{else if eq $m.Lot "show"}}<label class="small" style="margin:0">S</label><input type="number" name="season" min="0" value="{{$x.Season}}" style="width:70px"><label class="small" style="margin:0">E</label><input type="number" name="episode" min="0" value="{{$x.Episode}}" style="width:70px">
 {{else if eq $m.Lot "podcast"}}<label class="small" style="margin:0">#</label><input type="number" name="podcast_episode" min="0" value="{{$x.PodcastEpisode}}" style="width:90px">

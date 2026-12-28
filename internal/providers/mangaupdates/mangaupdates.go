@@ -5,6 +5,7 @@ import (
 	"context"
 	"math"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -75,7 +76,9 @@ type metadataRecord struct {
 	URL             string           `json:"url"`
 	Year            string           `json:"year"`
 	Title           string           `json:"title"`
+	Type            string           `json:"type"`
 	Status          string           `json:"status"`
+	Associated      []partialRecord  `json:"associated"` // the other titles
 	SeriesID        int64            `json:"series_id"`
 	Image           *itemImage       `json:"image"`
 	LatestChapter   int              `json:"latest_chapter"`
@@ -153,7 +156,7 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	if err := common.GetJSON(ctx, endpoint+"/series/"+url.PathEscape(identifier), nil, &data); err != nil {
 		return d, err
 	}
-	volumes, status := extractStatus(data.Status)
+	volumes, chapters, status := extractStatus(data.Status)
 	d = media.Details{
 		Lot:              lot,
 		Source:           media.MangaUpdates,
@@ -193,9 +196,10 @@ func (p *Provider) Details(ctx context.Context, lot media.Lot, identifier string
 	if volumes > 0 {
 		sp.Volumes = volumes
 	}
-	if data.LatestChapter > 0 {
-		sp.Chapters = float64(data.LatestChapter)
+	if chapters == 0 {
+		chapters = data.LatestChapter // of the translations
 	}
+	sp.Chapters = float64(chapters)
 	var ids []int64
 	for _, r := range data.Recommendations {
 		if r.SeriesID != 0 {
@@ -272,27 +276,34 @@ func (p *Provider) PersonDetails(ctx context.Context, identifier string) (media.
 	return out, nil
 }
 
-// extractStatus parses e.g. "12 Volumes (Complete)<BR>..." into volumes and status.
-func extractStatus(input string) (int, string) {
-	if input == "" {
-		return 0, ""
-	}
-	first := strings.Split(input, "<BR>")[0]
-	parts := strings.Fields(strings.TrimSpace(first))
-	volumes := 0
-	if len(parts) > 0 {
-		if v, err := strconv.Atoi(parts[0]); err == nil {
-			volumes = v
+var (
+	volumesRe  = regexp.MustCompile(`(?i)(\d+)\+?\s*(?:[\w-]+\s+)?vol(?:ume)?s?\b`)
+	chaptersRe = regexp.MustCompile(`(?i)(\d+)\+?\s*ch(?:apter|ap)?s?\b`)
+	stateRe    = regexp.MustCompile(`\(([^()]*)\)`)
+)
+
+// extractStatus reads the free text MangaUpdates keeps about what is out, as in
+// "14 Volumes | 85 Chapters (Ongoing)". The first line is about the work itself;
+// others are about new editions.
+func extractStatus(input string) (volumes, chapters int, status string) {
+	first := ""
+	for _, l := range strings.Split(common.StripHTML(input), "\n") {
+		if first = strings.TrimSpace(l); first != "" {
+			break
 		}
 	}
-	status := ""
-	if len(parts) > 2 {
-		s := parts[2]
-		if len(s) >= 2 && strings.HasPrefix(s, "(") && strings.HasSuffix(s, ")") {
-			status = s[1 : len(s)-1]
+	if m := volumesRe.FindStringSubmatch(first); m != nil {
+		volumes, _ = strconv.Atoi(m[1])
+	}
+	if m := chaptersRe.FindStringSubmatch(first); m != nil {
+		chapters, _ = strconv.Atoi(m[1])
+	}
+	for _, m := range stateRe.FindAllStringSubmatch(first, -1) {
+		if media.Status(m[1]) != "" {
+			return volumes, chapters, m[1]
 		}
 	}
-	return volumes, status
+	return volumes, chapters, ""
 }
 
 // normalizeRating converts MangaUpdates' 0..10 bayesian rating to 0..100.

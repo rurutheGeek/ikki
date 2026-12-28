@@ -152,6 +152,7 @@ type Details struct {
 	Suggestions      []SearchItem      `json:"suggestions,omitempty"`
 	Specifics        Specifics         `json:"specifics"`
 	ExternalIDs      map[string]string `json:"external_ids,omitempty"`
+	Novel            bool              `json:"novel,omitempty"` // a manga source lists novels as well
 }
 
 // Specifics holds per-lot details. Only the fields for the lot are set.
