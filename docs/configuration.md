@@ -58,7 +58,7 @@ An update that changes the database first copies it to `ikki-before-NNNN.db` in 
 data directory, where `NNNN` is the number of the change. If the copy cannot be made,
 ikki stops and the database stays as it was.
 
-ikki 0.1.28 and later do not start on a database that a newer version has changed. To go
+ikki does not start on a database that a newer version has changed. To go
 back, take the copy out, set the older version in the compose file, and restore the copy
 as above. Records made after the update are not in it.
 

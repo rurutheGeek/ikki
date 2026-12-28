@@ -38,7 +38,7 @@ ikki is a review site written in Go and based on [Ryot](https://github.com/Ignis
 SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as a 13 MB (compressed) container image, or as a binary with a second one for the server side of plugins. The interface is in English and Japanese.
 
 <p align="center">
-  <img src="docs/images/person.png" alt="The reviews of one person" width="49%">
+  <img src="docs/images/person.png" alt="The page of one person" width="49%">
   <img src="docs/images/compare.png" alt="Comparing ratings" width="49%">
 </p>
 
@@ -51,7 +51,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Recommendations | Plugin | ✅ |
 | Everyone's ratings on the card of a work | ✅ | ❌ |
 | Feed of everyone's new reviews | ✅ | ❌ |
-| Reviews by person, comparing ratings | ✅ | ❌ |
+| Ratings and reviews by person, comparing ratings | ✅ | ❌ |
 | Quick menu (right-click or long-press to rate or set the state, with undo) | ✅ | ❌ |
 | One search for every kind of work | ✅ | ❌ |
 | Machine translation of descriptions (English to Japanese, on your server) | ✅ | ❌ |
@@ -60,6 +60,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Logging in with a passkey | ✅ | ❌ |
 | Private memo on each work | ✅ | ❌ |
 | Entering time played or watched | ✅ | ✅ |
+| Following authors and studios, notifications about new works | ✅ | ✅ |
 | Share links, shared collections | ✅ | ✅ |
 | Workouts and body measurements | Plugin | ✅ |
 | Entering the API keys of sources in the interface | ✅ | ❌ |
@@ -69,7 +70,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | Jellyfin, Emby, Plex, Kodi, Radarr and Sonarr | Experimental | ✅ |
 | Recording from streaming sites (browser extension) | ❌ | ✅ |
 | Database | SQLite (built in) | PostgreSQL |
-| Memory when idle | 14 MiB | 253 MiB |
+| Memory when idle | 10 MiB | 256 MiB |
 
 Compared with the source code of Ryot on 2026-12-25. See [docs/integrations.md](docs/integrations.md) for the integrations, [docs/plugins.md](docs/plugins.md) for plugins and [docs/api.md](docs/api.md) for the API.
 
@@ -77,11 +78,11 @@ Compared with the source code of Ryot on 2026-12-25. See [docs/integrations.md](
 
 | Service | Containers | Memory when idle |
 | --- | --- | ---: |
-| **ikki** 0.1.26 | ikki | **14 MiB** |
-| [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 198 + PostgreSQL 55 | 253 MiB |
-| [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 + Redis 7 | 359 MiB |
+| **ikki** 0.2.0 | ikki | **10 MiB** |
+| [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 200 + PostgreSQL 56 | 256 MiB |
+| [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 + Redis 6 | 359 MiB |
 
-Measured on 2026-12-23 on GitHub Actions: each service in the setup its own project
+Measured on 2026-12-28 on GitHub Actions: each service in the setup its own project
 documents, newly installed and empty, two minutes after opening the first page. The
 figure is that of `docker stats`, the median of three runs. Memory grows with use in all
 of them. The script is in [bench/memory](bench/memory).

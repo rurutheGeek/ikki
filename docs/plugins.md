@@ -38,7 +38,7 @@ that anybody can add theirs to. The ones marked **Official** are made by ikki's 
 | [Fitness](https://github.com/rurutheGeek/ikki-plugin-fitness) | Workouts, templates, exercises and measurements. Takes over those of Ryot |
 | [Recommendations](https://github.com/rurutheGeek/ikki-plugin-recommendations) | Works you may like, from what you rated well and from what others on the server rated well |
 
-Steam, Fitness and Recommendations were part of ikki up to 0.1.33. After an update add them
+Steam, Fitness and Recommendations were part of ikki before 0.2.0. After an update add them
 here once; what was turned on and what they stored is still there. Steam asks to be allowed
 again, because it talks to one more address now.
 

@@ -7,7 +7,7 @@ body:
     attributes:
       label: ikki version / 版
       description: At the bottom of Settings, or `ikki version` / 設定のページの一番下
-      placeholder: v0.1.28
+      placeholder: v0.2.0
     validations:
       required: true
   - type: dropdown

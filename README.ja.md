@@ -38,7 +38,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 データベースは SQLite のみで、PostgreSQL や Redis は不要。13 MB（圧縮時）のコンテナイメージ、または実行ファイル（本体と、プラグインのサーバー側を動かす補助の2つ）として配布している。画面は日本語と英語に対応。
 
 <p align="center">
-  <img src="docs/images/person-ja.png" alt="ユーザー別のレビュー一覧" width="49%">
+  <img src="docs/images/person-ja.png" alt="ユーザーページ" width="49%">
   <img src="docs/images/compare.png" alt="評価の比較" width="49%">
 </p>
 
@@ -51,7 +51,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | おすすめ作品の表示 | プラグイン | ✅ |
 | 作品カードに全ユーザーの評価を表示 | ✅ | ❌ |
 | 全ユーザーの新着レビュー一覧 | ✅ | ❌ |
-| ユーザー別のレビュー一覧、評価の比較 | ✅ | ❌ |
+| ユーザー別の評価・レビュー一覧、評価の比較 | ✅ | ❌ |
 | クイックメニュー（右クリック・長押しで評価や状態を記録、取り消しも可） | ✅ | ❌ |
 | 全種類の作品の横断検索 | ✅ | ❌ |
 | あらすじの機械翻訳（英語から日本語、サーバー内で処理） | ✅ | ❌ |
@@ -60,6 +60,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | パスキーによるログイン | ✅ | ❌ |
 | 作品ごとのメモ | ✅ | ❌ |
 | プレイ時間・視聴時間の入力 | ✅ | ✅ |
+| 作者・制作会社のフォローと新作の通知 | ✅ | ✅ |
 | 共有リンク、リストの共同編集 | ✅ | ✅ |
 | 筋トレ・体重の記録 | プラグイン | ✅ |
 | 作品情報の API キーを画面から登録 | ✅ | ❌ |
@@ -69,7 +70,7 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 | Jellyfin、Emby、Plex、Kodi、Radarr、Sonarr との連携 | 試験的 | ✅ |
 | 動画配信サイトの視聴を自動記録（ブラウザ拡張） | ❌ | ✅ |
 | 必要なデータベース | SQLite（内蔵） | PostgreSQL |
-| 待機時のメモリ使用量 | 14 MiB | 253 MiB |
+| 待機時のメモリ使用量 | 10 MiB | 256 MiB |
 
 2026-12-25 時点の Ryot のソースコードと比較。連携の詳細は [docs/integrations.md](docs/integrations.md)、プラグインは [docs/plugins.md](docs/plugins.md)、API は [docs/api.md](docs/api.md)（いずれも英語）を参照。
 
@@ -77,11 +78,11 @@ ikki は、[Ryot](https://github.com/IgnisDa/ryot) をもとに Go で開発し�
 
 | サービス | 構成 | 待機時のメモリ使用量 |
 | --- | --- | ---: |
-| **ikki** 0.1.26 | ikki | **14 MiB** |
-| [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 198 ＋ PostgreSQL 55 | 253 MiB |
-| [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 ＋ Redis 7 | 359 MiB |
+| **ikki** 0.2.0 | ikki | **10 MiB** |
+| [Ryot](https://github.com/IgnisDa/ryot) 10.6.0 | Ryot 200 ＋ PostgreSQL 56 | 256 MiB |
+| [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) 0.26.3 | Yamtrack 353 ＋ Redis 6 | 359 MiB |
 
-測定条件：2026-12-23、GitHub Actions 上で各プロジェクトの公式構成を新規インストール。初回アクセスから2分後の `docker stats` の値、3回の中央値。使用状況に応じて増加。測定スクリプトは [bench/memory](bench/memory) を参照。
+測定条件：2026-12-28、GitHub Actions 上で各プロジェクトの公式構成を新規インストール。初回アクセスから2分後の `docker stats` の値、3回の中央値。使用状況に応じて増加。測定スクリプトは [bench/memory](bench/memory) を参照。
 
 ## インストール
 
