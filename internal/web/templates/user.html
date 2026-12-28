@@ -1,29 +1,48 @@
 {{define "title"}}{{.Data.Who.Name}} · ikki{{end}}
 {{define "content"}}
-{{$p := .}}{{$d := .Data}}{{$f := $d.Filter}}{{$self := eq $d.Who.ID .User.ID}}{{$base := printf "/user/%s?" $d.Who.ID}}
-<h1>{{t .Lang "nav.activity"}}</h1>
+{{$p := .}}{{$d := .Data}}{{$f := $d.Filter}}{{$q := $d.Query}}{{$sum := $d.Sum}}{{$self := eq $d.Who.ID .User.ID}}{{$base := printf "/user/%s?" $d.Who.ID}}
+<div class="row between who-head"><h1>{{$d.Who.Name}}</h1>{{if and (not $self) (.User.Preferences.PluginOn "compare")}}<a class="chip" href="/compare?user={{$d.Who.ID}}">{{icon "arrows-diff"}} {{t .Lang "nav.compare"}}</a>{{end}}</div>
 {{template "people_chips" (dict "P" $p "Current" $d.Who.ID)}}
-{{if $d.Reviews}}
-<div class="row between"><h2 style="margin:0">{{t .Lang "dashboard.recent_reviews"}}</h2><a href="/activity?user={{$d.Who.ID}}" class="small">{{t .Lang "action.see_all"}}</a></div>
-<div class="feed mt mb">{{range $d.Reviews}}{{template "feed_card" (dict "A" . "P" $p)}}{{end}}</div>
-{{end}}
-{{if $d.Following}}
-<div class="row between"><h2 style="margin:0">{{t .Lang "nav.following"}}</h2><a href="/following?user={{$d.Who.ID}}" class="small">{{t .Lang "action.see_all"}}</a></div>
-<div class="people mt mb">{{range $d.Following}}{{template "person_link" .}}{{end}}</div>
-{{end}}
-<div class="row between mb">
-  <nav class="chips">
-    <a class="chip {{if not $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}">{{t .Lang "filter.every_kind"}}</a>
-    {{range $d.Lots}}<a class="chip {{if eq . $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "lot" "page"}}&lot={{.}}">{{lotName $p.Lang .}}</a>{{end}}
-  </nav>
-  <nav class="chips">
-    {{if not $self}}<a class="chip {{if $f.Unrecorded}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "new" "page"}}{{if not $f.Unrecorded}}&new=1{{end}}">{{t .Lang "filter.unrecorded"}}</a>{{end}}
-    <a class="chip {{if $f.ByRating}}on{{end}}" href="{{$base}}{{queryWithout $d.Query "sort" "page"}}{{if not $f.ByRating}}&sort=rating{{end}}">{{t .Lang "sort.best"}}</a>
-    {{if and (not $self) (.User.Preferences.PluginOn "compare")}}<a class="chip" href="/compare?user={{$d.Who.ID}}">{{icon "arrows-diff"}} {{t .Lang "nav.compare"}}</a>{{end}}
-  </nav>
+<div class="summary">
+  <div class="avg"><div class="n">{{if $sum.Average}}{{ratingValue .User.Preferences.ReviewScale $sum.Average}}{{else}}–{{end}}</div>{{template "stars" $sum.Average}}<div class="dim small">{{t .Lang "user.rated" $sum.Rated}}</div></div>
+  <div class="hist">{{range $i := seq 1 5}}{{$n := sub 6 $i}}{{$c := index $sum.Stars (sub $n 1)}}{{$on := eq $f.Stars (print $n)}}
+    <a class="{{if $on}}on{{end}}" {{if $on}}aria-current="true"{{end}} href="{{$base}}{{queryWithout $q "stars" "page"}}{{if not $on}}&stars={{$n}}{{end}}" title="★{{$n}}"><span class="star">{{$n}}{{icon "star-filled"}}</span><span class="track"><span class="fill" style="width:{{pctOf $c $d.MaxStars}}"></span></span><span class="c">{{$c}}</span></a>{{end}}
+  </div>
 </div>
+<nav class="tabs">
+  <a {{if eq $d.Tab "works"}}class="active" aria-current="page"{{end}} href="{{$base}}{{queryWithout $q "tab" "page"}}">{{t .Lang "user.works"}} <span class="count">{{$sum.Works}}</span></a>
+  <a {{if eq $d.Tab "reviews"}}class="active" aria-current="page"{{end}} href="{{$base}}{{queryWithout $q "tab" "page"}}&tab=reviews">{{t .Lang "user.reviews"}} <span class="count">{{$sum.Texts}}</span></a>
+  <a {{if eq $d.Tab "following"}}class="active" aria-current="page"{{end}} href="{{$base}}{{queryWithout $q "tab" "page"}}&tab=following">{{t .Lang "nav.following"}} <span class="count">{{len $d.Following}}</span></a>
+</nav>
+{{if eq $d.Tab "following"}}{{template "following_body" (dict "P" $p "People" $d.Following "Coming" $d.Coming)}}
+{{else}}
+<nav class="chips line mb">
+  <a class="chip {{if not $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $q "lot" "page"}}">{{t .Lang "filter.every_kind"}} <span class="c">{{$d.All}}</span></a>
+  {{range $d.Lots}}<a class="chip {{if eq .Lot $f.Lot}}on{{end}}" href="{{$base}}{{queryWithout $q "lot" "page"}}&lot={{.Lot}}">{{lotName $p.Lang .Lot}} <span class="c">{{.Count}}</span></a>{{end}}
+</nav>
+<form method="get" class="card row mb filters" data-auto>
+  {{if eq $d.Tab "reviews"}}<input type="hidden" name="tab" value="reviews">{{end}}{{with $f.Lot}}<input type="hidden" name="lot" value="{{.}}">{{end}}
+  <div class="find-row grow"><input name="q" value="{{$f.Query}}" placeholder="{{t .Lang "media.filter_placeholder"}}" aria-label="{{t .Lang "media.filter_placeholder"}}" class="grow"><button class="btn outline" title="{{t .Lang "media.search"}}">{{icon "search"}}</button></div>
+  <div class="picks">
+  <select name="stars" {{if $f.Stars}}class="on"{{end}} aria-label="{{t .Lang "filter.any_rating"}}">
+    <option value="">{{t .Lang "filter.any_rating"}}</option>
+    {{range $i := seq 1 5}}{{$n := sub 6 $i}}<option value="{{$n}}" {{if eq $f.Stars (print $n)}}selected{{end}}>★{{$n}}</option>{{end}}
+    <option value="none" {{if eq $f.Stars "none"}}selected{{end}}>{{t .Lang "review.no_rating"}}</option>
+  </select>
+  {{if .User.Preferences.PluginOn "genres"}}<select name="genre" {{if $f.Genre}}class="on"{{end}} aria-label="{{t .Lang "filter.any_genre"}}">
+    <option value="">{{t .Lang "filter.any_genre"}}</option>
+    {{range $d.Genres}}<option value="{{.ID}}" {{if eq .ID $f.Genre}}selected{{end}}>{{genreName $p.Lang .Name}} ({{.Count}})</option>{{end}}
+  </select>{{end}}
+  <select name="sort" {{if $f.Sort}}class="on"{{end}} aria-label="{{t .Lang "sort.label"}}">
+    {{range (list "" "rating" "lowest" "title")}}<option value="{{.}}" {{if eq . $f.Sort}}selected{{end}}>{{if not .}}{{t $p.Lang "sort.newest"}}{{else if eq . "rating"}}{{t $p.Lang "sort.best"}}{{else}}{{t $p.Lang (printf "sort.%s" .)}}{{end}}</option>{{end}}
+  </select>
+  {{if not $self}}<label class="check {{if $f.Unrecorded}}on{{end}}"><input type="checkbox" name="new" value="1" {{if $f.Unrecorded}}checked{{end}}> {{t .Lang "filter.unrecorded"}}</label>{{end}}
+  </div>
+</form>
 <p class="dim small">{{t .Lang "media.count" $d.Total}}</p>
-{{if $d.Items}}<div class="posters">{{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>
-{{template "pager" (dict "Lang" $.Lang "Page" $d.Page "Pages" $d.Pages "Base" (printf "%s%s&" $base (queryWithout $d.Query "page")))}}
-{{else}}<p class="dim">{{t .Lang "review.none"}}</p>{{end}}
+{{if not $d.Total}}<p class="dim">{{if $f.Is}}{{t .Lang "media.no_results"}}{{else}}{{t .Lang "review.none"}}{{end}}</p>
+{{else if eq $d.Tab "reviews"}}<div class="feed">{{range $d.Reviews}}{{template "feed_card" (dict "A" . "P" $p)}}{{end}}</div>
+{{else}}<div class="posters">{{range $d.Items}}{{template "card" (dict "It" . "P" $p)}}{{end}}</div>{{end}}
+{{template "pager" (dict "Lang" $.Lang "Page" $d.Page "Pages" $d.Pages "Base" (printf "%s%s&" $base (queryWithout $q "page")))}}
+{{end}}
 {{end}}

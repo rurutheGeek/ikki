@@ -154,10 +154,10 @@ func TestReviewsBetweenTwo(t *testing.T) {
 
 	// TG-11: a person's page has what they wrote, and the way to all of their reviews
 	alice.post("/review", "own", "1", "entity_id", second, "text", "between us", "visibility", "private")
-	page = bob.get("/user/" + ua.ID).Body
+	page = bob.get("/user/" + ua.ID + "?tab=reviews").Body
 	mustContain(t, page, "made me cry twice")
 	mustNotContain(t, page, "between us")
-	mustNotContain(t, bob.get("/user/"+ua.ID+"?lot=anime").Body, "made me cry twice")
+	mustNotContain(t, bob.get("/user/"+ua.ID).Body, "made me cry twice")
 	page = bob.get("/activity?user=" + ua.ID).Body
 	mustContain(t, page, "made me cry twice")
 	mustNotContain(t, page, "between us")

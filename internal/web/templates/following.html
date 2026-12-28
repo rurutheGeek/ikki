@@ -1,10 +1,5 @@
 {{define "title"}}{{t .Lang "nav.following"}} · ikki{{end}}
 {{define "content"}}
-{{$p := .}}{{$d := .Data}}
-<h1>{{t .Lang "nav.following"}}{{if ne $d.Who.ID .User.ID}} <span class="dim">{{$d.Who.Name}}</span>{{end}}</h1>
-{{if $d.People}}
-<div class="people mt mb">{{range $d.People}}{{template "person_link" .}}{{end}}</div>
-{{if $d.Coming}}<h2 class="mt">{{t .Lang "following.coming"}}</h2>
-<div class="posters">{{range $d.Coming}}{{template "card" (dict "It" .Item "P" $p "Date" .Release)}}{{end}}</div>{{end}}
-{{else}}<p class="dim">{{t .Lang "following.none"}}</p>{{end}}
+<h1>{{t .Lang "nav.following"}}</h1>
+{{template "following_body" (dict "P" . "People" .Data.People "Coming" .Data.Coming)}}
 {{end}}

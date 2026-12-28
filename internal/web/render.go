@@ -56,6 +56,10 @@ func (s *Server) funcs() template.FuncMap {
 		"icon":        icon,
 		"rating":      formatRating,
 		"ratingInput": ratingInputValue,
+		"ratingValue": func(scale store.ReviewScale, v any) string { // without the "/5"
+			n, _, _ := strings.Cut(formatRating(scale, v), "/")
+			return n
+		},
 		"ratingDiff": func(scale store.ReviewScale, a, b float64) string { // between the two values as they are shown
 			return trimFloat(math.Abs(atof(ratingInputValue(scale, &a)) - atof(ratingInputValue(scale, &b))))
 		},

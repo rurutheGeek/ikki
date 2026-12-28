@@ -235,6 +235,7 @@ type ActivityItem struct {
 
 // FeedFilter narrows down the feed of reviews.
 type FeedFilter struct {
+	ReviewFilter
 	UserID        string // of the reviewer; "" for everyone
 	WithText      bool   // no bare ratings
 	Limit, Offset int
@@ -249,7 +250,8 @@ func (f FeedFilter) where(viewerID string) (string, []any) {
 	if f.WithText {
 		q += ` AND coalesce(r.text,'') <> ''`
 	}
-	return q, args
+	more, xs := f.ReviewFilter.where(viewerID)
+	return q + more, append(args, xs...)
 }
 
 // CountRecentReviews is how many reviews RecentReviews can return in all.
@@ -263,8 +265,8 @@ func (s *Store) CountRecentReviews(ctx context.Context, viewerID string, f FeedF
 // RecentReviews returns the newest reviews on works visible to viewer.
 func (s *Store) RecentReviews(ctx context.Context, viewerID string, f FeedFilter) ([]ActivityItem, error) {
 	where, args := f.where(viewerID)
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id`+where+`
-		ORDER BY r.posted_on DESC LIMIT ? OFFSET ?`, append(args, f.Limit, f.Offset)...)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+reviewCols+` FROM review r JOIN user u ON u.id = r.user_id JOIN metadata m ON m.id = r.entity_id`+where+`
+		ORDER BY `+f.order(ctx)+` LIMIT ? OFFSET ?`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, err
 	}

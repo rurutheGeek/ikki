@@ -83,6 +83,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	h("GET /api/v1/users", s.apiUsers)
 	h("GET /api/v1/users/{id}/ratings", s.apiUserRatings)
 	h("GET /api/v1/users/{id}/following", s.apiFollowing)
+	h("GET /api/v1/users/{id}/summary", s.apiUserSummary)
 	h("GET /api/v1/dashboard", s.apiDashboard)
 	h("GET /api/v1/source-keys", s.apiSourceKeys)
 	h("PUT /api/v1/source-keys/{id}", s.apiSourceKeySave)
@@ -384,8 +385,8 @@ func (s *Server) apiUserRatings(w http.ResponseWriter, r *http.Request, u *store
 		return
 	}
 	limit, offset := pageOf(r, 50, 500)
-	works, total, err := s.Store.RatedWorks(ctx, u.ID, who.ID, store.RatedFilter{Lot: lot, Unrecorded: q.Get("unrecorded") == "true",
-		ByRating: q.Get("sort") == "rating", Limit: limit, Offset: offset})
+	works, total, err := s.Store.RatedWorks(ctx, u.ID, who.ID, store.RatedFilter{ReviewFilter: store.ReviewFilter{Lot: lot, Unrecorded: q.Get("unrecorded") == "true",
+		Stars: q.Get("stars"), Genre: q.Get("genre"), Query: q.Get("q"), Sort: q.Get("sort")}, Limit: limit, Offset: offset})
 	if err != nil {
 		apiFail(w, err, "ratings")
 		return
@@ -395,6 +396,26 @@ func (s *Server) apiUserRatings(w http.ResponseWriter, r *http.Request, u *store
 		out = append(out, map[string]any{"item": toAPIItem(x.Metadata), "rating": x.Rating, "posted_on": x.PostedOn})
 	}
 	writeJSON(w, 200, map[string]any{"total": total, "items": out})
+}
+
+func (s *Server) apiUserSummary(w http.ResponseWriter, r *http.Request, u *store.User) {
+	ctx := r.Context()
+	who, err := s.Store.User(ctx, r.PathValue("id"))
+	if err != nil {
+		apiErr(w, 404, "not found")
+		return
+	}
+	sum, err := s.Store.ReviewSummary(ctx, u.ID, who.ID)
+	if err != nil {
+		apiFail(w, err, "summary")
+		return
+	}
+	lots := sum.ByLot
+	if lots == nil {
+		lots = []store.LotCount{}
+	}
+	writeJSON(w, 200, map[string]any{"id": who.ID, "name": who.Name, "works": sum.Works, "rated": sum.Rated, "average": sum.Average,
+		"stars": sum.Stars, "reviews": sum.Texts, "kinds": lots})
 }
 
 func apiUserMedia(xs []store.UserMediaItem) []map[string]any {

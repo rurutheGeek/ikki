@@ -143,8 +143,8 @@ func TestFollow(t *testing.T) {
 	mustContain(t, ann.get("/following").Body, "New Game")
 
 	// others see it on the page of the user, and in the API
-	mustContain(t, bob.get("/user/"+ua.ID).Body, `href="/person/per_two"`)
-	mustContain(t, bob.get("/following?user="+ua.ID).Body, "Publisher Two")
+	mustContain(t, bob.get("/user/"+ua.ID+"?tab=following").Body, `href="/person/per_two"`)
+	mustContain(t, bob.get("/user/"+ua.ID+"?tab=following").Body, "New Game") // and what is to come
 	var f struct {
 		People []struct{ ID string }
 		Coming []struct{ Release string }

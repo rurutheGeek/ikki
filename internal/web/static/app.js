@@ -16,6 +16,9 @@
       history.replaceState(null, "", "#" + t.dataset.tab);
     }
   });
+  document.addEventListener("change", function (e) { // a choice applies at once
+    if (e.target.matches("form[data-auto] :is(select, [type=checkbox])")) e.target.form.requestSubmit();
+  });
   function showTab(name) {
     var found = false;
     document.querySelectorAll(".tabs a[data-tab]").forEach(function (a) {

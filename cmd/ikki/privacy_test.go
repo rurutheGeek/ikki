@@ -57,16 +57,17 @@ func TestPrivateReviewStaysPrivate(t *testing.T) {
 
 	btok := bearer(t, bob)
 	for name, body := range map[string]string{
-		"item page":    bob.get("/item/" + mid).Body,
-		"dashboard":    bob.get("/").Body,
-		"activity":     bob.get("/activity").Body,
-		"compare":      bob.get("/compare").Body,
-		"person":       bob.get("/user/" + ua.ID).Body,
-		"search":       bob.get("/search?q=a").Body,
-		"api item":     apiGet(t, a, btok, "/api/v1/items/"+mid),
-		"api activity": apiGet(t, a, btok, "/api/v1/activity"),
-		"api ratings":  apiGet(t, a, btok, "/api/v1/users/"+ua.ID+"/ratings"),
-		"bob export":   bob.get("/settings/export").Body,
+		"item page":        bob.get("/item/" + mid).Body,
+		"dashboard":        bob.get("/").Body,
+		"activity":         bob.get("/activity").Body,
+		"compare":          bob.get("/compare").Body,
+		"person":           bob.get("/user/" + ua.ID).Body,
+		"person's reviews": bob.get("/user/" + ua.ID + "?tab=reviews").Body,
+		"search":           bob.get("/search?q=a").Body,
+		"api item":         apiGet(t, a, btok, "/api/v1/items/"+mid),
+		"api activity":     apiGet(t, a, btok, "/api/v1/activity"),
+		"api ratings":      apiGet(t, a, btok, "/api/v1/users/"+ua.ID+"/ratings"),
+		"bob export":       bob.get("/settings/export").Body,
 	} {
 		if strings.Contains(body, "SECRET-TEXT") {
 			t.Errorf("%s shows alice's private review", name)

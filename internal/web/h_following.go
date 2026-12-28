@@ -127,40 +127,41 @@ func (s *Server) follow(ctx context.Context, u *store.User, personID string, on 
 // comingLimit is how many works to come are listed.
 const comingLimit = 60
 
-// followingPage lists whom somebody follows, and for oneself also what is to
-// come of them.
+// followingPage lists whom one follows, and what is to come of them.
 func (s *Server) followingPage(w http.ResponseWriter, r *http.Request, u *store.User) {
-	ctx, who := r.Context(), u
-	if id := r.FormValue("user"); id != "" && id != u.ID {
-		var err error
-		if who, err = s.Store.User(ctx, id); err != nil {
-			s.errorPage(w, r, http.StatusNotFound, "error.not_found")
-			return
-		}
-	}
-	people, err := s.Store.Following(ctx, who.ID)
+	people, err := s.Store.Following(r.Context(), u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	coming, err := s.Store.ComingWorks(ctx, who.ID, comingLimit)
+	coming, err := s.coming(r.Context(), u, u.ID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	s.render(w, r, "following", map[string]any{"People": people, "Coming": coming})
+}
+
+type comingCard struct {
+	Item    store.UserMediaItem
+	Release string
+}
+
+// coming are the works to come of those somebody follows, with the marks of the viewer.
+func (s *Server) coming(ctx context.Context, viewer *store.User, userID string) ([]comingCard, error) {
+	coming, err := s.Store.ComingWorks(ctx, userID, comingLimit)
+	if err != nil {
+		return nil, err
 	}
 	works := make([]*store.Metadata, len(coming))
 	for i, c := range coming {
 		works[i] = c.Metadata
 	}
-	type work struct {
-		Item    store.UserMediaItem
-		Release string
+	var list []comingCard
+	for i, it := range s.cards(ctx, viewer, works) {
+		list = append(list, comingCard{it, coming[i].Release})
 	}
-	var list []work
-	for i, it := range s.cards(ctx, u, works) {
-		list = append(list, work{it, coming[i].Release})
-	}
-	s.render(w, r, "following", map[string]any{"Who": who, "People": people, "Coming": list})
+	return list, nil
 }
 
 // ---- JSON API ----

@@ -225,3 +225,11 @@
 {{end}}
 
 {{define "person_link"}}{{/* a store.Person */}}<a class="person" href="/person/{{.ID}}">{{with first .Images}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer"{{if isCompany $}} class="logo"{{end}}>{{else}}<span class="ph"></span>{{end}}<div>{{.Name}}</div></a>{{end}}
+
+{{define "following_body"}}{{/* .P page, .People, .Coming */}}{{$p := .P}}
+{{if .People}}
+<div class="people mt mb">{{range .People}}{{template "person_link" .}}{{end}}</div>
+{{if .Coming}}<h2 class="mt">{{t $p.Lang "following.coming"}}</h2>
+<div class="posters">{{range .Coming}}{{template "card" (dict "It" .Item "P" $p "Date" .Release)}}{{end}}</div>{{end}}
+{{else}}<p class="dim">{{t $p.Lang "following.none"}}</p>{{end}}
+{{end}}

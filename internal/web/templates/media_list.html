@@ -8,18 +8,19 @@
     <a class="btn outline" href="/media/{{$d.Lot}}/create">{{icon "plus"}} {{t .Lang "media.create_custom"}}</a>
   </div>
 </div>
-<form method="get" class="card row mb filters">
-  <input name="q" value="{{$d.Filter.Query}}" placeholder="{{t .Lang "media.filter_placeholder"}}" class="grow">
-  <select name="state">
+<form method="get" class="card row mb filters" data-auto>
+  <div class="find-row grow"><input name="q" value="{{$d.Filter.Query}}" placeholder="{{t .Lang "media.filter_placeholder"}}" class="grow"><button class="btn outline" title="{{t .Lang "media.search"}}">{{icon "search"}}</button></div>
+  <div class="picks">
+  <select name="state" {{if $d.Filter.State}}class="on"{{end}}>
     <option value="">{{t .Lang "filter.all"}}</option>
     {{range (list "in_progress" "on_a_hold" "completed" "dropped" "unseen")}}<option value="{{.}}" {{if eq . $d.Filter.State}}selected{{end}}>{{stateName $p.Lang .}}</option>{{end}}
   </select>
-  <select name="rated">
+  <select name="rated" {{if $d.Filter.Rated}}class="on"{{end}}>
     <option value="">{{t .Lang "filter.any_rating"}}</option>
     <option value="rated" {{if eq $d.Filter.Rated "rated"}}selected{{end}}>{{t .Lang "filter.rated"}}</option>
     <option value="unrated" {{if eq $d.Filter.Rated "unrated"}}selected{{end}}>{{t .Lang "filter.unrated"}}</option>
   </select>
-  <select name="collection">
+  <select name="collection" {{if $d.Filter.Collection}}class="on"{{end}}>
     <option value="">{{t .Lang "filter.any_collection"}}</option>
     {{range $d.Collections}}{{if or (eq .ID $d.Filter.Collection) (and .Count (ne .System "completed") (ne .System "in_progress"))}}<option value="{{.ID}}" {{if eq .ID $d.Filter.Collection}}selected{{end}}>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</option>{{end}}{{end}}
   </select>
@@ -30,7 +31,7 @@
     <option value="desc">{{t .Lang "sort.desc"}}</option>
     <option value="asc" {{if not $d.Filter.Desc}}selected{{end}}>{{t .Lang "sort.asc"}}</option>
   </select>
-  <button class="btn outline" title="{{t .Lang "media.search"}}">{{icon "search"}}</button>
+  </div>
 </form>
 <p class="dim small">{{t .Lang "media.count" $d.Total}}{{with $d.Filter.Query}} · <a href="/search?q={{.}}">{{t $p.Lang "search.for" .}}</a>{{end}}</p>
 {{if $d.Items}}

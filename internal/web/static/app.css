@@ -185,6 +185,29 @@ th, td { padding: .5rem; border-bottom: 1px solid var(--border); text-align: lef
 .chip.on, .chip.on:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
 h1 + .chips { margin: .25rem 0 1rem; }
 
+.chip .c { font-size: .75rem; opacity: .7; font-variant-numeric: tabular-nums; }
+
+/* somebody's ratings in numbers */
+.summary { display: grid; grid-template-columns: auto minmax(0, 420px); gap: 1.75rem; align-items: center; justify-content: start; }
+.who-head h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.who-head + .chips { margin: .25rem 0 1rem; }
+.find-row { display: flex; gap: .5rem; min-width: 200px; }
+.find-row input { flex: 1; min-width: 0; }
+.find-row .btn { flex: none; }
+.picks { display: contents; }
+.picks > * { width: auto; }
+.filters .check { margin: 0; white-space: nowrap; }
+.summary .avg { text-align: center; }
+.summary .avg .n { font-size: 2.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hist a { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) 2.6rem; gap: .5rem; align-items: center; padding: .12rem .4rem; border-radius: 6px; font-size: .8rem; line-height: 1.35; color: var(--text); }
+.hist a:hover { text-decoration: none; background: var(--bg-soft); }
+.hist a.on { background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.hist .star { display: inline-flex; align-items: center; justify-content: flex-end; gap: .15rem; color: var(--text-dim); }
+.hist .star .icon { width: .85em; height: .85em; color: var(--yellow); }
+.hist .track { height: 9px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.hist .fill { display: block; height: 100%; background: var(--yellow); border-radius: 99px; }
+.hist .c { text-align: right; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
 /* search box of the menu and the top bar */
 .find { position: relative; }
 .find .icon { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
@@ -429,9 +452,16 @@ pre.codes { margin: 0; user-select: all; font-size: 1.05rem; line-height: 1.7; }
   .tabs a { padding-inline: .6rem; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat .n { font-size: 1.3rem; }
-  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .filters > * { width: 100%; min-width: 0; }
-  .filters > .grow { grid-column: 1 / -1; }
+  /* two lines: what to look for, and the choices in a row to swipe, like the kinds above them */
+  .filters { display: block; border: 0; padding: 0; background: none; box-shadow: none; }
+  .filters .picks { display: flex; gap: .4rem; margin: .5rem -.85rem 0; padding: 0 .85rem; overflow-x: auto; scrollbar-width: none; }
+  .picks > * { flex: none; }
+  .picks select, .picks .check { height: 2.25rem; min-height: 0; padding-block: 0; border: 1px solid var(--border); border-radius: 999px; background-color: transparent; }
+  .picks select { max-width: 11rem; }
+  .picks .check { display: inline-flex; align-items: center; padding-inline: .75rem; font-size: .82rem; }
+  .picks .on { border-color: var(--primary); background-color: var(--bg-soft); }
+  .chips.line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.85rem; padding-inline: .85rem; }
+  .chips.line > * { flex: none; }
   .search-form > .grow { flex-basis: 60%; min-width: 0; }
   .search-form > .badge, .search-form > select { order: 3; }
   .dates { flex-wrap: nowrap; width: 100%; gap: .4rem; }
