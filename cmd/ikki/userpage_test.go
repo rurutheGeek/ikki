@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestUserPage: UP-1 to UP-4.
@@ -15,6 +16,7 @@ func TestUserPage(t *testing.T) {
 	frieren, meshi, vinland := alice.open("anime", "1"), alice.open("anime", "2"), alice.open("manga", "m1")
 	alice.post("/review", "entity_id", frieren, "rating", "4", "text", "quiet and kind", "visibility", "public")
 	alice.post("/review", "entity_id", meshi, "rating", "1", "text", "SECRET", "visibility", "private")
+	time.Sleep(2 * time.Millisecond) // times are kept to the millisecond, and the newest comes first
 	alice.post("/review", "entity_id", vinland, "rating", "5", "visibility", "public")
 	page := "/user/" + ua.ID
 
