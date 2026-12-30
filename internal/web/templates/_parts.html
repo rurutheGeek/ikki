@@ -3,27 +3,27 @@
 <div class="poster-wrap">
 <a class="poster" href="/item/{{$m.ID}}" data-item="{{$m.ID}}">
   <div class="img">
-    {{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $m.Lot)}}</span>{{end}}
+    {{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{lotIcon $m.Lot}}</span>{{end}}
     {{if .Date}}<span class="marks" data-keep><span class="tl pill">{{.Date}}</span></span>{{else}}<span class="marks">{{template "marks" (dict "It" .It "Lang" $lang "Scale" $scale)}}</span>{{end}}
   </div>
   <div class="title">{{$m.Title}}</div>
-  <div class="meta"><div><span>{{lotName $lang $m.Lot}}</span>{{if $m.PublishYear}}<span>{{$m.PublishYear}}</span>{{end}}{{with released $lang $m}}<span>{{.}}</span>{{end}}</div></div>
+  <div class="meta"><div><span>{{lotName $lang $m.Lot}}</span>{{with cardField $lang $m}}<span>{{.}}</span>{{end}}{{if $m.PublishYear}}<span>{{$m.PublishYear}}</span>{{end}}{{with released $lang $m}}<span>{{.}}</span>{{end}}</div></div>
 </a>
 {{template "quick_button" $lang}}
 {{if .Step}}<div class="step"><span class="at" data-step>{{cardPosition $lang .It}}</span>{{if counts $m.Lot}}<button type="button" class="btn outline sm" data-next aria-label="{{t $lang "progress.next"}}" title="{{t $lang "progress.next"}}">+1</button>{{end}}</div>{{end}}
 </div>
 {{end}}
 
-{{define "marks"}}{{/* what a card shows of the records of the user and the ratings of others: .It store.UserMediaItem, .Lang, .Scale */}}{{$lang := .Lang}}{{$scale := .Scale}}{{with .It}}{{if or .State .Lists}}<span class="tl tags">{{with .State}}<span class="pill state">{{stateName $lang .}}</span>{{end}}{{range .Lists}}<span class="pill">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span>{{end}}</span>{{end}}{{with .Metadata}}{{template "others" (dict "Others" .Others "Scale" $scale)}}{{end}}{{if .Memo}}<span class="bl pill" title="{{.Memo}}">{{icon "note"}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating $scale .Rating}}</span>{{end}}{{if and (eq .State "in_progress") .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}{{end}}
+{{define "marks"}}{{/* what a card shows of the records of the user and the ratings of others: .It store.UserMediaItem, .Lang, .Scale */}}{{$lang := .Lang}}{{$scale := .Scale}}{{with .It}}{{$lot := lotOf .Metadata}}{{if or .State .Lists}}<span class="tl tags">{{with .State}}<span class="pill state">{{stateName $lang $lot .}}</span>{{end}}{{range .Lists}}<span class="pill">{{listName $lang $lot .System .Name}}</span>{{end}}</span>{{end}}{{with .Metadata}}{{template "others" (dict "Others" .Others "Scale" $scale)}}{{end}}{{if .Memo}}<span class="bl pill" title="{{.Memo}}">{{icon "note"}}</span>{{end}}{{if .Rating}}<span class="tr pill">{{icon "star-filled"}} {{rating $scale .Rating}}</span>{{end}}{{if and (eq .State "in_progress") .Progress}}<span class="bar"><span style="width: {{pct .Progress}}"></span></span>{{end}}{{end}}{{end}}
 
 {{define "others"}}{{$scale := .Scale}}{{$o := .Others}}{{with $o}}<span class="others pill" title="{{range $i, $x := .}}{{if $i}}, {{end}}{{.UserName}} {{rating $scale .Rating}}{{end}}">{{if eq (len .) 1}}{{with index . 0}}<span class="avatar">{{initial .UserName}}</span> {{rating $scale .Rating}}{{end}}{{else}}{{icon "users"}} {{rating $scale (average .)}}{{end}}</span>{{end}}{{end}}
 
 {{define "result"}}{{/* a search result: .R searchRow, .Lang, .Scale */}}{{$lang := .Lang}}{{$scale := .Scale}}{{with .R}}
 <div class="poster-wrap"><a class="poster" data-item="{{with .Item}}{{.Metadata.ID}}{{end}}" href="{{if .Item}}/item/{{.Item.Metadata.ID}}{{else}}/open?lot={{.Lot}}&source={{.Source}}&identifier={{.Identifier}}&title={{.Title}}&image={{.Image}}&year={{.PublishYear}}{{end}}">
-  <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon .Lot)}}</span>{{end}}
+  <div class="img">{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{lotIcon .Lot}}</span>{{end}}
     <span class="marks">{{with .Item}}{{template "marks" (dict "It" . "Lang" $lang "Scale" $scale)}}{{end}}</span></div>
   <div class="title">{{if and (eq $lang "ja") .TitleJa}}{{.TitleJa}}{{else}}{{.Title}}{{end}}</div>
-  <div class="meta"><div>{{if .PublishYear}}<span>{{.PublishYear}}</span>{{end}}{{with .Item}}{{with released $lang .Metadata}}<span>{{.}}</span>{{end}}{{end}}</div></div>
+  <div class="meta"><div>{{with .Note}}<span>{{.}}</span>{{end}}{{if .PublishYear}}<span>{{.PublishYear}}</span>{{end}}{{with .Item}}{{with released $lang .Metadata}}<span>{{.}}</span>{{end}}{{end}}</div></div>
 </a>{{template "quick_button" $lang}}</div>
 {{end}}{{end}}
 
@@ -36,21 +36,20 @@
 
 {{define "quick_button"}}<button type="button" class="quick-btn" data-quick aria-label="{{t . "quick.menu"}}">{{icon "dots"}}</button>{{end}}
 
-{{define "quick_menu"}}{{/* what GET and POST /item/{id}/quick send */}}{{$lang := .Lang}}{{$state := .State}}
+{{define "quick_menu"}}{{/* what GET and POST /item/{id}/quick send */}}{{$lang := .Lang}}{{$state := .State}}{{$lot := .M.Lot}}
 <div class="q-body" data-item="{{.M.ID}}">
   {{if .Choices}}<div class="q-rate">{{$stars := eq (print .Scale) "out_of_five"}}
     {{range .Choices}}<button type="button" class="q-star {{if .On}}on{{end}} {{if $stars}}star{{end}}" data-do="rate" data-value="{{.Value}}" aria-pressed="{{.Current}}" aria-label="{{.Value}}">{{if $stars}}{{icon "star-filled"}}{{else}}{{.Label}}{{end}}</button>{{end}}
   </div>{{else}}<form class="q-rate"><input type="number" name="value" min="0" max="100" value="{{.Current}}" placeholder="0–100"><button class="btn sm">{{t $lang "action.save"}}</button></form>{{end}}
   <div class="q-state">
-    <button type="button" data-do="state" data-value="in_progress" aria-pressed="{{eq $state "in_progress"}}">{{stateName $lang "in_progress"}}</button>
-    {{range (list "completed" "on_a_hold" "dropped")}}<button type="button" data-do="state" data-value="{{.}}" aria-pressed="{{eq $state .}}">{{stateName $lang .}}</button>{{end}}
+    {{range states $lot}}<button type="button" data-do="state" data-value="{{.}}" aria-pressed="{{eq $state (print .)}}">{{stateName $lang $lot .}}</button>{{end}}
   </div>
   <textarea class="q-memo" name="memo" rows="3" maxlength="5000" placeholder="{{t $lang "memo.title"}}" aria-label="{{t $lang "memo.title"}}">{{.Memo}}</textarea>
   <div class="q-lists">
-    {{range .Lists}}<button type="button" data-do="list" data-value="{{.ID}}" aria-pressed="{{.On}}"><span class="tick">{{if .On}}{{icon "check"}}{{end}}</span><span class="name">{{if .System}}{{t $lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</span></button>{{end}}
+    {{range .Lists}}<button type="button" data-do="list" data-value="{{.ID}}" aria-pressed="{{.On}}"><span class="tick">{{if .On}}{{icon "check"}}{{end}}</span><span class="name">{{listName $lang $lot .System .Name}}</span></button>{{end}}
   </div>
   {{with .Actions}}<div class="q-plugins">{{range .}}<button type="button" data-plugin="{{.Plugin}}" data-action="{{.ID}}">{{.Icon}} <span class="name">{{.Title}}</span></button>{{end}}</div>{{end}}
-  <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{t $lang "action.mark_seen"}}</a>
+  <a class="q-more" href="/item/{{.M.ID}}#record">{{icon "plus"}} {{word $lang $lot "action.mark_seen"}}</a>
 </div>
 <template data-marks>{{template "marks" (dict "It" .Item "Lang" $lang "Scale" .Scale)}}</template>
 <template data-at>{{cardPosition $lang .Item}}</template>
@@ -163,7 +162,7 @@
 {{end}}
 {{end}}
 
-{{define "collection_dialog"}}{{/* .P page, .Lot, .ID, .Collections, .Next */}}
+{{define "collection_dialog"}}{{/* .P page, .Lot, .Kind of a work, .ID, .Collections, .Next */}}
 {{$p := .P}}{{$x := .}}
 <dialog id="dlg-collection">
   <div class="head"><h3>{{t $p.Lang "collection.add_to"}}</h3><button class="btn subtle icon-only" data-close title="{{t $p.Lang "action.close"}}">{{icon "x"}}</button></div>
@@ -172,7 +171,7 @@
     <form method="post" action="/collections/{{.ID}}/add" class="card stack" style="padding:.6rem .8rem">
       <input type="hidden" name="entity_lot" value="{{$x.Lot}}"><input type="hidden" name="entity_id" value="{{$x.ID}}">
       <input type="hidden" name="next" value="{{$x.Next}}">
-      <div class="row between"><strong>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</strong>
+      <div class="row between"><strong>{{listName $p.Lang $x.Kind .System .Name}}</strong>
         {{if ne .UserID $p.User.ID}}<span class="badge gray">{{.OwnerName}}</span>{{end}}
         <button class="btn sm outline" title="{{t $p.Lang "collection.add_to"}}">{{icon "plus"}}</button></div>
       {{range .Template}}<input name="info_{{.Name}}" placeholder="{{.Name}}" {{if eq .Type "number"}}type="number"{{else if eq .Type "date"}}type="date"{{end}}>{{end}}
@@ -195,7 +194,7 @@
 {{define "feed_card"}}{{/* a review on the first page, the work before the reviewer: .A store.ActivityItem, .P page */}}
 {{$p := .P}}{{$m := .A.Metadata}}{{$r := .A.Review}}
 <article class="card feed-card fold">
-  <a class="img" href="/item/{{$m.ID}}" tabindex="-1" aria-hidden="true">{{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{icon (lotIcon $m.Lot)}}</span>{{end}}</a>
+  <a class="img" href="/item/{{$m.ID}}" tabindex="-1" aria-hidden="true">{{with $m.Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">{{lotIcon $m.Lot}}</span>{{end}}</a>
   <div class="text">
     <a class="title" href="/item/{{$m.ID}}">{{$m.Title}}</a>
     {{if $r.Rating}}<div class="rate">{{template "rating" (dict "V" $r.Rating "Scale" $p.User.Preferences.ReviewScale)}}</div>{{end}}
@@ -233,3 +232,23 @@
 <div class="posters">{{range .Coming}}{{template "card" (dict "It" .Item "P" $p "Date" .Release)}}{{end}}</div>{{end}}
 {{else}}<p class="dim">{{t $p.Lang "following.none"}}</p>{{end}}
 {{end}}
+
+{{define "kind_fields"}}{{/* the fields of a kind to fill in: .Lang, .Fields from fieldInputs */}}{{$lang := .Lang}}
+{{range .Fields}}{{if eq .Type "rows"}}
+<div class="rows" data-rows>
+  <input type="hidden" name="{{.Name}}" value="rows">
+  <label>{{.Label}}</label>
+  {{range .Rows}}{{template "kind_row" (dict "Lang" $lang "Cells" .)}}{{end}}
+  <template>{{template "kind_row" (dict "Lang" $lang "Cells" .Columns)}}</template>
+  <div class="row between"><button type="button" class="btn subtle sm" data-row-add>{{icon "plus"}} {{t $lang "action.add_row"}}</button>
+    {{if .Sum}}<span class="dim small">{{t $lang "progress.total"}} <output data-row-sum></output></span>{{end}}</div>
+</div>
+{{else}}<div class="field"><label>{{.Label}}{{with .Unit}} ({{.}}){{end}}</label>{{template "kind_input" .}}</div>{{end}}{{end}}
+{{end}}
+
+{{define "kind_input"}}<input name="{{.Name}}" value="{{.Value}}" aria-label="{{.Label}}" placeholder="{{if eq .Type "url"}}https://{{end}}" {{if eq .Type "number"}}inputmode="decimal"{{else if eq .Type "date"}}type="date"{{else if eq .Type "url"}}type="url"{{end}} maxlength="2000" autocomplete="off">{{end}}
+
+{{define "kind_row"}}<div class="cells">{{range .Cells}}<span class="cell {{.Type}}"><input name="{{.Name}}" value="{{.Value}}" aria-label="{{.Label}}" placeholder="{{.Label}}" {{if eq .Type "number"}}inputmode="decimal" data-number="{{.Unit}}"{{else if eq .Type "date"}}type="date"{{end}} maxlength="2000" autocomplete="off">{{with .Unit}}<span class="dim">{{.}}</span>{{end}}</span>{{end}}<button type="button" class="btn subtle icon-only sm" data-row-remove title="{{t .Lang "action.delete"}}" aria-label="{{t .Lang "action.delete"}}">{{icon "x"}}</button></div>
+{{end}}
+
+{{define "shown_field"}}{{/* the value of a field */}}{{if .Href}}<a href="{{.Href}}" target="_blank" rel="noopener noreferrer">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}

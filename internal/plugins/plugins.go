@@ -97,6 +97,9 @@ type Plugin struct {
 	ItemTabs     []Place `json:"item_tabs"`
 	QuickActions []Place `json:"quick_actions"`
 
+	// Lots are the kinds of works the plugin adds.
+	Lots []Lot `json:"lots"`
+
 	// Records are the lists of an export that hold what the plugin keeps.
 	Records []Record `json:"records"`
 
@@ -137,7 +140,9 @@ func (s *Set) Records() []Record {
 }
 
 // InBrowser reports whether there is something for users to turn on.
-func (p *Plugin) InBrowser() bool { return p.Script || p.Style || p.Native && !p.OnServer() }
+func (p *Plugin) InBrowser() bool {
+	return p.Script || p.Style || len(p.Lots) > 0 || p.Native && !p.OnServer()
+}
 
 // OnServer reports whether there is something for administrators to turn on.
 func (p *Plugin) OnServer() bool {
@@ -360,12 +365,8 @@ func Read(fsys fs.FS) (*Plugin, error) {
 			if x.Page != "" && p.Page(x.Page) == nil {
 				return nil, fmt.Errorf("plugin.json: %s: there is no page %q", kind, x.Page)
 			}
-			if strings.HasSuffix(x.Icon, ".svg") {
-				svg, err := fs.ReadFile(fsys, x.Icon)
-				if err != nil || len(svg) > 20<<10 {
-					return nil, fmt.Errorf("plugin.json: %s: the icon %s cannot be read, or has more than 20 KB", kind, x.Icon)
-				}
-				x.SVG = string(svg)
+			if x.SVG, err = readIcon(fsys, x.Icon); err != nil {
+				return nil, fmt.Errorf("plugin.json: %s: %w", kind, err)
 			}
 		}
 	}
@@ -378,10 +379,13 @@ func Read(fsys fs.FS) (*Plugin, error) {
 		}
 	}
 	p.Script, p.Style, p.Server = isFile(fsys, "main.js"), isFile(fsys, "style.css"), isFile(fsys, "server.js")
-	if !p.Script && !p.Style && !p.Server {
-		return nil, errors.New("there is no main.js, style.css or server.js")
+	if !p.Script && !p.Style && !p.Server && len(p.Lots) == 0 {
+		return nil, errors.New("there is no main.js, style.css or server.js, and plugin.json has no lots")
 	}
-	if err := p.ServerPart.check(); err != nil {
+	if err := p.checkLots(fsys); err != nil {
+		return nil, fmt.Errorf("plugin.json: lots: %w", err)
+	}
+	if err := p.ServerPart.check(p.Lots); err != nil {
 		return nil, fmt.Errorf("plugin.json: %w", err)
 	}
 	if v := p.ServerPart; !p.Server && len(v.Hosts)+len(v.Settings)+len(v.Sources)+len(v.Integrations)+len(v.Importers)+len(v.Notifications) > 0 {
@@ -389,6 +393,18 @@ func Read(fsys fs.FS) (*Plugin, error) {
 	}
 	p.GitHub = readOrigin(fsys)
 	return &p, nil
+}
+
+// readIcon returns the content of an icon that is a file of the plugin.
+func readIcon(fsys fs.FS, name string) (string, error) {
+	if !strings.HasSuffix(name, ".svg") {
+		return "", nil
+	}
+	svg, err := fs.ReadFile(fsys, name)
+	if err != nil || len(svg) > 20<<10 {
+		return "", fmt.Errorf("the icon %s cannot be read, or has more than 20 KB", name)
+	}
+	return string(svg), nil
 }
 
 func isFile(fsys fs.FS, name string) bool {

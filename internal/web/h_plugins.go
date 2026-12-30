@@ -115,7 +115,7 @@ func pluginSetup(p page) map[string]any {
 	}
 	lots := []map[string]string{}
 	for _, l := range shownLots(p.User) {
-		lots = append(lots, map[string]string{"id": string(l), "name": i18n.T(p.Lang, "lot."+string(l))})
+		lots = append(lots, map[string]string{"id": string(l), "name": lotName(p.Lang, l)})
 	}
 	return map[string]any{"ikki": p.Version, "lang": p.Lang, "plugins": scripts, "lots": lots, "failed": i18n.T(p.Lang, "plugins.error"),
 		"user": map[string]any{"id": p.User.ID, "name": p.User.Name, "admin": p.User.IsAdmin(), "review_scale": p.User.Preferences.ReviewScale}}
@@ -428,7 +428,7 @@ func (s *Server) apiSuggestions(w http.ResponseWriter, r *http.Request, u *store
 		return
 	}
 	limit, offset := pageOf(r, 30, 100)
-	works, more, err := s.Store.SuggestedWorks(r.Context(), u.ID, store.SuggestFilter{Lot: lot, Without: u.Preferences.DisabledLots,
+	works, more, err := s.Store.SuggestedWorks(r.Context(), u.ID, store.SuggestFilter{Lot: lot, Without: u.Preferences.HiddenLots(),
 		NoNSFW: u.Preferences.DisableNSFW, Limit: limit, Offset: offset})
 	if err != nil {
 		apiFail(w, err, "suggestions")

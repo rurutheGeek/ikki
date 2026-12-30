@@ -195,6 +195,7 @@ func saveDetailsTx(ctx context.Context, tx *sql.Tx, d media.Details, createdBy s
 	if err != nil {
 		return "", err
 	}
+	d.Specifics.Fields = media.CleanFields(d.Lot, false, d.Specifics.Fields)
 	spec, _ := json.Marshal(d.Specifics)
 	ext, _ := json.Marshal(d.ExternalIDs)
 	if d.ExternalIDs == nil {

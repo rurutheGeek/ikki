@@ -26,6 +26,8 @@ func TestAllPages(t *testing.T) {
 	c := a.client()
 	u := c.signup("alice")
 	c.upload(zipOf(t, zipped{name: "plugin.json", body: notesJSON}, zipped{name: "main.js", body: "export default () => {}"}))
+	c.upload(zipOf(t, zipped{name: "plugin.json", body: placesJSON}))
+	t.Cleanup(func() { media.SetKinds(nil) })
 	bob := a.client()
 	bob.signup("bob")
 	f := c.open("anime", "1")
@@ -53,14 +55,17 @@ func TestAllPages(t *testing.T) {
 	c.post("/settings/notifications", "action", "add", "lot", "ntfy", "ntfy_topic", "x")
 	c.post("/media/anime/create", "title", "Hand made")
 	_ = u
-	c.post("/settings/plugins", "plugin", "notes", "plugin", "genres", "plugin", "calendar", "plugin", "statistics", "plugin", "compare")
+	c.post("/settings/plugins", "plugin", "notes", "plugin", "places", "plugin", "genres", "plugin", "calendar", "plugin", "statistics", "plugin", "compare")
 
-	pages := []string{"/", "/activity", "/compare", "/calendar", "/statistics", "/collections", "/collections/" + col,
+	place := c.place(t)
+	c.post("/item/"+place+"/seen", "field_orders", "rows", "field_orders.item", "Special", "field_orders.price", "900")
+
+	pages := []string{"/item/" + place, "/item/" + place + "/edit", "/item/" + place + "/quick", "/settings/plugins/places", "/", "/activity", "/compare", "/calendar", "/statistics", "/collections", "/collections/" + col,
 		"/genres", "/genres/" + genre, "/group/grp_1", "/person/per_1",
 		"/item/" + f, "/item/" + m, "/item/" + s, "/item/" + mv, "/item/" + p,
 		"/settings", "/settings/imports", "/settings/sharing", "/settings/integrations", "/settings/notifications", "/settings/users", "/settings/plugins", "/settings/plugins/notes", "/p/notes/all",
 		share, "/manifest.webmanifest", "/sw.js", "/healthz"}
-	for _, l := range media.Lots {
+	for _, l := range media.AllLots() {
 		pages = append(pages, "/media/"+string(l), "/media/"+string(l)+"/search?q=e", "/media/"+string(l)+"/create")
 	}
 	for _, lang := range []string{"en", "ja"} {

@@ -78,13 +78,21 @@ func DefaultPreferences(lang string) Preferences {
 // MenuShown reports whether a side menu entry is wanted.
 func (p Preferences) MenuShown(key string) bool { return !slices.Contains(p.HiddenMenu, key) }
 
+// LotEnabled reports whether the user wants to see a kind. Those of a plugin
+// need the plugin to be on.
 func (p Preferences) LotEnabled(l media.Lot) bool {
-	for _, d := range p.DisabledLots {
-		if d == l {
-			return false
-		}
-	}
-	return true
+	return p.LotOffered(l) && !slices.Contains(p.DisabledLots, l)
+}
+
+// LotOffered reports whether a kind is there for the user to turn on and off.
+func (p Preferences) LotOffered(l media.Lot) bool {
+	k := media.KindOf(l)
+	return k == nil || p.PluginOn(k.Plugin)
+}
+
+// HiddenLots are the kinds the user does not want to see.
+func (p Preferences) HiddenLots() []media.Lot {
+	return slices.DeleteFunc(media.AllLots(), p.LotEnabled)
 }
 
 type User struct {

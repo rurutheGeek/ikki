@@ -6,7 +6,7 @@
 <div class="stats mb">
   <div class="card stat"><div class="dim small">{{t .Lang "stats.total_time"}}</div><div class="n">{{if $s.TotalMinutes}}{{minutes .Lang $s.TotalMinutes}}{{else}}0{{end}}</div></div>
   <div class="card stat"><div class="dim small">{{t .Lang "stats.reviews"}}</div><div class="n">{{$s.Reviews}}</div></div>
-  {{range $s.Lots}}<div class="card stat"><div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div><div class="dim small">{{stateName $p.Lang "completed"}} {{.Completed}}</div>
+  {{range $s.Lots}}<div class="card stat"><div class="dim small">{{lotIcon .Lot}} {{lotName $p.Lang .Lot}}</div><div class="n">{{.Count}}</div><div class="dim small">{{stateName $p.Lang .Lot "completed"}} {{.Completed}}</div>
     <div class="dim small parts">{{if .Minutes}}<span>{{minutes $p.Lang .Minutes}}</span>{{end}}{{if .Episodes}}<span>{{t $p.Lang "item.episodes" .Episodes}}</span>{{end}}{{if .Chapters}}<span>{{t $p.Lang "item.chapters" .Chapters}}</span>{{end}}{{if .Pages}}<span>{{t $p.Lang "item.pages" .Pages}}</span>{{end}}</div></div>{{end}}
 </div>
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">

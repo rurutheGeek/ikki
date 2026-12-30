@@ -285,3 +285,24 @@ func (s *Store) ReviewedGenres(ctx context.Context, viewerID, userID string) ([]
 	}
 	return out, rows.Err()
 }
+
+// LibraryGenres are the genres of the works of a kind in a user's library, the
+// most frequent first.
+func (s *Store) LibraryGenres(ctx context.Context, userID string, lot media.Lot) ([]Genre, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, g.name, count(*) FROM user_to_entity ue JOIN metadata m ON m.id = ue.entity_id
+		JOIN metadata_to_genre mg ON mg.metadata_id = m.id JOIN genre g ON g.id = mg.genre_id
+		WHERE ue.user_id = ? AND ue.entity_lot = 'metadata' AND m.lot = ? GROUP BY g.id ORDER BY count(*) DESC, g.name`, userID, lot)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Genre
+	for rows.Next() {
+		var g Genre
+		if err := rows.Scan(&g.ID, &g.Name, &g.Count); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, rows.Err()
+}

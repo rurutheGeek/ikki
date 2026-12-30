@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/integrations"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/notify"
@@ -24,6 +25,7 @@ import (
 
 // Parts is everything the allowed plugins add.
 type Parts struct {
+	Kinds        []media.Kind // those of every plugin that is there: no script runs for them
 	Sources      []media.Provider
 	Integrations []any
 	Importers    []transfer.Converter
@@ -41,6 +43,14 @@ func Collect(set *plugins.Set, own Own) Parts {
 	out := Parts{Texts: map[string]map[string]string{}, Clashes: map[string][]string{}}
 	taken := map[string]bool{}
 	for _, p := range set.All() {
+		for _, d := range p.Lots {
+			if taken["lot."+string(d.ID)] {
+				out.Clashes[p.ID] = append(out.Clashes[p.ID], string(d.ID))
+				continue
+			}
+			taken["lot."+string(d.ID)] = true
+			out.Kinds = append(out.Kinds, kind(p.ID, d, out.Texts))
+		}
 		if p.Native || !set.State(p.ID).Allows(p) {
 			continue
 		}
@@ -109,6 +119,35 @@ func Collect(set *plugins.Set, own Own) Parts {
 		}
 	}
 	return out
+}
+
+// kind is a kind of works as ikki sees it. Its texts go to texts.
+func kind(plugin string, d plugins.Lot, texts map[string]map[string]string) media.Kind {
+	id := string(d.ID)
+	k := media.Kind{Lot: d.ID, Plugin: plugin, Icon: d.Icon, SVG: d.SVG, States: d.States, Parts: d.Parts, Card: d.Card, HasGenres: len(d.Genres) > 0}
+	texts["lot."+id] = d.Name
+	for w, text := range d.Words {
+		texts[i18n.WordKey(id, plugins.Words[w])] = text
+	}
+	for _, g := range d.Genres {
+		texts[i18n.GenreKey(g.In("en"))] = g
+	}
+	var fields func(where string, list []plugins.LotField) []media.KindField
+	fields = func(where string, list []plugins.LotField) (out []media.KindField) {
+		for _, f := range list {
+			x := media.KindField{Name: f.Name, Type: f.Type, Link: f.Link, Shared: f.Shared, Label: where + "." + f.Name}
+			x.Columns = fields(x.Label, f.Columns)
+			texts[x.Label] = f.Label
+			if len(f.Unit) > 0 {
+				x.Unit = x.Label + ".unit"
+				texts[x.Unit] = f.Unit
+			}
+			out = append(out, x)
+		}
+		return out
+	}
+	k.Fields, k.EntryFields = fields("field."+id, d.Fields), fields("entry_field."+id, d.EntryFields)
+	return k
 }
 
 // explain turns an error of a script into one the callers know.

@@ -98,7 +98,7 @@ func (s *Store) UserStats(ctx context.Context, userID, from, to string) (*Stats,
 		}
 	}
 	rows.Close()
-	for _, l := range media.Lots {
+	for _, l := range media.AllLots() {
 		if ls := byLot[l]; ls != nil {
 			st.Lots = append(st.Lots, *ls)
 			st.TotalMinutes += ls.Minutes

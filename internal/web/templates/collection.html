@@ -1,8 +1,8 @@
-{{define "title"}}{{if .Data.C.System}}{{t .Lang (printf "collection.system.%s" .Data.C.System)}}{{else}}{{.Data.C.Name}}{{end}} · ikki{{end}}
+{{define "title"}}{{listName .Lang "" .Data.C.System .Data.C.Name}} · ikki{{end}}
 {{define "content"}}
 {{$p := .}}{{$c := .Data.C}}{{$next := printf "/collections/%s" $c.ID}}
 <div class="row between mb">
-  <div><h1 style="margin:0">{{if $c.System}}{{t .Lang (printf "collection.system.%s" $c.System)}}{{else}}{{$c.Name}}{{end}}</h1>
+  <div><h1 style="margin:0">{{listName .Lang "" $c.System $c.Name}}</h1>
     <div class="dim small">{{$c.OwnerName}} · {{t .Lang "media.count" .Data.Total}}</div>
     {{with $c.Description}}<p>{{.}}</p>{{end}}</div>
   {{if eq $c.UserID .User.ID}}<div class="row">

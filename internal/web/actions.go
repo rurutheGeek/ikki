@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/store"
 )
@@ -32,9 +33,14 @@ func validEntityLot(lot string) bool {
 // gets today as its start (in progress) or finish (completed).
 func (s *Server) addSeen(ctx context.Context, u *store.User, m *store.Metadata, x store.Seen, def media.SeenState, fillDates bool) (string, error) {
 	x.UserID, x.MetadataID = u.ID, m.ID
-	if !validState(x.State) {
+	states := m.Lot.States()
+	if !slices.Contains(states, x.State) {
 		x.State = def
 	}
+	if !slices.Contains(states, x.State) {
+		x.State = states[0]
+	}
+	x.Extra.Fields = media.CleanFields(m.Lot, true, x.Extra.Fields)
 	if x.Progress == 0 {
 		x.Progress = store.ProgressFor(m, x.Extra)
 	}
@@ -63,9 +69,10 @@ func (s *Server) updateSeen(ctx context.Context, u *store.User, old *store.Seen,
 		return err
 	}
 	x.ID, x.UserID, x.MetadataID = old.ID, u.ID, old.MetadataID
-	if !validState(x.State) {
+	if !slices.Contains(m.Lot.States(), x.State) {
 		x.State = old.State
 	}
+	x.Extra.Fields = media.CleanFields(m.Lot, true, x.Extra.Fields)
 	if !progressGiven {
 		if p := store.ProgressFor(m, x.Extra); p > 0 {
 			x.Progress = p
@@ -229,6 +236,9 @@ func customDetails(d media.Details) (media.Details, error) {
 	var genres []string
 	for _, g := range d.Genres {
 		if g = strings.TrimSpace(g); g != "" {
+			if !d.Lot.Own() {
+				g = i18n.GenreName(g)
+			}
 			genres = append(genres, g)
 		}
 	}

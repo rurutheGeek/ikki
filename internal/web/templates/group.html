@@ -12,5 +12,5 @@
 {{$mine := ""}}{{range .Data.Reviews}}{{if eq .UserID $p.User.ID}}{{$mine = .}}{{end}}{{end}}
 <div class="card mb">{{template "review_form" (dict "P" $p "Lot" "metadata_group" "ID" $g.ID "Mine" $mine "Next" $next)}}</div>
 {{range .Data.Reviews}}{{template "review" (dict "R" . "P" $p "Next" $next)}}{{end}}
-{{template "collection_dialog" (dict "P" $p "Lot" "metadata_group" "ID" $g.ID "Collections" .Data.Collections "Next" $next)}}
+{{template "collection_dialog" (dict "P" $p "Lot" "metadata_group" "Kind" "" "ID" $g.ID "Collections" .Data.Collections "Next" $next)}}
 {{end}}

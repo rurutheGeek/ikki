@@ -86,8 +86,8 @@ func find(lang, key string) (string, bool) {
 	if m := added.Load(); m != nil {
 		texts := (*m)[key]
 		for _, l := range []string{lang, "en"} {
-			if texts[l] != "" {
-				return texts[l], true
+			if t, ok := texts[l]; ok {
+				return t, true
 			}
 		}
 		for _, l := range slices.Sorted(maps.Keys(texts)) {
@@ -95,6 +95,19 @@ func find(lang, key string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// WordKey is where a plugin puts what a kind of works calls key.
+func WordKey(lot, key string) string { return "word." + lot + "." + key }
+
+// Word is T, with the word a kind of works has of its own when there is one.
+func Word(lang, lot, key string, args ...any) string {
+	if k := WordKey(lot, key); lot != "" {
+		if _, ok := find(lang, k); ok {
+			key = k
+		}
+	}
+	return T(lang, key, args...)
 }
 
 // Name is the text of prefix+id, or the id itself: a source or integration

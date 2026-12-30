@@ -20,6 +20,7 @@ they see: other people's private reviews and collections stay hidden.
 |---|---|---|
 | GET | `/me` | You, the kinds and sources this server has |
 | PATCH | `/me` | Change your `name` and `preferences` (`language`, `color_scheme`, `review_scale`, `default_visibility`, `show_spoilers`, `disable_nsfw`, `disabled_lots`, `hidden_menu` (`dashboard`, `activity`, `collections`, `following`, `genres`, `calendar`, `statistics`, `compare`), `notifications`). Only the fields sent change |
+| GET | `/lots` | The kinds of works, those of plugins too: `id`, `name`, `enabled` for you, the `states` an entry can have, `sources`; of a plugin also `plugin`, `parts`, and the `fields` of a work and the `entry_fields` of an entry (`name`, `label`, `type`, `columns`) |
 | GET | `/users` | Everyone on this server (`id`, `name`) |
 | GET | `/users/{id}/summary` | How many works somebody reviewed (`works`), how many of them they rated (`rated`), the `average` (0 to 100), the works with 1 to 5 `stars`, the written `reviews`, and the works of each kind (`kinds`). Private reviews only count for you |
 | GET | `/users/{id}/ratings[?lot=anime][&stars=5][&genre=][&q=][&unrecorded=true][&sort=rating][&limit=][&offset=]` | The works somebody reviewed (`item`, `rating`, `posted_on`), newest first, or by `sort`: `rating` (best first), `lowest` or `title`. `stars` is 1 to 5 or `none`, `genre` an ID, `q` a part of the title. Private reviews are only in your own. `unrecorded=true` leaves out the works you have history or a rating of |
@@ -60,7 +61,8 @@ A work made by hand:
 }
 ```
 
-Only `lot` and `title` are required. A creator without a role is `Creator`.
+Only `lot` and `title` are required. A creator without a role is `Creator`. A kind that a
+plugin adds has its own fields in `"specifics": {"fields": {"address": "..."}}`; `/lots` lists them.
 
 ## History
 
@@ -86,7 +88,8 @@ Only `lot` and `title` are required. A creator without a role is `Creator`.
 `state` is `in_progress`, `on_a_hold`, `dropped` or `completed` (the default for a new
 entry). When `progress` is left out it follows the episode, chapter or volume. With
 `fill_dates`, a new entry without dates gets today as its start (in progress) or
-finish (completed). Completing a work also tells the integrations that push progress.
+finish (completed). The fields that a plugin's kind has for an entry are in `extra`:
+`"fields": {"orders": [{"item": "Ramen", "price": 980}]}`. Completing a work also tells the integrations that push progress.
 
 ## Reviews and replies
 

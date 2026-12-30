@@ -18,6 +18,14 @@ type SeenExtra struct {
 	PodcastEpisode int     `json:"podcast_episode,omitempty"`
 	Platform       string  `json:"platform,omitempty"`
 	Completion     string  `json:"completion,omitempty"` // video game: main | extra | complete
+	// Fields are those of a kind that a plugin adds.
+	Fields media.Fields `json:"fields,omitempty"`
+}
+
+// Equal reports whether two entries say the same.
+func (e SeenExtra) Equal(o SeenExtra) bool {
+	return e.Fields.Equal(o.Fields) && e.Season == o.Season && e.Episode == o.Episode && e.Chapter == o.Chapter && e.Volume == o.Volume &&
+		e.PodcastEpisode == o.PodcastEpisode && e.Platform == o.Platform && e.Completion == o.Completion
 }
 
 type Seen struct {

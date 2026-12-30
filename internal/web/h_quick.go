@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"sync"
 
@@ -89,17 +90,17 @@ func quickRatings(scale store.ReviewScale, current string) []quickChoice {
 }
 
 // quickLists are the lists the menu offers: not the ones that repeat the state.
-func (s *Server) quickLists(ctx context.Context, u *store.User, metadataID string) ([]quickList, error) {
+func (s *Server) quickLists(ctx context.Context, u *store.User, m *store.Metadata) ([]quickList, error) {
 	cols, err := s.Store.Collections(ctx, u.ID)
 	if err != nil {
 		return nil, err
 	}
 	var out []quickList
 	for _, c := range cols {
-		if c.System != "" && c.System != "owned" && c.System != "watchlist" || !c.CanEdit(u.ID) {
+		if c.System != "" && c.System != "owned" && c.System != "watchlist" || !listFits(m.Lot, c.System) || !c.CanEdit(u.ID) {
 			continue
 		}
-		_, on := s.Store.ListEntry(ctx, c.ID, metadataID)
+		_, on := s.Store.ListEntry(ctx, c.ID, m.ID)
 		out = append(out, quickList{ID: c.ID, Name: c.Name, System: c.System, On: on})
 	}
 	return out, nil
@@ -121,7 +122,7 @@ func (s *Server) writeQuick(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.serverError(w, r, err)
 		return
 	}
-	lists, err := s.quickLists(ctx, u, m.ID)
+	lists, err := s.quickLists(ctx, u, m)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -327,7 +328,7 @@ func (s *Server) quickRate(ctx context.Context, u *store.User, m *store.Metadata
 // quickState moves the latest history entry to a state. Starting a work that
 // was finished or dropped begins a new entry.
 func (s *Server) quickState(ctx context.Context, u *store.User, m *store.Metadata, state media.SeenState) (func(context.Context) error, error) {
-	if !validState(state) {
+	if !slices.Contains(m.Lot.States(), state) {
 		return nil, errEmpty
 	}
 	old := s.Store.LatestSeen(ctx, u.ID, m.ID)
@@ -369,11 +370,13 @@ func (s *Server) quickNext(ctx context.Context, u *store.User, m *store.Metadata
 // is left alone.
 func (s *Server) quickProgress(ctx context.Context, u *store.User, m *store.Metadata, r *http.Request) (func(context.Context) error, error) {
 	old := s.Store.LatestSeen(ctx, u.ID, m.ID)
-	next := seenFromForm(r)
-	next.State = media.InProgress
 	was := store.Seen{}
 	if old != nil {
 		was = *old
+	}
+	next := seenFromForm(r, m.Lot, was.Extra)
+	next.State = media.InProgress
+	if old != nil {
 		next.State, next.StartedOn, next.FinishedOn = old.State, old.StartedOn, old.FinishedOn
 	}
 	keepUnsent(&next, &was, r.PostForm)
@@ -381,7 +384,7 @@ func (s *Server) quickProgress(ctx context.Context, u *store.User, m *store.Meta
 	if !given {
 		next.Progress = was.Progress
 	}
-	if next.Extra == was.Extra && next.ManualMinutes == was.ManualMinutes && next.Progress == was.Progress {
+	if next.Extra.Equal(was.Extra) && next.ManualMinutes == was.ManualMinutes && next.Progress == was.Progress {
 		return nil, nil
 	}
 	return s.quickSeen(ctx, u, m, old, next, given)
@@ -394,7 +397,7 @@ func (s *Server) quickSeen(ctx context.Context, u *store.User, m *store.Metadata
 		return nil, err
 	}
 	noted, wanted := s.Store.ListEntry(ctx, watchlist, m.ID)
-	if next.State == media.InProgress && store.AtEnd(m, next.Extra) && (old == nil || old.Extra != next.Extra) {
+	if next.State == media.InProgress && store.AtEnd(m, next.Extra) && (old == nil || !old.Extra.Equal(next.Extra)) {
 		next.State = media.Completed
 	}
 	var back func(context.Context) error

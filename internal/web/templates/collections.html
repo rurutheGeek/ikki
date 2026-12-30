@@ -6,7 +6,7 @@
 <div class="stats">
   {{range .Data.Collections}}
   <a class="card stat" href="/collections/{{.ID}}" style="color:inherit;text-decoration:none">
-    <div><strong>{{if .System}}{{t $p.Lang (printf "collection.system.%s" .System)}}{{else}}{{.Name}}{{end}}</strong></div>
+    <div><strong>{{listName $p.Lang "" .System .Name}}</strong></div>
     <div class="n">{{.Count}}</div>
     <div class="dim small">{{if ne .UserID $p.User.ID}}{{icon "users"}} {{.OwnerName}}{{else if .Collaborators}}{{icon "users"}} {{len .Collaborators}}{{end}} {{with .Description}}{{.}}{{end}}</div>
   </a>

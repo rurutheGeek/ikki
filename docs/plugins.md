@@ -1,10 +1,14 @@
 # Plugins
 
-A plugin adds something ikki does not have. It is a folder with up to two scripts:
+A plugin adds something ikki does not have. It is a folder with a description and up to two
+scripts:
 
+- **Kinds of works** (`plugin.json` alone): restaurants, board games or whatever else is worth
+  a rating, with fields and words of their own. Everybody turns this on for themselves under
+  **Settings → Plugins**.
 - **In the browser** (`main.js`, `style.css`): a page of its own in the side menu, a section
   on the home page, a tab on every work, an entry in the quick menu, or another look.
-  Everybody turns this on for themselves under **Settings → Plugins**.
+  This too is turned on by everybody for themselves.
 - **On the server** (`server.js`): a source of works, an integration, an importer, a
   notification platform, or functions for its own script. An administrator allows this once,
   for everyone.
@@ -35,6 +39,7 @@ that anybody can add theirs to. The ones marked **Official** are made by ikki's 
 | [GOG](https://github.com/rurutheGeek/ikki-plugin-gog) | Adds the games you own on GOG |
 | [Epic Games](https://github.com/rurutheGeek/ikki-plugin-epic) | Adds the games you own on the Epic Games Store |
 | [Steam](https://github.com/rurutheGeek/ikki-plugin-steam) | Games from the Steam store, without a key, and the games you own there |
+| [Restaurants](https://github.com/rurutheGeek/ikki-plugin-restaurants) | Restaurants, cafes and bars as a kind of works, with what you ordered and its price. Needs ikki 0.3.0 |
 | [Fitness](https://github.com/rurutheGeek/ikki-plugin-fitness) | Workouts, templates, exercises and measurements. Takes over those of Ryot |
 | [Recommendations](https://github.com/rurutheGeek/ikki-plugin-recommendations) | Works you may like, from what you rated well and from what others on the server rated well |
 
@@ -79,6 +84,41 @@ zip, or copy the `plugins` folder too. Deleting a plugin keeps what it stored, f
 is installed again.
 
 ## Making one
+
+### A kind of works
+
+A plugin for board games. It has no script:
+
+`plugin.json`
+
+```json
+{
+  "id": "boardgames",
+  "name": {"en": "Board games", "ja": "ボードゲーム"},
+  "version": "1.0.0",
+  "author": "you",
+  "api": 1,
+  "lots": [{
+    "id": "board_game",
+    "name": {"en": "Board games", "ja": "ボードゲーム"},
+    "icon": "category",
+    "states": ["completed"],
+    "parts": ["release_date", "creators", "owned", "time_spent"],
+    "fields": [{"name": "players", "label": {"en": "Players", "ja": "人数"}}],
+    "entry_fields": [{"name": "winner", "label": {"en": "Winner", "ja": "勝者"}}],
+    "words": {
+      "completed": {"en": "Played", "ja": "遊んだ"},
+      "add_entry": {"en": "Add a game", "ja": "対戦を記録"},
+      "finished_on": {"en": "Date", "ja": "遊んだ日"}
+    }
+  }]
+}
+```
+
+Whoever turns it on has Board games in the menu, with a list, ratings, reviews, collections
+and statistics like the kinds ikki has itself. Works are added by hand, or found by a source
+in the plugin's [`server.js`](#serverjs) that has `board_game` among its `lots`. See
+[Kinds of works](#kinds-of-works) for all of it.
 
 ### In the browser
 
@@ -170,9 +210,10 @@ example for the browser, [Fitness](https://github.com/rurutheGeek/ikki-plugin-fi
 | `home` | Sections at the end of the home page. `page` names the page that "See all" opens |
 | `item_tabs` | Tabs on the page of every work |
 | `quick_actions` | Entries in the quick menu of every card |
+| `lots` | Kinds of works, see [below](#kinds-of-works) |
 | `records` | What of the stored data belongs into **Settings → Import and export**, see [below](#records) |
 
-Each of the first four is a list of entries with an `id` and a `title`. Names and titles are either one text
+Each of `pages`, `home`, `item_tabs` and `quick_actions` is a list of entries with an `id` and a `title`. Names and titles are either one text
 or one for each language: `{"en": "Notes", "ja": "メモ"}`. They are declared here so that
 the page has its final layout before the script runs.
 
@@ -182,7 +223,7 @@ What `server.js` adds is declared too:
 |---|---|
 | `hosts` | Where it connects to: `api.example.com`, `*.example.com` for everything below it, or `example.com:8443` for a port other than 80 and 443 |
 | `settings` | What an administrator fills in, for `ikki.settings` |
-| `sources` | Sources of works. `lots` are the kinds: `anime`, `manga`, `video_game`, `movie`, `show`, `book`, `audio_book`, `podcast`, `music`, `comic_book`, `visual_novel`. `site` is linked from the page of credits |
+| `sources` | Sources of works. `lots` are the kinds: `anime`, `manga`, `video_game`, `movie`, `show`, `book`, `audio_book`, `podcast`, `music`, `comic_book`, `visual_novel`, and those the plugin itself adds. `site` is linked from the page of credits |
 | `integrations` | Each user sets these up under **Settings → Integrations**. `kind` is `sink` (receives webhooks), `yank` (fetches every 10 minutes, or less often with `every`, in minutes) or `push` (is told what the user does). `login` is for a `yank` whose user [logs in](#logging-in) first |
 | `importers` | Under **Settings → Import and export** |
 | `notifications` | Platforms under **Settings → Notifications** |
@@ -196,9 +237,54 @@ The last three have `fields` for the user, in the same form as `settings`: `name
 (settings and integrations; `"on"` when checked) and `file` (one, for importers). The script
 may connect to an address filled into a `url`.
 
-A plugin needs at least one of `main.js`, `style.css` and `server.js`. `style.css` is loaded on every page; a
+A plugin needs at least one of `main.js`, `style.css`, `server.js` and `lots`. `style.css` is loaded on every page; a
 theme needs nothing else. Colors are CSS variables such as `--primary` and `--bg`, at the
 top of [`app.css`](../internal/web/static/app.css).
+
+### Kinds of works
+
+Each entry of `lots` has:
+
+| Field | Meaning |
+|---|---|
+| `id` | Lowercase letters, digits and `_`, and not one of ikki's kinds. Works are stored under it, so never change it. Required |
+| `name` | Required |
+| `icon` | As for `pages` |
+| `states` | Which of `in_progress`, `completed`, `on_a_hold` and `dropped` an entry of the history can have. All of them when left out. With only one the form does not ask |
+| `parts` | What works and entries of this kind have besides a title, description, image and genres: `release_date`, `creators`, `start_date`, `progress` (percent), `time_spent`, `watched_on` (a place or service), `owned` (the Owned collection). None when left out |
+| `fields` | Fields of a work |
+| `entry_fields` | Fields of an entry of the history |
+| `card` | The `name` of the field that cards show |
+| `genres` | The names of genres in each language, so that they can be typed and are shown in any of them. With this the list has a filter by genre |
+| `words` | What this kind calls differently |
+
+A field has a `name` (lowercase letters, digits and `_`), a `label` and a `type`:
+
+| `type` | |
+|---|---|
+| `text` | The default |
+| `number` | `unit` is written after it, such as `{"en": " min", "ja": "分"}` |
+| `url` | Shown as a link |
+| `date` | |
+| `rows` | For `entry_fields`: a table with as many rows as needed. `columns` are its fields. The first number among them is added up |
+
+`link` makes a text, a number or a date a link: an https address in which `{value}` and
+`{title}` are replaced by the value and the title of the work. What is in `entry_fields` is
+for the user alone, unless the field has `"shared": true`: then others see it with a review
+they can see.
+
+`words` replaces `in_progress`, `completed`, `on_a_hold`, `dropped`, `unseen` (the states),
+`watchlist`, `owned` (the collections), `title`, `creators`, `release_date`, `add_entry` (the
+button), `started_on`, `finished_on`, `watched_on`, `time_spent`, and the orders of the list
+`by_title`, `by_times`, `by_time_spent` and `by_release_date`.
+
+No script runs for a kind, so an administrator does not have to allow it. When the plugin is
+removed, the works and what people recorded stay, and are complete again once it is back.
+A field that a new version no longer declares is dropped when its work or entry is saved the
+next time.
+
+[Restaurants](https://github.com/rurutheGeek/ikki-plugin-restaurants) is an example with a
+source and rows.
 
 ### Records
 
@@ -248,7 +334,7 @@ are empty.
 
 | | Gets | Answers |
 |---|---|---|
-| `search` | `lot`, `query`, `page` (from 1) | `{items, total, has_next}`. An item has `identifier` and `title` (required, text), `title_ja`, `image`, `publish_year` |
+| `search` | `lot`, `query`, `page` (from 1) | `{items, total, has_next}`. An item has `identifier` and `title` (required, text), `title_ja`, `image`, `publish_year`, `note` (a short text that tells items with the same title apart) |
 | `details` | `lot`, `identifier` | A work, or `null` when there is none |
 | `group` | `lot`, `identifier` | A series: `title`, `description`, `images`, `source_url`, `items`. Optional |
 | `person` | `identifier` | `name`, `description`, `gender`, `birth_date`, `death_date`, `place`, `website`, `images`, `source_url`, `works` (`{item, role, character, release, upcoming, minor}`, see below), `undated`. Optional |
@@ -271,6 +357,7 @@ character, image}`, for people with a page), `free_creators` (`{name, role}`, fo
 | Shows | `seasons` (`{number, name, publish_date, image, episodes: [{number, name, publish_date, runtime, image, overview}]}`) |
 | Podcasts | `total_podcast_episodes`, `podcast_episodes` (`{number, id, title, publish_date, runtime, overview, image}`) |
 | Visual novels | `length` (minutes) |
+| Kinds of a plugin | `fields` (`{name: value}`) |
 
 Cards show how much is out from `production_status` and `specifics`. The states ikki knows are
 `finished`, `ongoing`, `hiatus`, `cancelled`, `upcoming`, `in production` and `released`; any other

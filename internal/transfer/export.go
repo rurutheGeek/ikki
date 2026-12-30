@@ -119,7 +119,7 @@ func Export(ctx context.Context, st *store.Store, userID string, w io.Writer) er
 				s := Seen{State: string(x.State), Progress: ptr(x.Progress), StartedOn: tptr(x.StartedOn), EndedOn: tptr(x.FinishedOn),
 					ShowSeasonNumber: iptr(x.Extra.Season), MangaVolumeNumber: iptr(x.Extra.Volume),
 					MangaChapterNumber: fptr(x.Extra.Chapter), PodcastEpisodeNumber: iptr(x.Extra.PodcastEpisode),
-					Platform: x.Extra.Platform, Completion: x.Extra.Completion}
+					Platform: x.Extra.Platform, Completion: x.Extra.Completion, Fields: x.Extra.Fields}
 				if m.Lot == media.Show {
 					s.ShowEpisodeNumber = iptr(x.Extra.Episode)
 				} else if m.Lot == media.Anime {

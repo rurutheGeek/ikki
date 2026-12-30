@@ -56,6 +56,7 @@ SQLite is the only database; PostgreSQL and Redis are not needed. ikki ships as 
 | One search for every kind of work | ✅ | ❌ |
 | Machine translation of descriptions (English to Japanese, on your server) | ✅ | ❌ |
 | Plugins that add features | ✅ | ❌ |
+| Kinds of your own, such as restaurants | Plugin | ❌ |
 | Interface in several languages (one JSON file adds a language) | ✅ | ❌ |
 | Logging in with a passkey | ✅ | ❌ |
 | Private memo on each work | ✅ | ❌ |

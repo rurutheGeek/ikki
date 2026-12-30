@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/rurutheGeek/ikki/internal/auth"
@@ -12,10 +13,15 @@ import (
 )
 
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, u *store.User) {
-	s.render(w, r, "settings", map[string]any{"Languages": i18n.Languages, "AllLots": media.Lots,
+	s.render(w, r, "settings", map[string]any{"Languages": i18n.Languages, "AllLots": offeredLots(u),
 		"MenuTop": menuItems(u, "top"), "MenuLibrary": menuItems(u, "library"),
 		"LocalAuth": !s.Cfg.LocalAuthDisabled,
 		"Scales":    []store.ReviewScale{store.OutOfFive, store.OutOfTen, store.OutOfHundred, store.ThreePointSmiley}})
+}
+
+// offeredLots are the kinds a user turns on and off in the settings.
+func offeredLots(u *store.User) []media.Lot {
+	return slices.DeleteFunc(media.AllLots(), func(l media.Lot) bool { return !u.Preferences.LotOffered(l) })
 }
 
 func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -41,8 +47,9 @@ func (s *Server) preferencesPost(w http.ResponseWriter, r *http.Request, u *stor
 	for _, l := range r.Form["lots"] {
 		enabled[l] = true
 	}
-	p.DisabledLots = nil
-	for _, l := range media.Lots {
+	offered := offeredLots(u) // one the form did not ask about stays as it was
+	p.DisabledLots = slices.DeleteFunc(slices.Clone(p.DisabledLots), func(l media.Lot) bool { return slices.Contains(offered, l) })
+	for _, l := range offered {
 		if !enabled[string(l)] {
 			p.DisabledLots = append(p.DisabledLots, l)
 		}

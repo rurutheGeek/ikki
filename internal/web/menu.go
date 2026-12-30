@@ -36,7 +36,7 @@ func shownMenu(u *store.User, group string) []menuItem {
 
 func shownLots(u *store.User) []media.Lot {
 	var out []media.Lot
-	for _, l := range media.Lots {
+	for _, l := range media.AllLots() {
 		if u == nil || u.Preferences.LotEnabled(l) {
 			out = append(out, l)
 		}

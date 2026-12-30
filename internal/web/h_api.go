@@ -93,6 +93,7 @@ func (s *Server) apiRoutes(mux *http.ServeMux) {
 	// works
 	h("GET /api/v1/search", s.apiSearch)
 	h("POST /api/v1/items", s.apiOpen)
+	h("GET /api/v1/lots", s.apiLots)
 	h("POST /api/v1/items/custom", s.apiCustomCreate)
 	h("GET /api/v1/items/{id}", s.apiItem)
 	h("PATCH /api/v1/items/{id}", s.apiCustomUpdate)
@@ -260,6 +261,41 @@ func toAPICollection(c *store.Collection) apiCollectionOut {
 func (s *Server) apiMe(w http.ResponseWriter, r *http.Request, u *store.User) {
 	writeJSON(w, 200, map[string]any{"id": u.ID, "name": u.Name, "admin": u.IsAdmin(), "preferences": u.Preferences,
 		"lots": s.Registry.EnabledLots(), "sources": s.Registry.Sources()})
+}
+
+type apiField struct {
+	Name    string     `json:"name"`
+	Label   string     `json:"label"`
+	Type    string     `json:"type"`
+	Shared  bool       `json:"shared,omitempty"`
+	Columns []apiField `json:"columns,omitempty"`
+}
+
+func toAPIFields(lang string, fs []media.KindField) []apiField {
+	out := []apiField{}
+	for _, f := range fs {
+		x := apiField{Name: f.Name, Label: i18n.T(lang, f.Label), Type: f.Type, Shared: f.Shared}
+		if len(f.Columns) > 0 {
+			x.Columns = toAPIFields(lang, f.Columns)
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
+// apiLots lists the kinds of works, ikki's own and those of plugins.
+func (s *Server) apiLots(w http.ResponseWriter, r *http.Request, u *store.User) {
+	lang := s.lang(r)
+	out := []map[string]any{}
+	for _, l := range media.AllLots() {
+		x := map[string]any{"id": l, "name": lotName(lang, l), "enabled": u.Preferences.LotEnabled(l), "states": l.States(), "sources": append([]media.Source{}, s.Registry.SourcesFor(l)...)}
+		if k := media.KindOf(l); k != nil {
+			x["plugin"], x["parts"] = k.Plugin, append([]string{}, k.Parts...)
+			x["fields"], x["entry_fields"] = toAPIFields(lang, k.Fields), toAPIFields(lang, k.EntryFields)
+		}
+		out = append(out, x)
+	}
+	writeJSON(w, 200, out)
 }
 
 // apiMeUpdate changes your name and preferences. Only the fields sent change.
@@ -613,7 +649,7 @@ func (s *Server) apiCustomUpdate(w http.ResponseWriter, r *http.Request, u *stor
 		apiErr(w, 400, "only works entered by hand can be edited; use /refresh for the rest")
 		return
 	}
-	if m.CreatedByUserID != u.ID && !u.IsAdmin() {
+	if !canEdit(u, m) {
 		apiErr(w, 403, "only the person who made this work can edit it")
 		return
 	}
@@ -621,13 +657,7 @@ func (s *Server) apiCustomUpdate(w http.ResponseWriter, r *http.Request, u *stor
 	if !decode(w, r, &in) {
 		return
 	}
-	d := media.Details{Lot: m.Lot, Source: media.Custom, Identifier: m.Identifier, Title: m.Title, OriginalTitle: m.OriginalTitle,
-		Description: m.Description, PublishYear: m.PublishYear, PublishDate: m.PublishDate, Images: m.Images,
-		FreeCreators: m.FreeCreators, Specifics: m.Specifics}
-	gs, _ := s.Store.MetadataGenres(ctx, m.ID)
-	for _, g := range gs {
-		d.Genres = append(d.Genres, g.Name)
-	}
+	d := s.detailsOf(ctx, m)
 	in.apply(&d)
 	d, err = customDetails(d)
 	if err != nil {

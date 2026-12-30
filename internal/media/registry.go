@@ -93,7 +93,7 @@ func (r *Registry) SourcesFor(l Lot) []Source {
 // EnabledLots returns lots with at least one provider. Custom media is always allowed.
 func (r *Registry) EnabledLots() []Lot {
 	var out []Lot
-	for _, l := range Lots {
+	for _, l := range AllLots() {
 		if len(r.SourcesFor(l)) > 0 {
 			out = append(out, l)
 		}

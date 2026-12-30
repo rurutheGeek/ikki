@@ -37,6 +37,7 @@ func (s *Server) ApplyPlugins() {
 		},
 	})
 	i18n.SetAdded(parts.Texts)
+	media.SetKinds(parts.Kinds)
 	s.Registry.SetAdded(parts.Sources)
 	s.Integrations.SetAdded(parts.Integrations...)
 	s.Imports.SetAdded(parts.Importers...)

@@ -56,7 +56,7 @@ type ServerPart struct {
 	Notifications []Link   `json:"notifications"`
 }
 
-func (v *ServerPart) check() error {
+func (v *ServerPart) check(own []Lot) error {
 	for _, h := range v.Hosts {
 		if !hostPattern.MatchString(h) {
 			return fmt.Errorf("hosts: %q is not a host such as api.example.com or *.example.com", h)
@@ -80,7 +80,7 @@ func (v *ServerPart) check() error {
 		}
 		seen[x.ID] = true
 		for _, l := range x.Lots {
-			if _, ok := media.ParseLot(string(l)); !ok {
+			if !l.Own() && !slices.ContainsFunc(own, func(x Lot) bool { return x.ID == l }) {
 				return fmt.Errorf("sources: %s: there is no lot %q", x.ID, l)
 			}
 		}

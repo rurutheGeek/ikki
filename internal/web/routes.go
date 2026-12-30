@@ -33,6 +33,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /open/quick", s.requireUser(s.newResultMenu))
 	mux.HandleFunc("POST /open/quick", s.requireUser(s.newResultSave))
 	mux.HandleFunc("GET /item/{id}", s.requireUser(s.itemPage))
+	mux.HandleFunc("GET /item/{id}/edit", s.requireUser(s.customEdit))
+	mux.HandleFunc("POST /item/{id}/edit", s.requireUser(s.customEditPost))
 	mux.HandleFunc("POST /item/{id}/refresh", s.requireUser(s.itemRefresh))
 	mux.HandleFunc("POST /item/{id}/delete", s.requireUser(s.itemDelete))
 	mux.HandleFunc("GET /item/{id}/quick", s.requireUser(s.quickMenu))

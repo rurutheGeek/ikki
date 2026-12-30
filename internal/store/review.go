@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -43,6 +44,7 @@ type ReviewProgress struct {
 	Position  SeenExtra       `json:"position"`            // of the latest entry
 	Minutes   int             `json:"minutes,omitempty"`   // of all entries
 	Platforms []string        `json:"platforms,omitempty"` // of all entries
+	Lot       media.Lot       `json:"-"`                   // of the work
 }
 
 type ReviewComment struct {
@@ -126,6 +128,14 @@ func (s *Store) reviewProgress(ctx context.Context, r *Review) *ReviewProgress {
 		if x.Extra.Platform != "" && !slices.Contains(p.Platforms, x.Extra.Platform) {
 			p.Platforms = append(p.Platforms, x.Extra.Platform)
 		}
+	}
+	if p != nil {
+		s.DB.QueryRowContext(ctx, `SELECT lot FROM metadata WHERE id = ?`, r.EntityID).Scan(&p.Lot)
+		k := media.KindOf(p.Lot)
+		maps.DeleteFunc(p.Position.Fields, func(name string, _ media.Value) bool {
+			f := k.Field(name, true)
+			return f == nil || !f.Shared
+		})
 	}
 	return p
 }

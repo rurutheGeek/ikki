@@ -65,6 +65,8 @@ type Seen struct {
 	Platform             string     `json:"platform,omitempty"`   // ikki only
 	Completion           string     `json:"completion,omitempty"` // ikki only
 
+	Fields media.Fields `json:"fields,omitempty"` // ikki only: of a kind that a plugin adds
+
 	newestFirst bool // read from a file of Ryot
 }
 

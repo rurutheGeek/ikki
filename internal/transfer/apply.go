@@ -150,6 +150,7 @@ func Apply(ctx context.Context, st *store.Store, userID string, in CompleteExpor
 				x.ProviderWatchedOn = strings.Join(s.ProvidersConsumedOn, ", ")
 			}
 			x.Extra.Platform, x.Extra.Completion = s.Platform, s.Completion
+			x.Extra.Fields = media.CleanFields(m.Lot, true, s.Fields)
 			if k := seenKey(x); known[k] > 0 {
 				known[k]--
 				continue
@@ -238,7 +239,8 @@ func knownSeen(ctx context.Context, d *sql.DB, userID, mid string) (map[string]i
 
 // seenKey is what makes two entries the same. How far somebody is counts only
 // for what is finished: they may have gone on since the file was written. The
-// platform and the completion do not count, because older files lack them.
+// platform and the completion do not count, because older files lack them, and neither do the
+// fields of a kind of a plugin, which are filled in later at times.
 func seenKey(x store.Seen) string {
 	key := fmt.Sprint(x.State, "|", db.ParseTime(x.StartedOn).Unix(), "|", db.ParseTime(x.FinishedOn).Unix())
 	if e := x.Extra; x.State == media.Completed {

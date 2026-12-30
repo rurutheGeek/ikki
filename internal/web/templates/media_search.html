@@ -2,12 +2,12 @@
 {{define "content"}}
 {{$p := .}}{{$d := .Data}}
 <div class="row between mb">
-  <h1 style="margin:0">{{icon (lotIcon $d.Lot)}} {{lotName .Lang $d.Lot}}</h1>
+  <h1 style="margin:0">{{lotIcon $d.Lot}} {{lotName .Lang $d.Lot}}</h1>
   <a class="btn outline" href="/media/{{$d.Lot}}">{{t .Lang "media.my_list"}}</a>
 </div>
 {{if $d.Sources}}
 <form method="get" class="card row mb search-form">
-  <input name="q" value="{{$d.Q}}" placeholder="{{t .Lang "media.search_placeholder"}}" class="grow" autofocus>
+  <input name="q" value="{{$d.Q}}" placeholder="{{if ownLot $d.Lot}}{{t .Lang "media.search_placeholder"}}{{else}}{{word .Lang $d.Lot "custom.title"}}{{end}}" class="grow" autofocus>
   {{if gt (len $d.Sources) 1}}
   <select name="source" style="width:auto">{{range $d.Sources}}<option value="{{.}}" {{if eq . $d.Source}}selected{{end}}>{{sourceName $p.Lang .}}</option>{{end}}</select>
   {{else}}<span class="badge gray">{{sourceName .Lang $d.Source}}</span><input type="hidden" name="source" value="{{$d.Source}}">{{end}}
@@ -26,7 +26,7 @@
 {{else if $d.Q}}<p class="dim">{{t .Lang "media.no_results"}}</p>{{end}}
 {{else}}
 <div class="card stack"><p>{{t .Lang "media.no_source"}}</p>
-  {{if .User.IsAdmin}}<div><a class="btn" href="/settings/sources">{{t .Lang "media.set_source"}}</a></div>{{end}}</div>
+  {{if .User.IsAdmin}}<div><a class="btn" href="{{with $d.Plugin}}/settings/plugins/{{.}}{{else}}/settings/sources{{end}}">{{t .Lang "media.set_source"}}</a></div>{{end}}</div>
 {{end}}
 <p class="mt small dim"><a href="/media/{{$d.Lot}}/create">{{t .Lang "media.create_custom"}}</a></p>
 {{end}}

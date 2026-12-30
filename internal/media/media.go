@@ -24,7 +24,8 @@ const (
 	VisualNovel Lot = "visual_novel"
 )
 
-// Lots is the display order.
+// Lots are the kinds of ikki itself, in display order. AllLots has those of
+// plugins as well.
 var Lots = []Lot{Anime, Manga, VideoGame, Movie, Show, Book, AudioBook, Podcast, Music, ComicBook, VisualNovel}
 
 func ParseLot(s string) (Lot, bool) {
@@ -32,6 +33,9 @@ func ParseLot(s string) (Lot, bool) {
 		if string(l) == s {
 			return l, true
 		}
+	}
+	if k := KindOf(Lot(s)); k != nil {
+		return k.Lot, true
 	}
 	return "", false
 }
@@ -96,6 +100,7 @@ type SearchItem struct {
 	TitleJa     string `json:"title_ja,omitempty"`
 	Image       string `json:"image,omitempty"`
 	PublishYear int    `json:"publish_year,omitempty"`
+	Note        string `json:"note,omitempty"` // tells results with the same title apart
 }
 
 type SearchResults struct {
@@ -180,6 +185,8 @@ type Specifics struct {
 	// music
 	Album            string `json:"album,omitempty"`
 	ByVariousArtists bool   `json:"by_various_artists,omitempty"`
+	// kinds of plugins
+	Fields Fields `json:"fields,omitempty"`
 }
 
 type AiringEpisode struct {

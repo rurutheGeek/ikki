@@ -12,7 +12,8 @@
     {{with $x.Author}}<tr><th>{{t $p.Lang "plugins.author"}}</th><td>{{.}}</td></tr>{{end}}
     {{with $x.GitHub.URL}}<tr><th>GitHub</th><td><a href="{{.}}" target="_blank" rel="noopener noreferrer">{{$x.GitHub.Repo}}</a></td></tr>{{end}}
     {{with $x.Homepage}}<tr><th>{{t $p.Lang "plugins.homepage"}}</th><td><a href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a></td></tr>{{end}}
-    <tr><th>{{t .Lang "plugins.runs_in"}}</th><td><div class="row">{{if $x.Script}}<span class="badge">{{t .Lang "plugins.browser"}}</span>{{end}}{{if $x.Style}}<span class="badge">{{t .Lang "plugins.look"}}</span>{{end}}{{if $x.Server}}<span class="badge">{{t .Lang "plugins.server"}}</span>{{end}}</div></td></tr>
+    {{if or $x.Script $x.Style $x.Server}}<tr><th>{{t .Lang "plugins.runs_in"}}</th><td><div class="row">{{if $x.Script}}<span class="badge">{{t .Lang "plugins.browser"}}</span>{{end}}{{if $x.Style}}<span class="badge">{{t .Lang "plugins.look"}}</span>{{end}}{{if $x.Server}}<span class="badge">{{t .Lang "plugins.server"}}</span>{{end}}</div></td></tr>{{end}}
+    {{with $x.Lots}}<tr><th>{{t $p.Lang "plugins.kinds"}}</th><td>{{range .}}<div>{{.Name.In $p.Lang}}</div>{{end}}</td></tr>{{end}}
     {{with $x.Sources}}<tr><th>{{t $p.Lang "settings.sources"}}</th><td>{{range .}}<div class="row">{{.Name.In $p.Lang}} {{range .Lots}}<span class="badge gray">{{lotName $p.Lang .}}</span>{{end}}</div>{{end}}</td></tr>{{end}}
     {{with $x.Integrations}}<tr><th>{{t $p.Lang "settings.integrations"}}</th><td>{{range .}}<div class="row">{{.Name.In $p.Lang}} <span class="badge gray">{{t $p.Lang (printf "integration.kind.%s" .Kind)}}</span></div>{{end}}</td></tr>{{end}}
     {{with $x.Importers}}<tr><th>{{t $p.Lang "import.title"}}</th><td>{{range .}}<div>{{.Name.In $p.Lang}}</div>{{end}}</td></tr>{{end}}

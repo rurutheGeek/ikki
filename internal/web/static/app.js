@@ -110,5 +110,36 @@
     var tpl = document.getElementById(t.dataset.addField);
     t.parentNode.insertBefore(tpl.content.cloneNode(true), t);
   });
+
+  // fields with rows, such as what was ordered and its price
+  function sumRows(box) {
+    var out = box.querySelector("[data-row-sum]"), first = box.querySelector("[data-number]");
+    if (!out || !first) return;
+    var total = 0;
+    box.querySelectorAll('[name="' + first.name + '"]').forEach(function (i) {
+      total += parseFloat(i.value.normalize("NFKC").replace(/[,\s]/g, "")) || 0;
+    });
+    out.textContent = (Math.round(total * 100) / 100).toLocaleString(document.documentElement.lang || undefined) + first.dataset.number;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-row-add], [data-row-remove]");
+    if (!b) return;
+    var box = b.closest("[data-rows]"), row = b.closest(".cells");
+    if (!row) {
+      var tpl = box.querySelector("template");
+      tpl.before(tpl.content.cloneNode(true));
+      tpl.previousElementSibling.querySelector("input").focus();
+    } else if (box.querySelectorAll(".cells").length > 1) {
+      row.remove();
+    } else {
+      row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+    }
+    sumRows(box);
+  });
+  document.addEventListener("input", function (e) {
+    var box = e.target.closest("[data-rows]");
+    if (box) sumRows(box);
+  });
+  document.querySelectorAll("[data-rows]").forEach(sumRows);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
 })();

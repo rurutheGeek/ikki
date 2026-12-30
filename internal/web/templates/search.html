@@ -17,6 +17,6 @@
 {{end}}
 
 {{define "search_part"}}{{$lang := .Lang}}{{$scale := .Scale}}
-<section class="mb"><div class="row between"><h2>{{icon (lotIcon .Lot)}} {{lotName .Lang .Lot}}</h2><a class="small" href="/media/{{.Lot}}/search?q={{.Q}}">{{t .Lang "action.see_all"}}</a></div>
+<section class="mb"><div class="row between"><h2>{{lotIcon .Lot}} {{lotName .Lang .Lot}}</h2><a class="small" href="/media/{{.Lot}}/search?q={{.Q}}">{{t .Lang "action.see_all"}}</a></div>
 {{if .Failed}}<p class="dim">{{t .Lang "search.failed"}}</p>{{else}}<div class="hscroll">{{range .Results}}{{template "result" (dict "R" . "Lang" $lang "Scale" $scale)}}{{end}}</div>{{end}}</section>
 {{end}}

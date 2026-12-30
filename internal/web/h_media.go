@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/db"
+	"github.com/rurutheGeek/ikki/internal/i18n"
 	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/notify"
 	"github.com/rurutheGeek/ikki/internal/store"
@@ -64,7 +65,12 @@ func (s *Server) mediaList(w http.ResponseWriter, r *http.Request, u *store.User
 	s.Store.AddMemos(r.Context(), u.ID, items)
 	s.addOthers(r.Context(), u, items)
 	cols, _ := s.Store.Collections(r.Context(), u.ID)
-	s.render(w, r, "media_list", map[string]any{"Lot": lot, "Items": items, "Total": total, "Page": pg,
+	var genres []store.Genre
+	if k := media.KindOf(lot); k != nil && k.HasGenres {
+		genres, _ = s.Store.LibraryGenres(r.Context(), u.ID, lot)
+	}
+	cols = slices.DeleteFunc(cols, func(c *store.Collection) bool { return !listFits(lot, c.System) })
+	s.render(w, r, "media_list", map[string]any{"States": filterStates(lot), "Genres": genres, "CanSearch": lot.Own() || len(s.Registry.SourcesFor(lot)) > 0, "Lot": lot, "Items": items, "Total": total, "Page": pg,
 		"Pages": (total + pageSize - 1) / pageSize, "Filter": f, "Collections": cols, "Query": q})
 }
 
@@ -81,7 +87,11 @@ func (s *Server) mediaSearch(w http.ResponseWriter, r *http.Request, u *store.Us
 	}
 	query := strings.TrimSpace(q.Get("q"))
 	pg := min(max(atoi(q.Get("page"), 1), 1), maxSearchPage)
-	data := map[string]any{"Lot": lot, "Sources": sources, "Source": src, "Q": query, "Page": pg}
+	var plugin string // the one to allow for a source of its own kind
+	if k := media.KindOf(lot); k != nil {
+		plugin = k.Plugin
+	}
+	data := map[string]any{"Plugin": plugin, "Lot": lot, "Sources": sources, "Source": src, "Q": query, "Page": pg}
 	if query != "" && src != "" {
 		p, _ := s.Registry.Get(src)
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -262,7 +272,8 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 		}
 	}
 	s.Store.AddOthers(ctx, u.ID, []*store.Metadata{m})
-	lists, _ := s.quickLists(ctx, u, m.ID)
+	cols = slices.DeleteFunc(cols, func(c *store.Collection) bool { return !listFits(m.Lot, c.System) })
+	lists, _ := s.quickLists(ctx, u, m)
 	marks, _ := s.Store.CardMarks(ctx, u.ID, m.ID)
 	scale := u.Preferences.ReviewScale
 	rating := ratingInputValue(scale, marks.Rating)
@@ -270,7 +281,7 @@ func (s *Server) itemPage(w http.ResponseWriter, r *http.Request, u *store.User)
 		"Suggestions": s.cards(ctx, u, sugg), "History": history, "Reviews": listed, "ReviewOf": reviewOf, "Mine": mine,
 		"Marks": marks, "Choices": quickRatings(scale, rating), "Rating": rating, "Lists": lists,
 		"Collections": cols, "Memo": marks.Memo, "Avg": avg, "NRatings": nRatings,
-		"InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
+		"CanEdit": canEdit(u, m), "InLibrary": s.Store.InLibrary(ctx, u.ID, m.ID), "FetchError": fetchErr, "Today": time.Now().Format("2006-01-02"),
 		"Translated": s.translatedDescription(ctx, r, m)})
 }
 
@@ -300,7 +311,11 @@ func (s *Server) itemDelete(w http.ResponseWriter, r *http.Request, u *store.Use
 		return
 	}
 	setFlash(w, "flash.deleted")
-	http.Redirect(w, r, "/media/"+string(m.Lot), http.StatusSeeOther)
+	to := "/media/" + string(m.Lot)
+	if _, ok := media.ParseLot(string(m.Lot)); !ok { // its plugin is gone
+		to = "/"
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
 // keepUnsent keeps what a form did not ask about. The state buttons send only
@@ -377,7 +392,10 @@ func (s *Server) memoSave(w http.ResponseWriter, r *http.Request, u *store.User)
 	back(w, r, "/item/"+m.ID)
 }
 
-func seenFromForm(r *http.Request) store.Seen {
+// seenFromForm reads an entry of the history. Fields of the kind that were not
+// sent stay as in old.
+func seenFromForm(r *http.Request, l media.Lot, old store.SeenExtra) store.Seen {
+	r.ParseForm()
 	return store.Seen{
 		State:      media.SeenState(r.FormValue("state")),
 		Progress:   atof(r.FormValue("progress")),
@@ -387,7 +405,7 @@ func seenFromForm(r *http.Request) store.Seen {
 			Season: atoi(r.FormValue("season"), 0), Episode: atoi(r.FormValue("episode"), 0),
 			Chapter: atof(r.FormValue("chapter")), Volume: atoi(r.FormValue("volume"), 0),
 			PodcastEpisode: atoi(r.FormValue("podcast_episode"), 0), Platform: strings.TrimSpace(r.FormValue("platform")),
-			Completion: r.FormValue("completion"),
+			Completion: r.FormValue("completion"), Fields: fieldsFromForm(r.Form, l, true, old.Fields),
 		},
 		ManualMinutes:     minutesFromInput(r.FormValue("hours"), r.FormValue("minutes")),
 		ProviderWatchedOn: strings.TrimSpace(r.FormValue("provider_watched_on")),
@@ -408,7 +426,7 @@ func (s *Server) seenAdd(w http.ResponseWriter, r *http.Request, u *store.User) 
 		s.serverError(w, r, err)
 		return
 	}
-	if _, err := s.addSeen(r.Context(), u, m, seenFromForm(r), media.InProgress, r.FormValue("dates") != "none"); err != nil {
+	if _, err := s.addSeen(r.Context(), u, m, seenFromForm(r, m.Lot, store.SeenExtra{}), media.InProgress, r.FormValue("dates") != "none"); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -422,7 +440,12 @@ func (s *Server) seenUpdate(w http.ResponseWriter, r *http.Request, u *store.Use
 		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
 		return
 	}
-	x := seenFromForm(r)
+	m, err := s.Store.Metadata(r.Context(), old.MetadataID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	x := seenFromForm(r, m.Lot, old.Extra)
 	keepUnsent(&x, old, r.PostForm)
 	if err := s.updateSeen(r.Context(), u, old, x, r.FormValue("progress") != ""); err != nil {
 		s.serverError(w, r, err)
@@ -451,7 +474,72 @@ func (s *Server) customPage(w http.ResponseWriter, r *http.Request, u *store.Use
 	if !ok {
 		return
 	}
-	s.render(w, r, "custom", map[string]any{"Lot": lot})
+	s.showCustom(w, r, media.Details{Lot: lot}, nil, "")
+}
+
+// showCustom is the form of a work entered by hand: a new one, or edit.
+func (s *Server) showCustom(w http.ResponseWriter, r *http.Request, d media.Details, edit *store.Metadata, problem string) {
+	if problem != "" {
+		w.WriteHeader(http.StatusBadRequest)
+	}
+	var genres []string
+	for _, g := range d.Genres {
+		if g = strings.TrimSpace(g); g != "" {
+			genres = append(genres, i18n.Genre(s.lang(r), g))
+		}
+	}
+	s.render(w, r, "custom", map[string]any{"Lot": d.Lot, "D": d, "Genres": strings.Join(genres, ", "), "Edit": edit, "Error": problem})
+}
+
+// customFromForm changes d to what the form says.
+func (s *Server) customFromForm(r *http.Request, d media.Details) (media.Details, error) {
+	r.ParseForm()
+	d.Title, d.Description = r.FormValue("title"), strings.TrimSpace(r.FormValue("description"))
+	d.PublishYear, d.PublishDate = atoi(r.FormValue("publish_year"), 0), r.FormValue("publish_date")
+	d.Images = append([]string{r.FormValue("image")}, d.Images[min(len(d.Images), 1):]...)
+	var genres []string
+	for _, g := range strings.Split(r.FormValue("genres"), ",") {
+		g = strings.TrimSpace(g)
+		for _, was := range d.Genres { // shown in the language of the user, kept as it was
+			if g != "" && i18n.Genre(s.lang(r), was) == g {
+				g = was
+			}
+		}
+		genres = append(genres, g)
+	}
+	d.Genres = genres
+	var creators []media.FreeCreator
+	for _, c := range strings.Split(r.FormValue("creators"), ",") {
+		x := media.FreeCreator{Name: strings.TrimSpace(c)}
+		if i := slices.IndexFunc(d.FreeCreators, func(o media.FreeCreator) bool { return o.Name == x.Name }); i >= 0 {
+			x = d.FreeCreators[i]
+		}
+		creators = append(creators, x)
+	}
+	d.FreeCreators = creators
+	sp := &d.Specifics
+	sp.Fields = fieldsFromForm(r.Form, d.Lot, false, sp.Fields)
+	if d.Lot.Own() {
+		sp.Episodes = atoi(r.FormValue("episodes"), 0)
+		sp.Chapters = atof(r.FormValue("chapters"))
+		sp.Volumes = atoi(r.FormValue("volumes"), 0)
+		sp.Pages = atoi(r.FormValue("pages"), 0)
+		sp.Runtime = atoi(r.FormValue("runtime"), 0)
+		sp.Platforms = nil
+		for _, x := range strings.Split(r.FormValue("platforms"), ",") {
+			if x = strings.TrimSpace(x); x != "" {
+				sp.Platforms = append(sp.Platforms, x)
+			}
+		}
+	}
+	return customDetails(d)
+}
+
+func customProblem(err error) string {
+	if errors.Is(err, errTooLong) {
+		return "error.too_long"
+	}
+	return "custom.title_required"
 }
 
 func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -459,33 +547,9 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 	if !ok {
 		return
 	}
-	d := media.Details{Lot: lot, Title: r.FormValue("title"), Description: strings.TrimSpace(r.FormValue("description")),
-		PublishYear: atoi(r.FormValue("publish_year"), 0), PublishDate: r.FormValue("publish_date"),
-		Images: []string{r.FormValue("image")}, Genres: strings.Split(r.FormValue("genres"), ",")}
-	for _, c := range strings.Split(r.FormValue("creators"), ",") {
-		d.FreeCreators = append(d.FreeCreators, media.FreeCreator{Name: c})
-	}
-	sp := &d.Specifics
-	sp.Episodes = atoi(r.FormValue("episodes"), 0)
-	sp.Chapters = atof(r.FormValue("chapters"))
-	sp.Volumes = atoi(r.FormValue("volumes"), 0)
-	sp.Pages = atoi(r.FormValue("pages"), 0)
-	sp.Runtime = atoi(r.FormValue("runtime"), 0)
-	if p := strings.TrimSpace(r.FormValue("platforms")); p != "" {
-		for _, x := range strings.Split(p, ",") {
-			if x = strings.TrimSpace(x); x != "" {
-				sp.Platforms = append(sp.Platforms, x)
-			}
-		}
-	}
-	d, err := customDetails(d)
+	d, err := s.customFromForm(r, media.Details{Lot: lot})
 	if err != nil {
-		key := "custom.title_required"
-		if errors.Is(err, errTooLong) {
-			key = "error.too_long"
-		}
-		w.WriteHeader(http.StatusBadRequest)
-		s.render(w, r, "custom", map[string]any{"Lot": lot, "Error": key})
+		s.showCustom(w, r, d, nil, customProblem(err))
 		return
 	}
 	id, err := s.Store.CreateCustom(r.Context(), u.ID, d)
@@ -495,6 +559,57 @@ func (s *Server) customPost(w http.ResponseWriter, r *http.Request, u *store.Use
 	}
 	s.Store.TouchUserEntity(r.Context(), u.ID, "metadata", id)
 	http.Redirect(w, r, "/item/"+id, http.StatusSeeOther)
+}
+
+// canEdit reports whether a work was entered by hand by u, or u is an administrator.
+func canEdit(u *store.User, m *store.Metadata) bool {
+	return m.Source == media.Custom && (m.CreatedByUserID == u.ID || u.IsAdmin())
+}
+
+// editable loads a work entered by hand for its form.
+func (s *Server) editable(w http.ResponseWriter, r *http.Request, u *store.User) (*store.Metadata, media.Details, bool) {
+	m, err := s.Store.Metadata(r.Context(), r.PathValue("id"))
+	if err != nil || !canEdit(u, m) {
+		s.errorPage(w, r, http.StatusNotFound, "error.not_found")
+		return nil, media.Details{}, false
+	}
+	return m, s.detailsOf(r.Context(), m), true
+}
+
+// detailsOf is what is stored of a work entered by hand.
+func (s *Server) detailsOf(ctx context.Context, m *store.Metadata) media.Details {
+	d := media.Details{Lot: m.Lot, Source: media.Custom, Identifier: m.Identifier, Title: m.SourceTitle, OriginalTitle: m.OriginalTitle,
+		Description: m.Description, PublishYear: m.PublishYear, PublishDate: m.PublishDate, Images: m.Images,
+		FreeCreators: m.FreeCreators, Specifics: m.Specifics}
+	gs, _ := s.Store.MetadataGenres(ctx, m.ID)
+	for _, g := range gs {
+		d.Genres = append(d.Genres, g.Name)
+	}
+	return d
+}
+
+func (s *Server) customEdit(w http.ResponseWriter, r *http.Request, u *store.User) {
+	if m, d, ok := s.editable(w, r, u); ok {
+		s.showCustom(w, r, d, m, "")
+	}
+}
+
+func (s *Server) customEditPost(w http.ResponseWriter, r *http.Request, u *store.User) {
+	m, d, ok := s.editable(w, r, u)
+	if !ok {
+		return
+	}
+	d, err := s.customFromForm(r, d)
+	if err != nil {
+		s.showCustom(w, r, d, m, customProblem(err))
+		return
+	}
+	if _, err := s.Store.CreateCustom(r.Context(), m.CreatedByUserID, d); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	setFlash(w, "flash.saved")
+	http.Redirect(w, r, "/item/"+m.ID, http.StatusSeeOther)
 }
 
 var errBadRequest = errors.New("bad request")

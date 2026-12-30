@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/rurutheGeek/ikki/internal/config"
+	"github.com/rurutheGeek/ikki/internal/media"
 	"github.com/rurutheGeek/ikki/internal/plugins"
 )
 
@@ -83,6 +84,7 @@ func TestHostileInput(t *testing.T) {
 	}
 	slices.Sort(fields)
 	fields = slices.Compact(fields)
+	kindFields := []string{"field_area", "field_address", "field_site", "field_seats", "field_orders", "field_orders.item", "field_orders.price", "field_with"}
 	if len(routes) < 120 || len(fields) < 80 {
 		t.Fatalf("only %d routes and %d fields found", len(routes), len(fields))
 	}
@@ -126,6 +128,14 @@ func TestHostileInput(t *testing.T) {
 	ids := []string{u.ID, bob.me().ID}
 	seed := func() {
 		alice.upload(notes)
+		alice.upload(zipOf(t, zipped{name: "plugin.json", body: placesJSON}))
+		alice.post("/settings/plugins", "plugin", "places", "plugin", "statistics", "plugin", "calendar", "plugin", "genres")
+		if r := alice.post("/media/place/create", "title", "Menya", "field_area", "Shibuya"); r.Code == http.StatusSeeOther {
+			m := strings.TrimPrefix(r.Location, "/item/")
+			alice.post(r.Location+"/seen", "field_orders", "rows", "field_orders.item", "Special", "field_orders.price", "900")
+			alice.post("/review", "entity_lot", "metadata", "entity_id", m, "rating", "4", "visibility", "public")
+			ids = append(ids, m)
+		}
 		for lot, id := range map[string]string{"anime": "1", "manga": "m1", "show": "s1", "movie": "f1", "podcast": "p1"} {
 			m := alice.open(lot, id)
 			alice.post("/item/"+m+"/seen", "state", "in_progress", "progress", "10")
@@ -155,7 +165,8 @@ func TestHostileInput(t *testing.T) {
 		}
 	}
 	seed()
-	ids = append(ids, "anime", "jellyfin", "calendar", "notes", "nope", "anilist", "metadata")
+	t.Cleanup(func() { media.SetKinds(nil) })
+	ids = append(ids, "anime", "place", "places", "jellyfin", "calendar", "notes", "nope", "anilist", "metadata")
 
 	number, _ := strconv.ParseUint(os.Getenv("IKKI_HOSTILE_SEED"), 10, 64)
 	if number == 0 {
@@ -284,6 +295,9 @@ func TestHostileInput(t *testing.T) {
 		names := reads[route]
 		if len(names) == 0 {
 			names = fields
+		}
+		if strings.Contains(route, "seen") || strings.Contains(route, "create") || strings.Contains(route, "edit") || strings.Contains(route, "quick") {
+			names = append(slices.Clone(names), kindFields...)
 		}
 		form := url.Values{}
 		for _, f := range names {

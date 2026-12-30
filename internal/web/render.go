@@ -39,7 +39,7 @@ type page struct {
 func (s *Server) funcs() template.FuncMap {
 	return template.FuncMap{
 		"t":         func(lang, key string, args ...any) string { return i18n.T(lang, key, args...) },
-		"lotName":   func(lang string, l media.Lot) string { return i18n.T(lang, "lot."+string(l)) },
+		"lotName":   lotName,
 		"genreName": i18n.Genre,
 		"isCompany": func(p *store.Person) bool {
 			return strings.HasPrefix(p.Identifier, "company:") || strings.HasPrefix(p.Identifier, "studio:")
@@ -51,7 +51,20 @@ func (s *Server) funcs() template.FuncMap {
 		"sourceName":  func(lang string, s media.Source) string { return i18n.Name(lang, "source.", string(s)) },
 		"nameOf":      i18n.Name,
 		"has":         slices.Contains[[]string],
-		"stateName":   func(lang string, s any) string { return i18n.T(lang, "state."+fmt.Sprint(s)) },
+		"stateName":   stateName,
+		"listName":    listName,
+		"lotOf":       lotOf,
+		"word":        word,
+		"lotHas":      func(l media.Lot, part string) bool { return l.Has(part) },
+		"ownLot":      media.Lot.Own,
+		"states":      media.Lot.States,
+		"formStates":  formStates,
+		"timeLabel":   timeLabel,
+		"sortNames":   sortNames,
+		"workFields":  workFields,
+		"entryFields": entryFields,
+		"cardField":   cardField,
+		"fieldInputs": fieldInputs,
 		"lotIcon":     lotIcon,
 		"icon":        icon,
 		"rating":      formatRating,
@@ -432,7 +445,7 @@ func reviewProgress(lang string, p *store.ReviewProgress) string {
 	if p == nil {
 		return ""
 	}
-	out := []string{i18n.T(lang, "state."+string(p.State))}
+	out := []string{stateName(lang, p.Lot, p.State)}
 	if p.State != media.Completed {
 		at := positionParts(lang, p.Position)
 		if len(at) == 0 && p.Progress > 0 {
@@ -445,6 +458,9 @@ func reviewProgress(lang string, p *store.ReviewProgress) string {
 	}
 	if len(p.Platforms) > 0 {
 		out = append(out, strings.Join(p.Platforms, ", "))
+	}
+	for _, f := range entryFields(lang, p.Lot, p.Position) {
+		out = append(out, strings.TrimSpace(f.Text+strings.Join(f.Rows, ", ")))
 	}
 	return strings.Join(out, " · ")
 }
@@ -465,14 +481,6 @@ func formatMinutes(lang string, m int) string {
 		return i18n.T(lang, "time.minutes", m)
 	}
 	return i18n.T(lang, "time.hours_minutes", m/60, m%60)
-}
-
-func lotIcon(l media.Lot) string {
-	return map[media.Lot]string{
-		media.Anime: "device-tv", media.Manga: "book-2", media.VideoGame: "device-gamepad-2", media.Movie: "movie",
-		media.Show: "device-tv", media.Book: "book", media.AudioBook: "headphones", media.Podcast: "microphone",
-		media.Music: "music", media.ComicBook: "books", media.VisualNovel: "books",
-	}[l]
 }
 
 //go:embed icons/*.svg

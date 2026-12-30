@@ -408,6 +408,53 @@ func archive(t *testing.T, commit string, files map[string]string) []byte {
 	return b.Bytes()
 }
 
+// KI-8: a kind with a mistake is refused with a reason, and a plugin may be
+// nothing but a kind.
+func TestLotManifest(t *testing.T) {
+	const ok = `"id":"place","name":"Places"`
+	for part, want := range map[string]string{
+		ok:                              "",
+		`"id":"Place!","name":"P"`:      "an id of its own",
+		`"id":"anime","name":"P"`:       "itself",
+		`"id":"place"`:                  "has no name",
+		ok + `,"icon":"nothing.svg"`:    "nothing.svg",
+		ok + `,"states":["eaten"]`:      "is not one of",
+		ok + `,"parts":["menu"]`:        "is not one of",
+		ok + `,"card":"x"`:              "there is no field",
+		ok + `,"genres":[{"ja":""}]`:    "has no text",
+		ok + `,"words":{"menu":"M"}`:    "is not one of",
+		ok + `,"fields":[{"name":"a"}]`: "has no label",
+		ok + `,"fields":[{"name":"a","label":"A"},{"name":"a","label":"A"}]`:                                      "a name of its own",
+		ok + `,"fields":[{"name":"a","label":"A","type":"color"}]`:                                                "must be one of",
+		ok + `,"fields":[{"name":"a","label":"A","link":"javascript:{value}"}]`:                                   "an https address",
+		ok + `,"fields":[{"name":"a","label":"A","unit":"m"}]`:                                                    "for a number",
+		ok + `,"fields":[{"name":"a","label":"A","shared":true}]`:                                                 "for entry_fields",
+		ok + `,"fields":[{"name":"a","label":"A","type":"rows","columns":[{"name":"b","label":"B"}]}]`:            "for entry_fields",
+		ok + `,"entry_fields":[{"name":"a","label":"A","type":"rows"}]`:                                           "needs columns",
+		ok + `,"entry_fields":[{"name":"a","label":"A","type":"rows","columns":[{"name":"B","label":"B"}]}]`:      "a name of its own",
+		ok + `,"entry_fields":[{"name":"a","label":"A","type":"rows","columns":[{"name":"b","label":"B"}]}]`:      "",
+		ok + `,"states":["completed"],"parts":["owned"],"words":{"completed":{"en":"Been there"}},"genres":["X"]`: "",
+	} {
+		p, err := Read(fstest.MapFS{"plugin.json": {Data: []byte(`{"id":"p","name":"P","version":"1","api":1,"lots":[{` + part + `}]}`)}})
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v, want %q", part, err, want)
+		}
+		if err == nil && len(p.Lots[0].States) == 0 {
+			t.Errorf("%s: no states", part)
+		}
+	}
+	doc, err := os.ReadFile("../../docs/plugins.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, example, _ := strings.Cut(string(doc), "### A kind of works")
+	_, example, _ = strings.Cut(example, "```json\n")
+	example, _, _ = strings.Cut(example, "```")
+	if _, err := Read(fstest.MapFS{"plugin.json": {Data: []byte(example)}}); err != nil {
+		t.Errorf("the example of the docs: %v", err)
+	}
+}
+
 // SV-7: a plugin comes from the address of a repository, a branch or a folder,
 // and is updated from there. More hosts need permission again; what the zip
 // says about its origin does not count; a deleted plugin has no permission left.

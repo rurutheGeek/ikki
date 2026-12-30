@@ -27,7 +27,7 @@
     <form class="find" action="/search" role="search">{{icon "search"}}<input type="search" name="q" placeholder="{{t .Lang "media.search"}}" aria-label="{{t .Lang "media.search"}}" required data-find></form>
     {{$p := .}}{{range menu .User "top"}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}
     {{with shownLots .User}}<div class="section">{{t $p.Lang "nav.media"}}</div>
-    {{range .}}<a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>
+    {{range .}}<a class="link {{if eq $p.Path (printf "/media/%s" .)}}active{{end}}" href="/media/{{.}}">{{lotIcon .}} {{lotName $p.Lang .}}</a>
     {{end}}{{end}}
     {{with menu .User "library"}}<div class="section">{{t $p.Lang "nav.library"}}</div>
     {{range .}}{{template "navlink" (dict "P" $p "Item" .)}}{{end}}{{end}}

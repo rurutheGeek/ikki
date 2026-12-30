@@ -28,15 +28,15 @@
 {{if .Data.Summaries}}
 <div class="stats">
   {{range .Data.Summaries}}<a class="card stat" href="/media/{{.Lot}}" style="color:inherit;text-decoration:none">
-    <div class="dim small">{{icon (lotIcon .Lot)}} {{lotName $p.Lang .Lot}}</div>
+    <div class="dim small">{{lotIcon .Lot}} {{lotName $p.Lang .Lot}}</div>
     <div class="n">{{.Count}}</div>
-    <div class="dim small">{{t $p.Lang "dashboard.completed_n" .Completed}}</div>
+    <div class="dim small">{{if ownLot .Lot}}{{t $p.Lang "dashboard.completed_n" .Completed}}{{else}}{{stateName $p.Lang .Lot "completed"}} {{.Completed}}{{end}}</div>
   </a>{{end}}
 </div>
 {{else}}
 <div class="card">
   <p>{{t .Lang "dashboard.empty"}}</p>
-  <div class="row">{{range .Lots}}<a class="btn outline sm" href="/media/{{.}}/search">{{icon (lotIcon .)}} {{lotName $p.Lang .}}</a>{{end}}</div>
+  <div class="row">{{range .Lots}}<a class="btn outline sm" href="/media/{{.}}/search">{{lotIcon .}} {{lotName $p.Lang .}}</a>{{end}}</div>
 </div>
 {{end}}
 

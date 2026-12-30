@@ -1,26 +1,27 @@
-{{define "title"}}{{t .Lang "media.create_custom"}} · ikki{{end}}
+{{define "title"}}{{if .Data.Edit}}{{.Data.Edit.Title}}{{else}}{{t .Lang "media.create_custom"}}{{end}} · ikki{{end}}
 {{define "content"}}
-{{$d := .Data}}
-<h1>{{t .Lang "media.create_custom"}} <span class="badge">{{lotName .Lang $d.Lot}}</span></h1>
+{{$d := .Data}}{{$x := $d.D}}{{$sp := $x.Specifics}}
+<h1>{{if $d.Edit}}{{t .Lang "action.edit"}}{{else}}{{t .Lang "media.create_custom"}}{{end}} <span class="badge">{{lotName .Lang $d.Lot}}</span></h1>
 <form method="post" class="card" style="max-width:640px">
-  <div class="field"><label>{{t .Lang "custom.title"}}</label><input name="title" required maxlength="500"></div>
-  <div class="field"><label>{{t .Lang "custom.description"}}</label><textarea name="description"></textarea></div>
+  <div class="field"><label>{{word .Lang $d.Lot "custom.title"}}</label><input name="title" value="{{$x.Title}}" required maxlength="500"></div>
+  {{template "kind_fields" (dict "Lang" .Lang "Fields" (fieldInputs .Lang $d.Lot false $sp.Fields))}}
+  <div class="field"><label>{{t .Lang "custom.description"}}</label><textarea name="description">{{$x.Description}}</textarea></div>
+  {{if lotHas $d.Lot "release_date"}}<div class="grid2">
+    <div class="field"><label>{{t .Lang "custom.publish_year"}}</label><input type="number" name="publish_year" min="1800" max="2200" value="{{with $x.PublishYear}}{{.}}{{end}}"></div>
+    <div class="field"><label>{{word .Lang $d.Lot "custom.publish_date"}}</label><input type="date" name="publish_date" value="{{$x.PublishDate}}"></div>
+  </div>{{end}}
+  <div class="field"><label>{{t .Lang "custom.image"}}</label><input type="url" name="image" placeholder="https://" value="{{first $x.Images}}"></div>
+  <div class="field"><label>{{t .Lang "custom.genres"}}</label><input name="genres" placeholder="{{t .Lang "custom.comma_separated"}}" value="{{$d.Genres}}"></div>
+  {{if lotHas $d.Lot "creators"}}<div class="field"><label>{{word .Lang $d.Lot "custom.creators"}}</label><input name="creators" placeholder="{{t .Lang "custom.comma_separated"}}" value="{{range $i, $c := $x.FreeCreators}}{{if $i}}, {{end}}{{$c.Name}}{{end}}"></div>{{end}}
   <div class="grid2">
-    <div class="field"><label>{{t .Lang "custom.publish_year"}}</label><input type="number" name="publish_year" min="1800" max="2200"></div>
-    <div class="field"><label>{{t .Lang "custom.publish_date"}}</label><input type="date" name="publish_date"></div>
+    {{if or (eq $d.Lot "anime") (eq $d.Lot "show") (eq $d.Lot "podcast")}}<div class="field"><label>{{t .Lang "custom.episodes"}}</label><input type="number" name="episodes" min="0" value="{{with $sp.Episodes}}{{.}}{{end}}"></div>{{end}}
+    {{if or (eq $d.Lot "manga") (eq $d.Lot "comic_book")}}<div class="field"><label>{{t .Lang "custom.chapters"}}</label><input type="number" name="chapters" min="0" step="0.1" value="{{with $sp.Chapters}}{{.}}{{end}}"></div>
+    <div class="field"><label>{{t .Lang "custom.volumes"}}</label><input type="number" name="volumes" min="0" value="{{with $sp.Volumes}}{{.}}{{end}}"></div>{{end}}
+    {{if or (eq $d.Lot "book") (eq $d.Lot "comic_book")}}<div class="field"><label>{{t .Lang "custom.pages"}}</label><input type="number" name="pages" min="0" value="{{with $sp.Pages}}{{.}}{{end}}"></div>{{end}}
+    {{if or (eq $d.Lot "movie") (eq $d.Lot "audio_book") (eq $d.Lot "music") (eq $d.Lot "visual_novel")}}<div class="field"><label>{{t .Lang "custom.runtime"}}</label><input type="number" name="runtime" min="0" value="{{with $sp.Runtime}}{{.}}{{end}}"></div>{{end}}
+    {{if eq $d.Lot "video_game"}}<div class="field"><label>{{t .Lang "custom.platforms"}}</label><input name="platforms" placeholder="{{t .Lang "custom.comma_separated"}}" value="{{join $sp.Platforms ", "}}"></div>{{end}}
   </div>
-  <div class="field"><label>{{t .Lang "custom.image"}}</label><input type="url" name="image" placeholder="https://"></div>
-  <div class="field"><label>{{t .Lang "custom.genres"}}</label><input name="genres" placeholder="{{t .Lang "custom.comma_separated"}}"></div>
-  <div class="field"><label>{{t .Lang "custom.creators"}}</label><input name="creators" placeholder="{{t .Lang "custom.comma_separated"}}"></div>
-  <div class="grid2">
-    {{if or (eq $d.Lot "anime") (eq $d.Lot "show") (eq $d.Lot "podcast")}}<div class="field"><label>{{t .Lang "custom.episodes"}}</label><input type="number" name="episodes" min="0"></div>{{end}}
-    {{if or (eq $d.Lot "manga") (eq $d.Lot "comic_book")}}<div class="field"><label>{{t .Lang "custom.chapters"}}</label><input type="number" name="chapters" min="0" step="0.1"></div>
-    <div class="field"><label>{{t .Lang "custom.volumes"}}</label><input type="number" name="volumes" min="0"></div>{{end}}
-    {{if or (eq $d.Lot "book") (eq $d.Lot "comic_book")}}<div class="field"><label>{{t .Lang "custom.pages"}}</label><input type="number" name="pages" min="0"></div>{{end}}
-    {{if or (eq $d.Lot "movie") (eq $d.Lot "audio_book") (eq $d.Lot "music") (eq $d.Lot "visual_novel")}}<div class="field"><label>{{t .Lang "custom.runtime"}}</label><input type="number" name="runtime" min="0"></div>{{end}}
-    {{if eq $d.Lot "video_game"}}<div class="field"><label>{{t .Lang "custom.platforms"}}</label><input name="platforms" placeholder="{{t .Lang "custom.comma_separated"}}"></div>{{end}}
-  </div>
-  <button class="btn">{{icon "plus"}} {{t .Lang "action.create"}}</button>
+  <button class="btn">{{if $d.Edit}}{{icon "check"}} {{t .Lang "action.save"}}{{else}}{{icon "plus"}} {{t .Lang "action.create"}}{{end}}</button>
   {{with $d.Error}}<div class="error mt">{{t $.Lang .}}</div>{{end}}
 </form>
 {{end}}

@@ -5,7 +5,7 @@
 {{if .Data.Notices}}
 <div class="notices">
   {{range .Data.Notices}}<a class="card notice {{if not .IsRead}}new{{end}}" {{with .Path}}href="{{.}}"{{end}}>
-    <span class="img">{{with .Metadata}}{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}{{icon (lotIcon .Lot)}}{{end}}{{else}}{{icon "bell"}}{{end}}</span>
+    <span class="img">{{with .Metadata}}{{with .Image}}<img src="{{.}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}{{lotIcon .Lot}}{{end}}{{else}}{{icon "bell"}}{{end}}</span>
     <span class="text"><span class="msg">{{.Message}}</span>{{if and .Reply (or (not .IsSpoiler) $p.User.Preferences.ShowSpoilers)}}<span class="reply">{{.Reply}}</span>{{end}}<span class="dim small">{{ago $p.Lang .CreatedOn}}</span></span>
   </a>{{end}}
 </div>
