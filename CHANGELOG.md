@@ -3,6 +3,15 @@
 One entry for each version. Everything in between is in the
 [commits](https://github.com/rurutheGeek/ikki/commits/main).
 
+## 0.3.0 — 2026-12-30
+
+- Plugins can add kinds of works, with fields, words and genres of their own. A description in
+  `plugin.json` is enough; ratings, reviews, collections, statistics and exports come with ikki.
+- [Restaurants](https://github.com/rurutheGeek/ikki-plugin-restaurants) is the first one: places
+  found in OpenStreetMap, and what you ordered and its price on every visit.
+- Works entered by hand can be changed in the browser.
+- `GET /api/v1/lots` lists the kinds of works and their fields.
+
 ## 0.2.0 — 2026-12-28
 
 - Plugins, in the browser and on the server, with a list to browse and add them from. Steam, GOG,
